@@ -29,6 +29,7 @@ walks through a first configuration.
 | `botyard_bot_tool_policy_settings` | Whether a bot may request MCP tool policy changes for human approval | — |
 | `botyard_bot_workload_identity` | An OIDC workload identity (issuer, subject, audience) a self-hosted bot's runtime authenticates with instead of an enrolled device | — |
 | `botyard_skill` | An organization skill and its files | — |
+| `botyard_skill_import` | A skill imported from a GitHub repository, pinned to a commit | — |
 | `botyard_mcp_server` | An organization MCP server | [MCP setup templates](https://docs.botyard.io/docs/mcp-setup-templates) |
 | `botyard_mcp_server_member` | One member of an MCP server's member list | [MCP setup templates](https://docs.botyard.io/docs/mcp-setup-templates) |
 | `botyard_vault_secret` | A Runtime Vault secret and its access rules | [Runtime Vault](https://docs.botyard.io/docs/runtime-vault) |
