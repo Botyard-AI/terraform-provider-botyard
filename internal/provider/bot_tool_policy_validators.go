@@ -69,7 +69,7 @@ func checkPolicyAddress(v string) string {
 	if msg := checkNormalised(v); msg != "" {
 		return msg
 	}
-	if len(v) > toolPolicyMaxAddressLen || !toolPolicyAddressRE.MatchString(v) || strings.IndexFunc(v, unicode.IsSpace) >= 0 {
+	if utf8.RuneCountInString(v) > toolPolicyMaxAddressLen || !toolPolicyAddressRE.MatchString(v) || strings.IndexFunc(v, unicode.IsSpace) >= 0 {
 		return "is not an email address"
 	}
 	return ""

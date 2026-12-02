@@ -6,16 +6,21 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"regexp"
 	"sort"
 	"strings"
 	"sync"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+
+	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
 )
 
 const toolPolicyPath = "/v1/orgs/org-1/bots/bot-1/tool-policies"
@@ -231,7 +236,7 @@ func (a *fakeToolPolicyAPI) set(f func()) {
 }
 
 // wantLastPut checks the last PUT's expected_revision (JSON text, "null" for
-// none) and its rules (compact JSON).
+// none) and its rules: the same JSON value, whatever the key order.
 func (a *fakeToolPolicyAPI) wantLastPut(n int, expectedRevision, rules string) resource.TestCheckFunc {
 	return func(*terraform.State) error {
 		a.mu.Lock()
@@ -243,11 +248,19 @@ func (a *fakeToolPolicyAPI) wantLastPut(n int, expectedRevision, rules string) r
 		if got := string(last["expected_revision"]); got != expectedRevision {
 			return fmt.Errorf("expected_revision = %s, want %s", got, expectedRevision)
 		}
-		if rules != "" && string(last["rules"]) != rules {
+		if rules != "" && !jsonEqual(last["rules"], []byte(rules)) {
 			return fmt.Errorf("rules =\n  %s\nwant\n  %s", last["rules"], rules)
 		}
 		return nil
 	}
+}
+
+func jsonEqual(a, b []byte) bool {
+	var x, y any
+	if json.Unmarshal(a, &x) != nil || json.Unmarshal(b, &y) != nil {
+		return false
+	}
+	return reflect.DeepEqual(x, y)
 }
 
 func toolPolicyConfig(endpoint, body string) string {
@@ -420,7 +433,7 @@ func TestBotToolPolicy_SudoExecRoundTrip(t *testing.T) {
 					resource.TestCheckResourceAttr(toolPolicyAddr, "sudo_exec.commands.2.forbidden_flags.#", "0"),
 					resource.TestCheckResourceAttr(toolPolicyAddr, "sudo_exec.commands.3.args.then_glob", "nginx*"),
 					api.wantLastPut(1, "null", `{"tool":"sudo_exec","commands":[`+
-						`{"program":"systemctl","args":{"kind":"subcommand","subcommands":["restart","status"]},"forbidden_flags":["--force"],"max_args":null},`+
+						`{"program":"systemctl","args":{"kind":"subcommand","subcommands":["restart","status"],"then_glob":null},"forbidden_flags":["--force"],"max_args":null},`+
 						`{"program":"/usr/bin/journalctl","args":{"kind":"exact","args":["-u","nginx","-n","100"]},"forbidden_flags":[],"max_args":4},`+
 						`{"program":"/usr/sbin/reboot","args":{"kind":"none"},"forbidden_flags":[],"max_args":null},`+
 						`{"program":"apt-get","args":{"kind":"subcommand","subcommands":["install"],"then_glob":"nginx*"},"forbidden_flags":[],"max_args":null}]}`),
@@ -646,8 +659,10 @@ func TestToolPolicyValueChecks(t *testing.T) {
 			[]string{"acme.com", "mail.acme.co.uk", "x-1.io"},
 			[]string{"", "acme", "Acme.com", " acme.com", "*.acme.com", "-acme.com", "acme..com", "acme.com."}},
 		{"address", checkPolicyAddress,
-			[]string{"jane@acme.com", "jane+x@mail.acme.com"},
-			[]string{"jane", "jane@acme", "Jane@acme.com", "ja ne@acme.com", "a@b@acme.com"}},
+			// The API caps addresses at 320 characters, not bytes.
+			[]string{"jane@acme.com", "jane+x@mail.acme.com", strings.Repeat("é", 311) + "@acme.com"},
+			[]string{"jane", "jane@acme", "Jane@acme.com", "ja ne@acme.com", "a@b@acme.com",
+				strings.Repeat("é", 312) + "@acme.com"}},
 		{"sudo program", func(v string) string { return checkProgram(v, true) },
 			[]string{"systemctl", "/usr/bin/systemctl"},
 			[]string{"", ".", "..", "bin/ls", "/usr//bin/ls", "/usr/bin/", "/usr/./bin", "/usr/../bin", "ls -la"}},
@@ -683,9 +698,13 @@ func TestApplyPolicyToModel_UnmodeledFieldsAndKinds(t *testing.T) {
 	apply := func(tool, rules string) ([]string, diag.Diagnostics) {
 		var diags diag.Diagnostics
 		m := BotToolPolicyResourceModel{BotSlug: types.StringValue("bot-1")}
-		unknown := applyPolicyToModel(ctx, &wireToolPolicy{
-			Tool: tool, Status: "enabled", Enabled: true, Fallback: "block", Rules: json.RawMessage(rules), Revision: 1,
-		}, &m, &diags)
+		var p client.ToolPolicyResponse
+		body := fmt.Sprintf(`{"tool":%q,"status":"enabled","enabled":true,"fallback":"block","rules":%s,"revision":1}`,
+			tool, rules)
+		if err := json.Unmarshal([]byte(body), &p); err != nil {
+			t.Fatalf("decoding the test policy: %v", err)
+		}
+		unknown := applyPolicyToModel(ctx, &p, &m, &diags)
 		return unknown, diags
 	}
 
@@ -716,6 +735,106 @@ func TestApplyPolicyToModel_UnmodeledFieldsAndKinds(t *testing.T) {
 	if _, diags = apply("browser", `{"tool":"browser"}`); !diags.HasError() {
 		t.Error("an unknown tool was accepted")
 	}
+	if _, diags = apply(toolPolicySendEmail, `{"tool":"sudo_exec","commands":[]}`); !diags.HasError() {
+		t.Error("rules for another tool were accepted")
+	}
+
+	// Typed decoding: every modeled field lands in the flat Terraform shape.
+	var diags2 diag.Diagnostics
+	m := BotToolPolicyResourceModel{BotSlug: types.StringValue("bot-1")}
+	var p client.ToolPolicyResponse
+	if err := json.Unmarshal([]byte(`{"tool":"sudo_exec","status":"enabled","enabled":true,"fallback":"ask",`+
+		`"revision":7,"rules":{"tool":"sudo_exec","commands":[`+
+		`{"program":"apt-get","args":{"kind":"subcommand","subcommands":["install"],"then_glob":"nginx*"},`+
+		`"forbidden_flags":["-y"],"max_args":3},`+
+		`{"program":"ls","args":{"kind":"exact","args":["-la"]},"forbidden_flags":[],"max_args":null}]}}`), &p); err != nil {
+		t.Fatal(err)
+	}
+	if unknown := applyPolicyToModel(ctx, &p, &m, &diags2); diags2.HasError() || len(unknown) != 0 {
+		t.Fatalf("diags = %v, unknown = %v", diags2, unknown)
+	}
+	var sx sudoExecPolicyModel
+	diags2.Append(m.SudoExec.As(ctx, &sx, basetypes.ObjectAsOptions{})...)
+	var cmds []sudoCommandModel
+	diags2.Append(sx.Commands.ElementsAs(ctx, &cmds, false)...)
+	if diags2.HasError() || len(cmds) != 2 {
+		t.Fatalf("commands = %v, diags = %v", cmds, diags2)
+	}
+	var a0, a1 sudoArgsModel
+	diags2.Append(cmds[0].Args.As(ctx, &a0, basetypes.ObjectAsOptions{})...)
+	diags2.Append(cmds[1].Args.As(ctx, &a1, basetypes.ObjectAsOptions{})...)
+	if a0.ThenGlob.ValueString() != "nginx*" || cmds[0].MaxArgs.ValueInt64() != 3 || !a1.Subcommands.IsNull() ||
+		len(a1.Values.Elements()) != 1 || !cmds[1].MaxArgs.IsNull() || m.Revision.ValueInt64() != 7 ||
+		m.Fallback.ValueString() != "ask" || !m.SendEmail.IsNull() || !m.ProcessStart.IsNull() {
+		t.Errorf("decoded model = %+v; args = %+v, %+v", m, a0, a1)
+	}
+}
+
+// TestBotToolPolicy_ValuesKnownOnlyAtApply covers values that are unknown when
+// ValidateConfig runs and resolve during apply: what they resolve to is
+// checked before the save, so a conflicting value never reaches the API.
+func TestBotToolPolicy_ValuesKnownOnlyAtApply(t *testing.T) {
+	// late(ifTrue, ifFalse) is unknown at plan time and resolves to ifTrue.
+	late := func(ifTrue, ifFalse string) string {
+		return fmt.Sprintf(`terraform_data.late.output == "x" ? %s : %s`, ifTrue, ifFalse)
+	}
+	const lateResource = `
+resource "terraform_data" "late" {
+  input = "x"
+}
+`
+	cases := []struct {
+		name, body, wantErr string
+	}{
+		{"other tool's block resolves to null", `
+  tool       = "send_email"
+  fallback   = "ask"
+  send_email = { allowed_domains = ["acme.com"] }
+  sudo_exec  = ` + late("null", `{ commands = [] }`), ""},
+		{"other tool's block resolves to rules", `
+  tool       = "send_email"
+  fallback   = "ask"
+  send_email = { allowed_domains = ["acme.com"] }
+  sudo_exec  = ` + late(`{ commands = [] }`, "null"), "Rules for a different tool"},
+		{"inapplicable matcher field resolves to null", `
+  tool      = "sudo_exec"
+  fallback  = "block"
+  sudo_exec = { commands = [{ program = "apt-get", args = {
+    kind = "subcommand", subcommands = ["install"], values = ` + late("null", `["x"]`) + ` } }] }`, ""},
+		{"inapplicable matcher field resolves to a value", `
+  tool      = "sudo_exec"
+  fallback  = "block"
+  sudo_exec = { commands = [{ program = "apt-get", args = {
+    kind = "subcommand", subcommands = ["install"], values = ` + late(`["x"]`, "null") + ` } }] }`,
+			"Field does not apply"},
+		{"required matcher field resolves to null", `
+  tool      = "sudo_exec"
+  fallback  = "block"
+  sudo_exec = { commands = [{ program = "ls", args = {
+    kind = "exact", values = ` + late("null", `["-la"]`) + ` } }] }`, "Missing argument matcher field"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			api, srv := newFakeToolPolicyAPI(t)
+			step := resource.TestStep{Config: toolPolicyConfig(srv.URL, tc.body) + lateResource}
+			if tc.wantErr != "" {
+				step.ExpectError = regexp.MustCompile(tc.wantErr)
+			} else {
+				step.Check = api.wantLastPut(1, "null", "")
+			}
+			resource.UnitTest(t, resource.TestCase{
+				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+				Steps:                    []resource.TestStep{step},
+			})
+			if tc.wantErr != "" {
+				api.set(func() {
+					if len(api.puts) != 0 {
+						t.Errorf("a refused policy was saved: %d PUTs", len(api.puts))
+					}
+				})
+			}
+		})
+	}
 }
 
 func TestAddToolPolicyAPIError(t *testing.T) {
@@ -739,6 +858,67 @@ func TestAddToolPolicyAPIError(t *testing.T) {
 		addToolPolicyAPIError(&diags, tc.action, "bot-1", "send_email", tc.status, []byte(tc.body), tc.creating)
 		if len(diags) != 1 || diags[0].Summary() != tc.want {
 			t.Errorf("%s: diags = %v, want summary %q", tc.name, diags, tc.want)
+		}
+	}
+}
+
+// TestValidateToolPolicyShape_FinalPlan covers the re-check create and update
+// run before saving. Terraform also validates resolved configuration during
+// apply, so the end-to-end test above passes without it; this one does not.
+func TestValidateToolPolicyShape_FinalPlan(t *testing.T) {
+	ctx := context.Background()
+	argsObj := func(kind string, values types.List) types.Object {
+		return types.ObjectValueMust(sudoArgsAttrTypes(), map[string]attr.Value{
+			"kind":        types.StringValue(kind),
+			"subcommands": types.SetValueMust(types.StringType, []attr.Value{types.StringValue("install")}),
+			"then_glob":   types.StringNull(),
+			"values":      values,
+		})
+	}
+	sudo := func(args types.Object) types.Object {
+		cmd := types.ObjectValueMust(sudoCommandAttrTypes(), map[string]attr.Value{
+			"program":         types.StringValue("apt-get"),
+			"args":            args,
+			"forbidden_flags": emptyStringSetDefault(),
+			"max_args":        types.Int64Null(),
+		})
+		return types.ObjectValueMust(sudoExecAttrTypes(), map[string]attr.Value{
+			"commands": types.ListValueMust(types.ObjectType{AttrTypes: sudoCommandAttrTypes()}, []attr.Value{cmd}),
+		})
+	}
+	model := func(sudoExec, sendEmail types.Object) *BotToolPolicyResourceModel {
+		return &BotToolPolicyResourceModel{
+			Tool:         types.StringValue(toolPolicySudoExec),
+			SudoExec:     sudoExec,
+			SendEmail:    sendEmail,
+			ProcessStart: types.ObjectNull(processStartAttrTypes()),
+		}
+	}
+	nullList := types.ListNull(types.StringType)
+	xList := types.ListValueMust(types.StringType, []attr.Value{types.StringValue("x")})
+	cases := []struct {
+		name      string
+		m         *BotToolPolicyResourceModel
+		planError bool // with final = false
+		saveError string
+	}{
+		{"valid", model(sudo(argsObj(sudoArgsSubcommand, nullList)), types.ObjectNull(sendEmailAttrTypes())), false, ""},
+		{"inapplicable field", model(sudo(argsObj(sudoArgsSubcommand, xList)), types.ObjectNull(sendEmailAttrTypes())),
+			true, "Field does not apply"},
+		{"unknown field", model(sudo(argsObj(sudoArgsSubcommand, types.ListUnknown(types.StringType))),
+			types.ObjectNull(sendEmailAttrTypes())), false, "Value unknown at apply"},
+		{"unknown other block", model(sudo(argsObj(sudoArgsSubcommand, nullList)), types.ObjectUnknown(sendEmailAttrTypes())),
+			false, "Value unknown at apply"},
+	}
+	for _, tc := range cases {
+		var plan, save diag.Diagnostics
+		validateToolPolicyShape(ctx, tc.m, false, &plan)
+		validateToolPolicyShape(ctx, tc.m, true, &save)
+		if plan.HasError() != tc.planError {
+			t.Errorf("%s: plan-time diags = %v", tc.name, plan)
+		}
+		if got := fmt.Sprint(save); (tc.saveError == "") != !save.HasError() || !strings.Contains(got, tc.saveError) {
+			t.Errorf("%s: save-time diags = %v, want %q", tc.name, save, tc.saveError)
 		}
 	}
 }

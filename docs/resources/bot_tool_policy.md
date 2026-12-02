@@ -5,7 +5,7 @@ subcategory: ""
 description: |-
   Manages a bot's tool policy for one tool: which calls of send_email, sudo_exec or process_start the bot may make, and what a call no rule allows gets (fallback). A policy limits a tool the bot has; it never grants one. Requires a plan with tool policies (Enterprise).
   Use one resource per bot and tool, and set exactly the block that matches tool. Terraform owns the whole policy: Botyard replaces it on every write.
-  Changes made outside Terraform. Choosing Always allow on an approval card adds a rule to the stored policy. The next plan shows it as drift and would remove it: add the rule to configuration to keep it. If the policy changes between plan and apply, the apply fails with a conflict instead of overwriting the change; run terraform apply again to plan against the new version.
+  Changes made outside Terraform. Choosing Always allow on an approval card adds a rule to the stored policy. The next plan shows it as drift and would remove it: add the rule to configuration to keep it. If the policy changes between plan and apply, creating or updating the resource fails with a conflict instead of overwriting the change; run terraform apply again to plan against the new version. Destroying or replacing the resource has no such check: it removes the bot's current policy for the tool, including changes made after the plan, and until a new policy is saved that tool's calls are no longer limited.
   Who may change it. Writes need someone who manages the bot: its owner, or the API key that created it. An API key cannot change the policies of bots created in the Botyard app or with another key, even if the key's organization role is owner. A bot can never change tool policies.
   status describes the saved configuration, never whether a runtime enforces it.
 ---
@@ -16,7 +16,7 @@ Manages a bot's **tool policy** for one tool: which calls of `send_email`, `sudo
 
 Use one resource per bot and tool, and set exactly the block that matches `tool`. Terraform owns the whole policy: Botyard replaces it on every write.
 
-**Changes made outside Terraform.** Choosing *Always allow* on an approval card adds a rule to the stored policy. The next plan shows it as drift and would remove it: add the rule to configuration to keep it. If the policy changes between plan and apply, the apply fails with a conflict instead of overwriting the change; run `terraform apply` again to plan against the new version.
+**Changes made outside Terraform.** Choosing *Always allow* on an approval card adds a rule to the stored policy. The next plan shows it as drift and would remove it: add the rule to configuration to keep it. If the policy changes between plan and apply, creating or updating the resource fails with a conflict instead of overwriting the change; run `terraform apply` again to plan against the new version. Destroying or replacing the resource has no such check: it removes the bot's current policy for the tool, including changes made after the plan, and until a new policy is saved that tool's calls are no longer limited.
 
 **Who may change it.** Writes need someone who manages the bot: its owner, or the API key that created it. An API key cannot change the policies of bots created in the Botyard app or with another key, even if the key's organization role is owner. A bot can never change tool policies.
 
@@ -100,7 +100,7 @@ resource "botyard_bot_tool_policy" "processes" {
 ### Read-Only
 
 - `id` (String) `<bot_slug>/<tool>`.
-- `revision` (Number) Version of the stored policy. Changes on every write; the provider sends it back so a change made outside Terraform is not overwritten.
+- `revision` (Number) Version of the stored policy. Changes on every write. Create and update send it back, so a change made outside Terraform is not overwritten; destroy does not check it.
 - `status` (String) What the saved configuration says: `enabled`; `off` (`enabled = false`); or `paused` (enabled, but the bot does not have the tool, so the policy applies once it is assigned). It does not report whether a runtime enforces the policy.
 
 <a id="nestedatt--process_start"></a>

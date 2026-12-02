@@ -1,7 +1,6 @@
 package provider
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -40,10 +39,12 @@ var (
 // may make, and what a call no rule allows gets (PlatDev #5805/#5910).
 //
 // The API stores at most one policy per (bot, tool) and replaces it whole on
-// every write, guarded by an optimistic `expected_revision`. The resource keeps
-// the revision it last read in state and sends it back, so a change made
-// outside Terraform since the last refresh fails the apply with 409 instead of
-// being silently overwritten.
+// every save, guarded by an optimistic `expected_revision`. The resource keeps
+// the revision it last read in state and sends it back on create and update,
+// so a change made outside Terraform since the last refresh fails the apply
+// with 409 instead of being silently overwritten. Delete has no such guard:
+// the API's delete takes no revision, so destroy removes whatever policy is
+// stored when it runs.
 type BotToolPolicyResource struct {
 	data *providerData
 }
@@ -70,8 +71,11 @@ func (r *BotToolPolicyResource) Schema(_ context.Context, _ resource.SchemaReque
 			"whole policy: Botyard replaces it on every write.\n\n" +
 			"**Changes made outside Terraform.** Choosing *Always allow* on an approval card adds a rule to the " +
 			"stored policy. The next plan shows it as drift and would remove it: add the rule to configuration to " +
-			"keep it. If the policy changes between plan and apply, the apply fails with a conflict instead of " +
-			"overwriting the change; run `terraform apply` again to plan against the new version.\n\n" +
+			"keep it. If the policy changes between plan and apply, creating or updating the resource fails with a " +
+			"conflict instead of overwriting the change; run `terraform apply` again to plan against the new " +
+			"version. Destroying or replacing the resource has no such check: it removes the bot's current policy " +
+			"for the tool, including changes made after the plan, and until a new policy is saved that tool's " +
+			"calls are no longer limited.\n\n" +
 			"**Who may change it.** Writes need someone who manages the bot: its owner, or the API key that " +
 			"created it. An API key cannot change the policies of bots created in the Botyard app or with another " +
 			"key, even if the key's organization role is owner. A bot can never change tool policies.\n\n" +
@@ -112,8 +116,8 @@ func (r *BotToolPolicyResource) Schema(_ context.Context, _ resource.SchemaReque
 			"process_start": processStartPolicySchema(),
 			"revision": schema.Int64Attribute{
 				Computed: true,
-				MarkdownDescription: "Version of the stored policy. Changes on every write; the provider sends it " +
-					"back so a change made outside Terraform is not overwritten.",
+				MarkdownDescription: "Version of the stored policy. Changes on every write. Create and update send " +
+					"it back, so a change made outside Terraform is not overwritten; destroy does not check it.",
 			},
 			"status": schema.StringAttribute{
 				Computed: true,
@@ -317,46 +321,76 @@ func (r *BotToolPolicyResource) Configure(_ context.Context, req resource.Config
 
 // ValidateConfig checks what single attributes cannot: that exactly the block
 // matching `tool` is set, the per-kind fields of a sudo argument matcher, and
-// the API's cap on send_email rules across all four allow-lists.
+// the API's cap on send_email rules across all four allow-lists. Values still
+// unknown here are checked again on the final plan before anything is saved.
 func (r *BotToolPolicyResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var m BotToolPolicyResourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &m)...)
-	if resp.Diagnostics.HasError() || m.Tool.IsUnknown() || m.Tool.IsNull() {
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	validateToolPolicyShape(ctx, &m, false, &resp.Diagnostics)
+}
+
+// validateToolPolicyShape holds the cross-attribute checks. With final false
+// (ValidateConfig, at plan time) a value that is still unknown is skipped: it
+// may resolve to anything. With final true (create and update, on the plan
+// just before the save) every value must be known, and the checks run on what
+// the values resolved to, so a value that is only known during apply cannot
+// carry a conflicting rule block or matcher field past validation.
+func validateToolPolicyShape(ctx context.Context, m *BotToolPolicyResourceModel, final bool, diags *diag.Diagnostics) {
+	unresolved := func(at path.Path, v attr.Value) bool {
+		if !v.IsUnknown() {
+			return false
+		}
+		if final {
+			diags.AddAttributeError(at, "Value unknown at apply",
+				"The value is still unknown while saving the tool policy, so its rules cannot be checked. "+
+					"This is a bug in the provider.")
+		}
+		return true
+	}
+	if unresolved(path.Root("tool"), m.Tool) || m.Tool.IsNull() {
 		return
 	}
 	tool := m.Tool.ValueString()
+	if !oneOfStr(tool, policedTools...) {
+		return // the attribute validator reports it
+	}
 	blocks := map[string]types.Object{
 		toolPolicySendEmail:    m.SendEmail,
 		toolPolicySudoExec:     m.SudoExec,
 		toolPolicyProcessStart: m.ProcessStart,
 	}
-	if _, ok := blocks[tool]; !ok {
-		return // the attribute validator reports it
-	}
-	for name, obj := range blocks {
+	for _, name := range policedTools {
+		obj := blocks[name]
+		if unresolved(path.Root(name), obj) {
+			continue
+		}
 		switch {
 		case name == tool && obj.IsNull():
-			resp.Diagnostics.AddAttributeError(path.Root(name), "Missing tool policy rules",
+			diags.AddAttributeError(path.Root(name), "Missing tool policy rules",
 				fmt.Sprintf("tool = %q needs a `%s` block with its rules.", tool, name))
 		case name != tool && !obj.IsNull():
-			resp.Diagnostics.AddAttributeError(path.Root(name), "Rules for a different tool",
+			diags.AddAttributeError(path.Root(name), "Rules for a different tool",
 				fmt.Sprintf("`%s` rules cannot be set on a policy for tool %q. Use one botyard_bot_tool_policy per tool.",
 					name, tool))
 		}
 	}
-	if resp.Diagnostics.HasError() {
+	if diags.HasError() {
 		return
 	}
 	switch tool {
 	case toolPolicySendEmail:
-		validateSendEmailRuleCount(ctx, m.SendEmail, &resp.Diagnostics)
+		validateSendEmailRuleCount(ctx, m.SendEmail, unresolved, diags)
 	case toolPolicySudoExec:
-		validateSudoArgs(ctx, m.SudoExec, &resp.Diagnostics)
+		validateSudoArgs(ctx, m.SudoExec, unresolved, diags)
 	}
 }
 
-func validateSendEmailRuleCount(ctx context.Context, obj types.Object, diags *diag.Diagnostics) {
-	if obj.IsUnknown() {
+func validateSendEmailRuleCount(ctx context.Context, obj types.Object, unresolved func(path.Path, attr.Value) bool, diags *diag.Diagnostics) {
+	at := path.Root(toolPolicySendEmail)
+	if unresolved(at, obj) || obj.IsNull() {
 		return
 	}
 	var se sendEmailPolicyModel
@@ -365,58 +399,64 @@ func validateSendEmailRuleCount(ctx context.Context, obj types.Object, diags *di
 		return
 	}
 	total := 0
-	for _, s := range []types.Set{se.AllowedAddresses, se.AllowedDomains, se.AllowedDomainsAndSubdomains} {
-		if s.IsUnknown() {
+	for name, s := range map[string]types.Set{
+		"allowed_addresses":              se.AllowedAddresses,
+		"allowed_domains":                se.AllowedDomains,
+		"allowed_domains_and_subdomains": se.AllowedDomainsAndSubdomains,
+	} {
+		if unresolved(at.AtName(name), s) {
 			return
 		}
 		total += len(s.Elements())
 	}
-	if se.AllowOrgMembers.IsUnknown() {
+	if unresolved(at.AtName("allow_org_members"), se.AllowOrgMembers) {
 		return
 	}
 	if se.AllowOrgMembers.ValueBool() {
 		total++
 	}
 	if total > toolPolicyMaxRules {
-		diags.AddAttributeError(path.Root(toolPolicySendEmail), "Too many send_email rules",
+		diags.AddAttributeError(at, "Too many send_email rules",
 			fmt.Sprintf("A policy holds at most %d rules; these allow-lists add up to %d (allow_org_members counts as one).",
 				toolPolicyMaxRules, total))
 	}
 }
 
-func validateSudoArgs(ctx context.Context, obj types.Object, diags *diag.Diagnostics) {
-	if obj.IsUnknown() {
+func validateSudoArgs(ctx context.Context, obj types.Object, unresolved func(path.Path, attr.Value) bool, diags *diag.Diagnostics) {
+	root := path.Root(toolPolicySudoExec)
+	if unresolved(root, obj) || obj.IsNull() {
 		return
 	}
 	var sx sudoExecPolicyModel
 	diags.Append(obj.As(ctx, &sx, basetypes.ObjectAsOptions{UnhandledUnknownAsEmpty: true})...)
-	if diags.HasError() || sx.Commands.IsNull() || sx.Commands.IsUnknown() {
+	if diags.HasError() || unresolved(root.AtName("commands"), sx.Commands) || sx.Commands.IsNull() {
 		return
 	}
 	for i, el := range sx.Commands.Elements() {
+		cmdAt := root.AtName("commands").AtListIndex(i)
 		cmdObj, ok := el.(types.Object)
-		if !ok || cmdObj.IsNull() || cmdObj.IsUnknown() {
+		if !ok || unresolved(cmdAt, cmdObj) || cmdObj.IsNull() {
 			continue
 		}
+		at := cmdAt.AtName("args")
 		argsVal, ok := cmdObj.Attributes()["args"].(types.Object)
-		if !ok || argsVal.IsNull() || argsVal.IsUnknown() {
+		if !ok || unresolved(at, argsVal) || argsVal.IsNull() {
 			continue
 		}
 		var a sudoArgsModel
 		diags.Append(argsVal.As(ctx, &a, basetypes.ObjectAsOptions{UnhandledUnknownAsEmpty: true})...)
-		if diags.HasError() || a.Kind.IsUnknown() || a.Kind.IsNull() {
+		if diags.HasError() || unresolved(at.AtName("kind"), a.Kind) || a.Kind.IsNull() {
 			continue
 		}
-		at := path.Root(toolPolicySudoExec).AtName("commands").AtListIndex(i).AtName("args")
 		kind := a.Kind.ValueString()
 		need := func(name string, v attr.Value) {
-			if v.IsNull() {
+			if !unresolved(at.AtName(name), v) && v.IsNull() {
 				diags.AddAttributeError(at.AtName(name), "Missing argument matcher field",
 					fmt.Sprintf("kind = %q needs `%s`.", kind, name))
 			}
 		}
 		forbid := func(name string, v attr.Value) {
-			if !v.IsNull() {
+			if !unresolved(at.AtName(name), v) && !v.IsNull() {
 				diags.AddAttributeError(at.AtName(name), "Field does not apply to this argument matcher",
 					fmt.Sprintf("`%s` does not apply to kind = %q.", name, kind))
 			}
@@ -473,11 +513,12 @@ func (r *BotToolPolicyResource) Read(ctx context.Context, req resource.ReadReque
 		addToolPolicyAPIError(&resp.Diagnostics, "read", slug, tool, apiResp.StatusCode(), apiResp.Body, false)
 		return
 	}
-	policy, err := findToolPolicy(apiResp.Body, tool)
-	if err != nil {
-		resp.Diagnostics.AddError("Error reading bot tool policy", err.Error())
+	if apiResp.JSON200 == nil {
+		resp.Diagnostics.AddError("Error reading bot tool policy",
+			fmt.Sprintf("Botyard returned HTTP 200 for the tool policies of bot %q without a policy list.", slug))
 		return
 	}
+	policy := findToolPolicy(apiResp.JSON200, tool)
 	if policy == nil {
 		resp.State.RemoveResource(ctx) // deleted outside Terraform
 		return
@@ -516,13 +557,10 @@ func (r *BotToolPolicyResource) Delete(ctx context.Context, req resource.DeleteR
 		return
 	}
 	slug, tool := state.BotSlug.ValueString(), state.Tool.ValueString()
-	body, err := json.Marshal(wireToolPolicyDeleteRequest{Tools: []string{tool}})
-	if err != nil {
-		resp.Diagnostics.AddError("Error encoding tool policy delete", err.Error())
-		return
-	}
-	apiResp, err := r.data.client.DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBodyWithResponse(
-		ctx, r.data.orgID, slug, "application/json", bytes.NewReader(body))
+	// The API's delete takes no revision: this removes whatever policy is
+	// stored now, including a change made after the plan.
+	apiResp, err := r.data.client.DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithResponse(
+		ctx, r.data.orgID, slug, client.ToolPolicyDeleteRequest{Tools: []client.PolicedTool{client.PolicedTool(tool)}})
 	if err != nil {
 		resp.Diagnostics.AddError("Error deleting bot tool policy", err.Error())
 		return
@@ -551,24 +589,33 @@ func (r *BotToolPolicyResource) ImportState(ctx context.Context, req resource.Im
 
 // upsert saves the plan's policy with the given expected revision and writes
 // the stored policy (as Botyard returns it) back into the plan.
+//
+// It first re-checks the plan's shape with every value known: ValidateConfig
+// skips values that are unknown at plan time, so a rule block or matcher
+// field that only resolves during apply is checked here, before anything is
+// saved.
 func (r *BotToolPolicyResource) upsert(ctx context.Context, plan *BotToolPolicyResourceModel, expected *int64, diags *diag.Diagnostics) {
+	validateToolPolicyShape(ctx, plan, true, diags)
+	if diags.HasError() {
+		return
+	}
 	slug, tool := plan.BotSlug.ValueString(), plan.Tool.ValueString()
 	rules := rulesFromModel(ctx, plan, diags)
 	if diags.HasError() {
 		return
 	}
-	body, err := json.Marshal(wireToolPolicyUpsertRequest{Policies: []wireToolPolicyUpsert{{
-		Enabled:          plan.Enabled.ValueBool(),
-		Fallback:         plan.Fallback.ValueString(),
-		Rules:            rules,
-		ExpectedRevision: expected,
-	}}})
-	if err != nil {
-		diags.AddError("Error encoding bot tool policy", err.Error())
-		return
+	var expectedRevision *int
+	if expected != nil {
+		v := int(*expected)
+		expectedRevision = &v
 	}
-	apiResp, err := r.data.client.UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBodyWithResponse(
-		ctx, r.data.orgID, slug, "application/json", bytes.NewReader(body))
+	apiResp, err := r.data.client.UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithResponse(
+		ctx, r.data.orgID, slug, client.ToolPolicyUpsertRequest{Policies: []client.ToolPolicyUpsert{{
+			Enabled:          plan.Enabled.ValueBool(),
+			Fallback:         client.ToolPolicyFallback(plan.Fallback.ValueString()),
+			Rules:            rules,
+			ExpectedRevision: expectedRevision,
+		}}})
 	if err != nil {
 		diags.AddError("Error saving bot tool policy", err.Error())
 		return
@@ -577,11 +624,7 @@ func (r *BotToolPolicyResource) upsert(ctx context.Context, plan *BotToolPolicyR
 		addToolPolicyAPIError(diags, "save", slug, tool, apiResp.StatusCode(), apiResp.Body, expected == nil)
 		return
 	}
-	policy, err := findToolPolicy(apiResp.Body, tool)
-	if err != nil {
-		diags.AddError("Error saving bot tool policy", err.Error())
-		return
-	}
+	policy := findToolPolicy(apiResp.JSON200, tool)
 	if policy == nil {
 		diags.AddError("Bot tool policy missing after save",
 			fmt.Sprintf("Botyard accepted the %s policy for bot %q but did not return it.", tool, slug))
