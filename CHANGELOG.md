@@ -12,20 +12,21 @@ a version.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-02
+
 ### Added
 
 - `botyard_bot_tool_policy` manages a bot's tool policy for `send_email`, `sudo_exec` or `process_start`: `enabled`, `fallback` (`block` or `ask`) and typed rules (allowed recipients, root commands with argument matchers and forbidden flags, programs and environment names). Create and update send the revision Terraform last read, so a policy changed outside Terraform — for example by *Always allow* on an approval card — shows as drift on the next plan and fails a racing create or update with a conflict instead of being overwritten. Destroy and replacement have no such check: they remove the bot's current policy for the tool, including changes made after the plan, and that tool's calls are no longer limited until a new policy is saved. Creating a policy that already exists asks for an import. Plans without tool policies get a clear upgrade error, and API keys that do not own the bot get the bot-owner explanation. Import with `<bot_slug>/<tool>`. Requires a plan with tool policies (Enterprise). (#62)
-- The vendored API spec gains the bot tool-policies operations and schemas, grafted onto the existing spec rather than re-synced wholesale; the generated client changes are purely additive.
+- The vendored API spec gains the bot tool-policies operations and schemas, grafted onto the existing spec rather than re-synced wholesale; the generated client changes are purely additive. (#62)
 
 ### Changed
 
-- **`botyard_bot`: new hosted bots default to the Botyard native runtime.** Use `native_config` for native settings; creating OpenClaw bots or supplying an OpenClaw-only `config` for a new native bot is refused. Existing and imported OpenClaw bots retain their runtime and `config` management when upgrading. Replacement of existing OpenClaw bots is refused. Legacy deletion is protected by default, including tainted replacement; deliberate deletion requires setting `allow_legacy_deletion = true` and applying it before a separate deletion operation. Native and external deletion is unchanged. Deletion fails closed for absent, unknown, or unrecognized saved harness values, even with the legacy opt-in; refresh to classify older state before intentional deletion.
-- Pack-version reads understand fixed skill pins and skills following latest edits. Latest skills have null computed version fields rather than a fabricated pin; older fixed-reference responses remain readable. The vendored public API and generated client are refreshed canonically.
-- The next planned provider release for this change is the minor version **0.9.0**. Release publication remains a separate manual action; its dated changelog section is prepared when the release date is set.
+- **Breaking — `botyard_bot`: new hosted bots default to the Botyard native runtime.** Use `native_config` for native settings; creating OpenClaw bots or supplying an OpenClaw-only `config` for a new native bot is refused. Existing and imported OpenClaw bots retain their runtime and `config` management when upgrading. Replacement of existing OpenClaw bots is refused. Legacy deletion is protected by default, including tainted replacement; deliberate deletion requires setting `allow_legacy_deletion = true` and applying it before a separate deletion operation. Native and external deletion is unchanged. Deletion fails closed for absent, unknown, or unrecognized saved harness values, even with the legacy opt-in; refresh to classify older state before intentional deletion. (#57)
+- Pack-version reads understand fixed skill pins and skills following latest edits. Latest skills have null computed version fields rather than a fabricated pin; older fixed-reference responses remain readable. The vendored public API and generated client are refreshed canonically. (#57)
 
 ### Security
 
-- Release binaries are built with Go 1.26.11, which fixes GO-2026-6859 (an HTTP/1 server crash caused by a `MaxBytesReader` header race in `net/http`).
+- Release binaries are built with Go 1.26.11, which fixes GO-2026-6859 (an HTTP/1 server crash caused by a `MaxBytesReader` header race in `net/http`). (#61)
 
 ## [0.8.0] - 2026-11-01
 
@@ -256,7 +257,8 @@ a version.
 
 - Bumped `google.golang.org/grpc` (GO-2026-4762) and `golang.org/x/net` (GO-2026-5026), and pinned a patched Go toolchain. (#6)
 
-[Unreleased]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.6.1...v0.7.0
