@@ -105,6 +105,12 @@ TRISTATE_FIELDS=(
 # be absent, not JSON null. Metadata nulls retain their existing wire semantics.
 OMITEMPTY_FIELDS=("BotCreate.credentials" "BotCreate.resources")
 
+# Integer fields backed by a BIGINT upstream, generated as int64 rather than the
+# platform-sized int (32 bits on the 386/arm builds this provider ships).
+#   - Tool policy revisions come from a BIGINT sequence and are echoed back as
+#     expected_revision on every save.
+INT64_FIELDS=("ToolPolicyResponse.revision" "ToolPolicyUpsert.expected_revision")
+
 OAPI_CODEGEN_VERSION="v2.4.1"
 DOWN_CONVERT_VERSION="0.14.1"
 
@@ -119,7 +125,8 @@ python3 "$ROOT/scripts/openapi-normalize.py" "$SPEC" "$tmp_norm" \
   --exclude-operations "${EXCLUDE_OPERATIONS[@]}" \
   --tristate-fields "${TRISTATE_FIELDS[@]}" \
   --omitempty-fields "${OMITEMPTY_FIELDS[@]}" \
-  --sparse-schemas NativeConfigPatch OpenClawConfigPatch
+  --sparse-schemas NativeConfigPatch OpenClawConfigPatch \
+  --int64-fields "${INT64_FIELDS[@]}"
 
 echo ">> down-convert 3.1 -> 3.0"
 npx --yes "@apiture/openapi-down-convert@${DOWN_CONVERT_VERSION}" --input "$tmp_norm" --output "$tmp_30"

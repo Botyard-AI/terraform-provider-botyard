@@ -432,19 +432,27 @@ func validateSudoArgs(ctx context.Context, obj types.Object, unresolved func(pat
 	if diags.HasError() || unresolved(root.AtName("commands"), sx.Commands) || sx.Commands.IsNull() {
 		return
 	}
-	for i, el := range sx.Commands.Elements() {
+	var cmdObjs []types.Object
+	diags.Append(sx.Commands.ElementsAs(ctx, &cmdObjs, false)...)
+	if diags.HasError() {
+		return
+	}
+	for i, cmdObj := range cmdObjs {
 		cmdAt := root.AtName("commands").AtListIndex(i)
-		cmdObj, ok := el.(types.Object)
-		if !ok || unresolved(cmdAt, cmdObj) || cmdObj.IsNull() {
+		if unresolved(cmdAt, cmdObj) || cmdObj.IsNull() {
 			continue
 		}
+		var cmd sudoCommandModel
+		diags.Append(cmdObj.As(ctx, &cmd, basetypes.ObjectAsOptions{UnhandledUnknownAsEmpty: true})...)
+		if diags.HasError() {
+			return
+		}
 		at := cmdAt.AtName("args")
-		argsVal, ok := cmdObj.Attributes()["args"].(types.Object)
-		if !ok || unresolved(at, argsVal) || argsVal.IsNull() {
+		if unresolved(at, cmd.Args) || cmd.Args.IsNull() {
 			continue
 		}
 		var a sudoArgsModel
-		diags.Append(argsVal.As(ctx, &a, basetypes.ObjectAsOptions{UnhandledUnknownAsEmpty: true})...)
+		diags.Append(cmd.Args.As(ctx, &a, basetypes.ObjectAsOptions{UnhandledUnknownAsEmpty: true})...)
 		if diags.HasError() || unresolved(at.AtName("kind"), a.Kind) || a.Kind.IsNull() {
 			continue
 		}
@@ -604,17 +612,12 @@ func (r *BotToolPolicyResource) upsert(ctx context.Context, plan *BotToolPolicyR
 	if diags.HasError() {
 		return
 	}
-	var expectedRevision *int
-	if expected != nil {
-		v := int(*expected)
-		expectedRevision = &v
-	}
 	apiResp, err := r.data.client.UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithResponse(
 		ctx, r.data.orgID, slug, client.ToolPolicyUpsertRequest{Policies: []client.ToolPolicyUpsert{{
 			Enabled:          plan.Enabled.ValueBool(),
 			Fallback:         client.ToolPolicyFallback(plan.Fallback.ValueString()),
 			Rules:            rules,
-			ExpectedRevision: expectedRevision,
+			ExpectedRevision: expected,
 		}}})
 	if err != nil {
 		diags.AddError("Error saving bot tool policy", err.Error())

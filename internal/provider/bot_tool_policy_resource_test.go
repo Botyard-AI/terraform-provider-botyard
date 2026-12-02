@@ -551,6 +551,47 @@ func TestBotToolPolicy_ConcurrentChangeFailsUpdate(t *testing.T) {
 	})
 }
 
+// The generated client must carry revisions as int64 on every platform: they
+// come from a BIGINT sequence, and the provider ships 386 and arm builds where
+// Go's int is 32 bits. Regenerating without --int64-fields breaks this build.
+var (
+	_ int64  = client.ToolPolicyResponse{}.Revision
+	_ *int64 = client.ToolPolicyUpsert{}.ExpectedRevision
+)
+
+// TestBotToolPolicy_RevisionAbove32Bits round-trips a revision past 2^32:
+// read into state intact and echoed back unchanged as expected_revision,
+// while a create still sends an explicit null.
+func TestBotToolPolicy_RevisionAbove32Bits(t *testing.T) {
+	api, srv := newFakeToolPolicyAPI(t)
+	api.set(func() { api.rev = 1<<32 + 5 })
+	cfg := func(fallback string) string {
+		return toolPolicyConfig(srv.URL, fmt.Sprintf(`
+  tool     = "process_start"
+  fallback = %q
+  process_start = { programs = ["/usr/bin/git"] }`, fallback))
+	}
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: cfg("block"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					api.wantLastPut(1, "null", ""),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "revision", "4294967302"),
+				),
+			},
+			{
+				Config: cfg("ask"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					api.wantLastPut(2, "4294967302", ""),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "revision", "4294967303"),
+				),
+			},
+		},
+	})
+}
+
 func TestBotToolPolicy_PlanWithoutToolPolicies(t *testing.T) {
 	api, srv := newFakeToolPolicyAPI(t)
 	api.upgrade = true
@@ -920,5 +961,28 @@ func TestValidateToolPolicyShape_FinalPlan(t *testing.T) {
 		if got := fmt.Sprint(save); (tc.saveError == "") != !save.HasError() || !strings.Contains(got, tc.saveError) {
 			t.Errorf("%s: save-time diags = %v, want %q", tc.name, save, tc.saveError)
 		}
+	}
+}
+
+// TestApplyPolicyToModel_UnhandledToolFailsLoudly guards the read switch: a
+// tool the guard admits but no case handles is an error, never process_start.
+func TestApplyPolicyToModel_UnhandledToolFailsLoudly(t *testing.T) {
+	saved := policedTools
+	policedTools = append(append([]string(nil), saved...), "future_tool")
+	t.Cleanup(func() { policedTools = saved })
+
+	var diags diag.Diagnostics
+	m := BotToolPolicyResourceModel{BotSlug: types.StringValue("bot-1")}
+	var p client.ToolPolicyResponse
+	if err := json.Unmarshal([]byte(`{"tool":"future_tool","status":"enabled","enabled":true,"fallback":"block",`+
+		`"revision":1,"rules":{"tool":"future_tool","programs":["/usr/bin/git"]}}`), &p); err != nil {
+		t.Fatal(err)
+	}
+	applyPolicyToModel(context.Background(), &p, &m, &diags)
+	if !diags.HasError() || !strings.Contains(diags.Errors()[0].Summary(), "Unsupported tool policy") {
+		t.Fatalf("diags = %v, want an Unsupported tool policy error", diags)
+	}
+	if !m.ProcessStart.IsNull() {
+		t.Errorf("an unhandled tool was decoded as process_start: %v", m.ProcessStart)
 	}
 }

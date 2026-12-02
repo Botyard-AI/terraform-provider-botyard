@@ -481,5 +481,32 @@ class TestSparseSchemas(unittest.TestCase):
                 norm.mark_sparse_schemas({"components": {"schemas": schemas}}, (root,))
 
 
+class TestInt64Fields(unittest.TestCase):
+    def test_required_and_nullable_integers_get_int64(self):
+        # A 3.1 `anyOf: [integer, null]` is collapsed first, then marked; the
+        # required list is untouched, so a required-but-nullable field stays so.
+        spec = {
+            "openapi": "3.1.0",
+            "paths": {"/x": {"put": {"tags": ["t"], "requestBody": {"content": {
+                "application/json": {"schema": {"$ref": "#/components/schemas/Upsert"}}}}}}},
+            "components": {"schemas": {"Upsert": {"type": "object", "required": ["rev", "expected"], "properties": {
+                "rev": {"type": "integer"},
+                "expected": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+            }}}},
+        }
+        norm.normalize_spec(spec, {"t"}, int64_fields=("Upsert.rev", "Upsert.expected"))
+        schema = spec["components"]["schemas"]["Upsert"]
+        self.assertEqual(schema["properties"]["rev"]["format"], "int64")
+        self.assertEqual(schema["properties"]["expected"]["format"], "int64")
+        self.assertTrue(schema["properties"]["expected"]["nullable"])
+        self.assertEqual(schema["required"], ["rev", "expected"])
+
+    def test_fails_closed(self):
+        props = {"s": {"type": "string"}, "i32": {"type": "integer", "format": "int32"}, "i": {"type": "integer"}}
+        for field in ("Missing.i", "S.missing", "S.s", "S.i32", "invalid"):
+            with self.subTest(field=field), self.assertRaises(SystemExit):
+                norm.mark_int64({"components": {"schemas": {"S": {"properties": dict(props)}}}}, (field,))
+
+
 if __name__ == "__main__":
     unittest.main()

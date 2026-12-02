@@ -350,7 +350,7 @@ func applyPolicyToModel(ctx context.Context, p *client.ToolPolicyResponse, m *Bo
 	m.ID = types.StringValue(m.BotSlug.ValueString() + "/" + tool)
 	m.Enabled = types.BoolValue(p.Enabled)
 	m.Fallback = types.StringValue(string(p.Fallback))
-	m.Revision = types.Int64Value(int64(p.Revision))
+	m.Revision = types.Int64Value(p.Revision)
 	m.Status = types.StringValue(string(p.Status))
 	m.SendEmail = types.ObjectNull(sendEmailAttrTypes())
 	m.SudoExec = types.ObjectNull(sudoExecAttrTypes())
@@ -392,7 +392,7 @@ func applyPolicyToModel(ctx context.Context, p *client.ToolPolicyResponse, m *Bo
 		unknown := unmodeledKeys(raw, "", "tool", "commands")
 		m.SudoExec = sudoExecFromAPI(ctx, raw, rules, &unknown, diags)
 		return unknown
-	default: // toolPolicyProcessStart
+	case toolPolicyProcessStart:
 		rules, err := p.Rules.AsProcessStartPolicy()
 		if err != nil {
 			diags.AddError("Error decoding process_start rules", err.Error())
@@ -412,6 +412,13 @@ func applyPolicyToModel(ctx context.Context, p *client.ToolPolicyResponse, m *Bo
 		diags.Append(d...)
 		m.ProcessStart = obj
 		return unknown
+	default:
+		// Unreachable while the oneOfStr guard above lists exactly the tools
+		// handled here; kept loud so adding a tool without a read path fails
+		// instead of being stored as process_start.
+		diags.AddError("Unsupported tool policy", fmt.Sprintf(
+			"Botyard returned a policy for tool %q, which this provider version cannot manage. Upgrade the provider.", tool))
+		return nil
 	}
 }
 

@@ -11406,7 +11406,7 @@ type ToolPolicyResponse struct {
 	RecentDecisions *ToolPolicyDecisionCounts `json:"recent_decisions"`
 
 	// Revision Version of the policy, changed by every write and never reused. Send it back as `expected_revision` when you save.
-	Revision int `json:"revision"`
+	Revision int64 `json:"revision"`
 
 	// Rules The tool's rules.
 	Rules ToolPolicyResponse_Rules `json:"rules"`
@@ -11460,7 +11460,7 @@ type ToolPolicyUpsert struct {
 	Enabled bool `json:"enabled"`
 
 	// ExpectedRevision The `revision` of the policy as you last read it, or null if you expect the tool to have no policy yet. Anything else is refused with 409 `tool_policy_stale`: re-read the policy, reapply your change and save again.
-	ExpectedRevision *int `json:"expected_revision"`
+	ExpectedRevision *int64 `json:"expected_revision"`
 
 	// Fallback What a call that no rule allows gets.
 	Fallback ToolPolicyFallback `json:"fallback"`
