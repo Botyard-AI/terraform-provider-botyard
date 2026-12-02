@@ -27116,6 +27116,193 @@
           }
         }
       }
+    },
+    "/v1/orgs/{org_id}/bots/{bot_slug}/tool-policies": {
+      "get": {
+        "tags": [
+          "bot-tool-policies"
+        ],
+        "summary": "List Tool Policies",
+        "description": "List the bot's policies with their status, and every tool a policy can limit.",
+        "operationId": "list_tool_policies_v1_orgs__org_id__bots__bot_slug__tool_policies_get",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "bot_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPolicyListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "bot-tool-policies"
+        ],
+        "summary": "Upsert Tool Policies",
+        "description": "Create or replace policies, at most one per tool, all-or-nothing.\n\nEach entry replaces the bot's whole policy for its tool. A policy may be\nsaved for a tool the bot does not have; it is reported ``paused`` and\napplies once the tool is assigned. ``status`` describes the saved\nconfiguration, not whether a runtime enforces it. Returns every policy of\nthe bot.\n\nFor ``process_start``, every variable a call sets (by ``env NAME=value`` or\na secret lease) must be in ``allowed_env_names``. Naming one lets every\nallowed program read a value the bot controls, and some variables make a\nprogram run other code, so name only variables that are plain data to all\nof them.",
+        "operationId": "upsert_tool_policies_v1_orgs__org_id__bots__bot_slug__tool_policies_put",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "bot_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolPolicyUpsertRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPolicyListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "bot-tool-policies"
+        ],
+        "summary": "Delete Tool Policies",
+        "description": "Delete the policies of the named tools, all-or-nothing. Returns what remains.\n\nA tool without a policy is ignored, so a repeated delete succeeds.",
+        "operationId": "delete_tool_policies_v1_orgs__org_id__bots__bot_slug__tool_policies_delete",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "bot_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolPolicyDeleteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPolicyListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -27602,6 +27789,7 @@
           "user",
           "api_key",
           "bot",
+          "eval_round",
           "teams_user",
           "slack_user",
           "mcp_workload"
@@ -103419,6 +103607,743 @@
         ],
         "title": "VaultSecretField",
         "type": "object"
+      },
+      "AnyArgs": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "any",
+            "title": "Kind",
+            "description": "Argument-matcher kind."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "AnyArgs",
+        "description": "Any arguments."
+      },
+      "EmailAddressRule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "address",
+            "title": "Kind",
+            "description": "Rule kind."
+          },
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "description": "The allowed address, lower-cased."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "address"
+        ],
+        "title": "EmailAddressRule",
+        "description": "Allow one exact address. ``jane+x@acme.com`` is a different address."
+      },
+      "EmailDomainAndSubdomainsRule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "domain_and_subdomains",
+            "title": "Kind",
+            "description": "Rule kind."
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain",
+            "description": "The allowed parent domain, lower-cased, without '*.'."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "domain"
+        ],
+        "title": "EmailDomainAndSubdomainsRule",
+        "description": "Allow every address at this domain or at any subdomain of it."
+      },
+      "EmailDomainRule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "domain",
+            "title": "Kind",
+            "description": "Rule kind."
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain",
+            "description": "The allowed domain, lower-cased, without '@'."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "domain"
+        ],
+        "title": "EmailDomainRule",
+        "description": "Allow every address at exactly this domain; subdomains do not match."
+      },
+      "EmailHeader": {
+        "type": "string",
+        "enum": [
+          "to",
+          "cc",
+          "bcc"
+        ],
+        "title": "EmailHeader",
+        "description": "A recipient header of ``send_email``."
+      },
+      "EmailOrgMembersRule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "org_members",
+            "title": "Kind",
+            "description": "Rule kind."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "EmailOrgMembersRule",
+        "description": "Allow the address of any current member of the bot's org."
+      },
+      "EmailRecipientPolicy": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "const": "send_email",
+            "title": "Tool",
+            "description": "The policed tool."
+          },
+          "rules": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/EmailAddressRule"
+                },
+                {
+                  "$ref": "#/components/schemas/EmailDomainRule"
+                },
+                {
+                  "$ref": "#/components/schemas/EmailDomainAndSubdomainsRule"
+                },
+                {
+                  "$ref": "#/components/schemas/EmailOrgMembersRule"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "address": "#/components/schemas/EmailAddressRule",
+                  "domain": "#/components/schemas/EmailDomainRule",
+                  "domain_and_subdomains": "#/components/schemas/EmailDomainAndSubdomainsRule",
+                  "org_members": "#/components/schemas/EmailOrgMembersRule"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Rules",
+            "description": "Recipients the bot may address."
+          },
+          "checked_headers": {
+            "items": {
+              "$ref": "#/components/schemas/EmailHeader"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Checked Headers",
+            "description": "Headers whose recipients must match a rule. Others are not judged."
+          },
+          "max_recipients": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Recipients",
+            "description": "Most recipients per email across To, CC and BCC; null for no extra cap."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool",
+          "rules",
+          "checked_headers"
+        ],
+        "title": "EmailRecipientPolicy",
+        "description": "Limit who ``send_email`` may send to.\n\nA call is allowed when every recipient in a checked header matches at\nleast one rule and the call stays within ``max_recipients``. Recipients in\nunchecked headers are not judged."
+      },
+      "ExactArgs": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "exact",
+            "title": "Kind",
+            "description": "Argument-matcher kind."
+          },
+          "args": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Args",
+            "description": "The exact argument list. Use the 'none' kind for no arguments."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "args"
+        ],
+        "title": "ExactArgs",
+        "description": "Exactly these arguments, in this order."
+      },
+      "NoArgs": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "none",
+            "title": "Kind",
+            "description": "Argument-matcher kind."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "NoArgs",
+        "description": "No arguments at all."
+      },
+      "PolicedTool": {
+        "type": "string",
+        "enum": [
+          "send_email",
+          "sudo_exec",
+          "process_start"
+        ],
+        "title": "PolicedTool",
+        "description": "A tool whose calls a bot's tool policy can limit.\n\nEach member has exactly one rules model (see :mod:`.models`), and its\nvalue is the ``tool`` discriminator stored in ``bot_tool_policies.rules``."
+      },
+      "PolicedToolState": {
+        "properties": {
+          "tool": {
+            "$ref": "#/components/schemas/PolicedTool",
+            "description": "The tool."
+          },
+          "assigned": {
+            "type": "boolean",
+            "title": "Assigned",
+            "description": "Whether the bot has the tool."
+          },
+          "default_fallback": {
+            "$ref": "#/components/schemas/ToolPolicyFallback",
+            "description": "The fallback a new policy for this tool starts with."
+          }
+        },
+        "type": "object",
+        "required": [
+          "tool",
+          "assigned",
+          "default_fallback"
+        ],
+        "title": "PolicedToolState",
+        "description": "One tool a policy can limit, as it stands for this bot."
+      },
+      "ProcessStartPolicy": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "const": "process_start",
+            "title": "Tool",
+            "description": "The policed tool."
+          },
+          "programs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Programs",
+            "description": "Absolute paths of the programs the bot may run, matched exactly."
+          },
+          "allow_shells": {
+            "type": "boolean",
+            "title": "Allow Shells",
+            "description": "Allow shell mode. Off by default (Jakob, 2026-11-17).",
+            "default": false
+          },
+          "allowed_env_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Allowed Env Names",
+            "description": "Environment variables a call may set, by exact name, through env assignments or secret leases. Empty: a call may set none."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool",
+          "programs"
+        ],
+        "title": "ProcessStartPolicy",
+        "description": "Limit which programs native ``process_start`` may run.\n\nA ``shell`` script, a ``command`` whose program is a shell, and loading\nthe user's shell startup files all run arbitrary shell code, so each\ncounts as shell mode and is refused unless ``allow_shells`` is set. With\n``allow_shells`` set, shell mode is allowed outright: the program list\ncannot constrain a shell.\n\nAn environment variable can make an allowed program run other code\n(``LD_PRELOAD``, ``BASH_ENV``, ``GIT_SSH_COMMAND``...), and no list of\ndangerous names is complete. So every variable a call sets, whether through\n``env NAME=value`` or a secret lease (``secret_lease_env``), must be named\nin ``allowed_env_names``; any other is unmatched. Name only variables whose\nvalue is data to every allowed program, such as an API key."
+      },
+      "SubcommandArgs": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "subcommand",
+            "title": "Kind",
+            "description": "Argument-matcher kind."
+          },
+          "subcommands": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Subcommands",
+            "description": "Allowed first arguments, e.g. ['restart', 'status']."
+          },
+          "then_glob": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Then Glob",
+            "description": "Glob the single argument after the subcommand must match; null for any."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "subcommands"
+        ],
+        "title": "SubcommandArgs",
+        "description": "The first argument is one of ``subcommands``.\n\nWith ``then_glob`` set, exactly one more argument must follow, matching\nthe glob (``*``, ``?`` and ``[...]``, case-sensitive; ``*`` also matches\n``/``). Without it, anything may follow."
+      },
+      "SudoCommandPolicy": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "const": "sudo_exec",
+            "title": "Tool",
+            "description": "The policed tool."
+          },
+          "commands": {
+            "items": {
+              "$ref": "#/components/schemas/SudoCommandRule"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Commands",
+            "description": "Commands the bot may run as root."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool",
+          "commands"
+        ],
+        "title": "SudoCommandPolicy",
+        "description": "Limit which programs ``sudo_exec`` may run as root, and with which arguments."
+      },
+      "SudoCommandRule": {
+        "properties": {
+          "program": {
+            "type": "string",
+            "title": "Program",
+            "description": "Absolute path or bare name of the program."
+          },
+          "args": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AnyArgs"
+              },
+              {
+                "$ref": "#/components/schemas/SubcommandArgs"
+              },
+              {
+                "$ref": "#/components/schemas/ExactArgs"
+              },
+              {
+                "$ref": "#/components/schemas/NoArgs"
+              }
+            ],
+            "title": "Args",
+            "description": "What the arguments may be.",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "any": "#/components/schemas/AnyArgs",
+                "exact": "#/components/schemas/ExactArgs",
+                "none": "#/components/schemas/NoArgs",
+                "subcommand": "#/components/schemas/SubcommandArgs"
+              }
+            }
+          },
+          "forbidden_flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Forbidden Flags",
+            "description": "Flags this rule never allows, e.g. ['--force', '-f']. A long flag also catches '--flag=value' and abbreviations of it; a single-letter flag also catches clustered short flags such as '-rf'."
+          },
+          "max_args": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Args",
+            "description": "Most arguments this rule allows; null for no cap."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "program",
+          "args"
+        ],
+        "title": "SudoCommandRule",
+        "description": "Allow one program as root, with constrained arguments.\n\n``program`` is an absolute path, matched exactly, or a bare name. A bare\nname matches the same bare name in a call and that name under each\ndirectory of :data:`SUDO_SECURE_PATH`, where the runtime resolves bare\nnames. It does not match the name anywhere else."
+      },
+      "ToolPolicyDecisionCounts": {
+        "properties": {
+          "window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window Start",
+            "description": "Start of the counted window: 30 days ago, or later when the org's plan lets it read less of its audit trail. Counts run from here to now."
+          },
+          "allowed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Allowed",
+            "description": "Calls the policy allowed."
+          },
+          "blocked": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Blocked",
+            "description": "Calls the policy refused outright."
+          },
+          "asked": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Asked",
+            "description": "Calls the policy sent to a person to decide. Until approvals exist these are refused like blocked ones; they are counted apart so it is clear which calls a person would have been asked about."
+          }
+        },
+        "type": "object",
+        "required": [
+          "window_start",
+          "allowed",
+          "blocked",
+          "asked"
+        ],
+        "title": "ToolPolicyDecisionCounts",
+        "description": "How many calls one policy decided from ``window_start`` to now, by verdict."
+      },
+      "ToolPolicyDeleteRequest": {
+        "properties": {
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/PolicedTool"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Tools",
+            "description": "Tools whose policies to delete."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tools"
+        ],
+        "title": "ToolPolicyDeleteRequest",
+        "description": "Delete policies by tool. A tool without a policy is ignored; repeats count once."
+      },
+      "ToolPolicyFallback": {
+        "type": "string",
+        "enum": [
+          "block",
+          "ask"
+        ],
+        "title": "ToolPolicyFallback",
+        "description": "What a call that no rule allows gets."
+      },
+      "ToolPolicyListResponse": {
+        "properties": {
+          "policies": {
+            "items": {
+              "$ref": "#/components/schemas/ToolPolicyResponse"
+            },
+            "type": "array",
+            "title": "Policies",
+            "description": "Stored policies, one per tool, in tool order."
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/PolicedToolState"
+            },
+            "type": "array",
+            "title": "Tools",
+            "description": "Every tool a policy can limit, whether or not it has a policy yet."
+          }
+        },
+        "type": "object",
+        "required": [
+          "policies",
+          "tools"
+        ],
+        "title": "ToolPolicyListResponse",
+        "description": "A bot's stored policies, and every tool a policy can limit."
+      },
+      "ToolPolicyResponse": {
+        "properties": {
+          "tool": {
+            "$ref": "#/components/schemas/PolicedTool",
+            "description": "The tool the policy limits."
+          },
+          "status": {
+            "$ref": "#/components/schemas/ToolPolicyStatus",
+            "description": "The saved configuration: enabled, off, or paused because the bot does not have the tool. It does not report whether a runtime enforces the policy."
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "False switches the policy off: every call is allowed."
+          },
+          "fallback": {
+            "$ref": "#/components/schemas/ToolPolicyFallback",
+            "description": "What a call no rule allows gets."
+          },
+          "rules": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EmailRecipientPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/SudoCommandPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/ProcessStartPolicy"
+              }
+            ],
+            "title": "Rules",
+            "description": "The tool's rules.",
+            "discriminator": {
+              "propertyName": "tool",
+              "mapping": {
+                "process_start": "#/components/schemas/ProcessStartPolicy",
+                "send_email": "#/components/schemas/EmailRecipientPolicy",
+                "sudo_exec": "#/components/schemas/SudoCommandPolicy"
+              }
+            }
+          },
+          "updated_by_actor_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActorType"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Kind of principal that last wrote the policy; null for system rows."
+          },
+          "updated_by_actor_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By Actor Id",
+            "description": "Principal that last wrote the policy; null for system rows."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "When the policy was first saved."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "When the policy last changed."
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "Version of the policy, changed by every write and never reused. Send it back as `expected_revision` when you save."
+          },
+          "recent_decisions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToolPolicyDecisionCounts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Calls this policy decided recently (from `window_start`), by verdict. Counts belong to the stored policy: editing it keeps them, deleting and re-creating it starts again. They are read from the audit log, so they are null unless the caller may read it (`audit:audit_event.read`)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "tool",
+          "status",
+          "enabled",
+          "fallback",
+          "rules",
+          "updated_by_actor_type",
+          "updated_by_actor_id",
+          "created_at",
+          "updated_at",
+          "revision",
+          "recent_decisions"
+        ],
+        "title": "ToolPolicyResponse",
+        "description": "One stored policy of a bot."
+      },
+      "ToolPolicyStatus": {
+        "type": "string",
+        "enum": [
+          "enabled",
+          "off",
+          "paused"
+        ],
+        "title": "ToolPolicyStatus",
+        "description": "What the saved configuration says, never whether a runtime enforces it.\n\nA status is read from the stored policy and the bot's tool assignments\nonly. It does not claim that any runtime checks the bot's calls against\nthe policy: enforcement ships separately (PlatDev #5804), and this API\nmust not report it."
+      },
+      "ToolPolicyUpsert": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "False switches the policy off: every call is allowed."
+          },
+          "fallback": {
+            "$ref": "#/components/schemas/ToolPolicyFallback",
+            "description": "What a call no rule allows gets: blocked, or a human is asked first."
+          },
+          "rules": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EmailRecipientPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/SudoCommandPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/ProcessStartPolicy"
+              }
+            ],
+            "title": "Rules",
+            "description": "The tool's rules. Their `tool` names the tool the policy limits. For `process_start`, naming a variable in `allowed_env_names` lets every allowed program read a value the bot controls; name only variables that are plain data to all of them, such as an API key.",
+            "discriminator": {
+              "propertyName": "tool",
+              "mapping": {
+                "process_start": "#/components/schemas/ProcessStartPolicy",
+                "send_email": "#/components/schemas/EmailRecipientPolicy",
+                "sudo_exec": "#/components/schemas/SudoCommandPolicy"
+              }
+            }
+          },
+          "expected_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision",
+            "description": "The `revision` of the policy as you last read it, or null if you expect the tool to have no policy yet. Anything else is refused with 409 `tool_policy_stale`: re-read the policy, reapply your change and save again."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled",
+          "fallback",
+          "rules",
+          "expected_revision"
+        ],
+        "title": "ToolPolicyUpsert",
+        "description": "A policy to save, with the version of it the writer last read.\n\nThe precondition exists because a whole-policy replace is a\nread-modify-write done in the writer's head: an editor that read the\npolicy, then saved it after someone else (or an \"Always allow\" on an\napproval card) added a rule, would silently drop that rule. Requiring the\nrevision the writer started from turns that lost update into a 409."
+      },
+      "ToolPolicyUpsertRequest": {
+        "properties": {
+          "policies": {
+            "items": {
+              "$ref": "#/components/schemas/ToolPolicyUpsert"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Policies",
+            "description": "Policies to save, at most one per tool."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "policies"
+        ],
+        "title": "ToolPolicyUpsertRequest",
+        "description": "Create or replace policies. All-or-nothing in one transaction.\n\nEach entry replaces the bot's whole policy for its tool, and only if the\npolicy is still the revision the entry names. At most one entry per tool: a\nrepeat is refused rather than resolved by order."
       }
     },
     "securitySchemes": {

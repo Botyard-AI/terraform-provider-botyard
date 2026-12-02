@@ -14,7 +14,7 @@ CLIENT_DIR="$ROOT/internal/client"
 SPEC="$CLIENT_DIR/openapi.json"
 
 # Tags the generated client covers. Widen as resources are added.
-KEEP_TAGS=(bots mcp-servers secret-policies skills bot-tools credentials tools bot-templates workforces suggestions packs schedules bot-files)
+KEEP_TAGS=(bots mcp-servers secret-policies skills bot-tools credentials tools bot-templates workforces suggestions packs schedules bot-files bot-tool-policies)
 
 # Paths dropped even though their tag is kept:
 #   - The MCP catalog endpoints pull in McpCatalogFormField schemas whose inline
@@ -44,6 +44,10 @@ KEEP_TAGS=(bots mcp-servers secret-policies skills bot-tools credentials tools b
 #     endpoints — preview, pause/resume, trigger, run history/summaries and the
 #     command-run trigger/listing — are actions, not desired state, so they are
 #     dropped.
+#   - The bot-tool-policies tag backs botyard_bot_tool_policy (list, upsert,
+#     delete). The /try and /replay dry-runs are imperative checks, not desired
+#     state. The parameter-set MCP tool policies (/mcp-tool-policies) share the
+#     tag but are a different resource that is not built yet.
 # Soul management needs only the batch files read/write path; history and
 # rollback are imperative, and a singular read is unnecessary.
 EXCLUDE_PATHS=(
@@ -73,6 +77,9 @@ EXCLUDE_PATHS=(
   "/v1/orgs/{org_id}/bots/{bot_slug}/schedules/{schedule_id}/trigger"
   "/v1/orgs/{org_id}/bots/{bot_slug}/schedules/{schedule_id}/runs"
   "/v1/orgs/{org_id}/bots/{bot_slug}/schedules/{schedule_id}/command-runs"
+  "/v1/orgs/{org_id}/bots/{bot_slug}/tool-policies/try"
+  "/v1/orgs/{org_id}/bots/{bot_slug}/tool-policies/replay"
+  "/v1/orgs/{org_id}/bots/{bot_slug}/mcp-tool-policies"
 )
 
 # Write operations dropped from an otherwise-kept path: the credential
@@ -98,6 +105,12 @@ TRISTATE_FIELDS=(
 # be absent, not JSON null. Metadata nulls retain their existing wire semantics.
 OMITEMPTY_FIELDS=("BotCreate.credentials" "BotCreate.resources")
 
+# Integer fields backed by a BIGINT upstream, generated as int64 rather than the
+# platform-sized int (32 bits on the 386/arm builds this provider ships).
+#   - Tool policy revisions come from a BIGINT sequence and are echoed back as
+#     expected_revision on every save.
+INT64_FIELDS=("ToolPolicyResponse.revision" "ToolPolicyUpsert.expected_revision")
+
 OAPI_CODEGEN_VERSION="v2.4.1"
 DOWN_CONVERT_VERSION="0.14.1"
 
@@ -112,7 +125,8 @@ python3 "$ROOT/scripts/openapi-normalize.py" "$SPEC" "$tmp_norm" \
   --exclude-operations "${EXCLUDE_OPERATIONS[@]}" \
   --tristate-fields "${TRISTATE_FIELDS[@]}" \
   --omitempty-fields "${OMITEMPTY_FIELDS[@]}" \
-  --sparse-schemas NativeConfigPatch OpenClawConfigPatch
+  --sparse-schemas NativeConfigPatch OpenClawConfigPatch \
+  --int64-fields "${INT64_FIELDS[@]}"
 
 echo ">> down-convert 3.1 -> 3.0"
 npx --yes "@apiture/openapi-down-convert@${DOWN_CONVERT_VERSION}" --input "$tmp_norm" --output "$tmp_30"

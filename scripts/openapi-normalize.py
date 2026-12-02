@@ -36,6 +36,10 @@ Pipeline (in order):
    generated request struct can omit the key, send a value, or send null. See
    the function for why this is opt-in per field.
 
+7. ``mark_int64`` (after prune): give each ``--int64-fields`` integer property
+   ``format: int64``, so oapi-codegen emits ``int64`` instead of the
+   platform-sized ``int``. See the function for why.
+
 (A final ``openapi-down-convert`` pass in generate-client.sh handles the version
 bump and any remaining 3.0 cleanups.)
 
@@ -462,6 +466,36 @@ def mark_omitempty(spec: dict[str, Any], fields: tuple[str, ...]) -> None:
         prop["x-omitempty"] = True
 
 
+def mark_int64(spec: dict[str, Any], fields: tuple[str, ...]) -> None:
+    """Generate 64-bit Go integers for integer properties backed by BIGINT.
+
+    FastAPI emits a Python ``int`` as a bare ``{"type": "integer"}`` with no
+    ``format``, which oapi-codegen renders as Go ``int``. The provider ships
+    32-bit builds (386, arm), where ``int`` is 32 bits: a BIGINT value above
+    2^31-1 would fail to decode the whole response, and a value carried back
+    from Terraform state (``int64``) would be truncated. ``format: int64``
+    makes the generated type ``int64`` (``*int64`` when nullable) on every
+    platform, without changing required-ness or nullability.
+
+    Fails closed: a listed field that is missing, not an integer, or already
+    has a different format is an error, so spec drift cannot silently undo it.
+    """
+    schemas = spec.get("components", {}).get("schemas", {})
+    for field in fields:
+        schema_name, _, prop_name = field.partition(".")
+        schema = schemas.get(schema_name)
+        if not prop_name or schema is None:
+            raise SystemExit(f"--int64-fields: unknown Schema.property {field!r}")
+        prop = schema.get("properties", {}).get(prop_name)
+        if prop is None:
+            raise SystemExit(f"--int64-fields: {field!r} has no such property")
+        if prop.get("type") != "integer":
+            raise SystemExit(f"--int64-fields: {field!r} is not an integer ({prop.get('type')!r})")
+        if prop.get("format", "int64") != "int64":
+            raise SystemExit(f"--int64-fields: {field!r} already has format {prop['format']!r}")
+        prop["format"] = "int64"
+
+
 def mark_sparse_schemas(spec: dict[str, Any], roots: tuple[str, ...]) -> None:
     """Generate three-state optional fields for the selected request graph.
 
@@ -522,6 +556,7 @@ def normalize_spec(
     tristate_fields: tuple[str, ...] = (),
     omitempty_fields: tuple[str, ...] = (),
     sparse_schemas: tuple[str, ...] = (),
+    int64_fields: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     """Full in-place normalization; returns the same spec for convenience."""
     collapse_nullable(spec)
@@ -533,6 +568,7 @@ def normalize_spec(
     mark_tristate(spec, tristate_fields)
     mark_omitempty(spec, omitempty_fields)
     mark_sparse_schemas(spec, sparse_schemas)
+    mark_int64(spec, int64_fields)
     return spec
 
 
@@ -568,6 +604,8 @@ def main() -> None:
     )
     ap.add_argument("--sparse-schemas", nargs="*", default=[],
                     help="Request schema roots whose optional nullable fields need omit/value/null.")
+    ap.add_argument("--int64-fields", nargs="*", default=[],
+                    help="Schema.property integer fields to generate as int64 (BIGINT-backed values).")
     args = ap.parse_args()
 
     spec = json.load(open(args.src))
@@ -579,6 +617,7 @@ def main() -> None:
         tuple(args.tristate_fields),
         tuple(args.omitempty_fields),
         tuple(args.sparse_schemas),
+        tuple(args.int64_fields),
     )
     json.dump(spec, open(args.dst, "w"))
     n_schemas = len(spec.get("components", {}).get("schemas", {}))

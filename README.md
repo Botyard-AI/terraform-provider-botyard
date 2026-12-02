@@ -24,6 +24,7 @@ walks through a first configuration.
 | `botyard_bot_credential_assignment` | Which organization credentials a bot uses, per scope | [Provider credentials](https://docs.botyard.io/docs/provider-credentials) |
 | `botyard_bot_skill_assignment` | Which skills are assigned to a bot | — |
 | `botyard_bot_tool_assignment` | Which tools are assigned to a bot | — |
+| `botyard_bot_tool_policy` | Which `send_email`, `sudo_exec` and `process_start` calls a bot may make (Enterprise) | — |
 | `botyard_skill` | An organization skill and its files | — |
 | `botyard_mcp_server` | An organization MCP server | [MCP setup templates](https://docs.botyard.io/docs/mcp-setup-templates) |
 | `botyard_mcp_server_member` | One member of an MCP server's member list | [MCP setup templates](https://docs.botyard.io/docs/mcp-setup-templates) |
