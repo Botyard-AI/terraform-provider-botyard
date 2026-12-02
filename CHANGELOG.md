@@ -12,6 +12,11 @@ a version.
 
 ## [Unreleased]
 
+### Added
+
+- `botyard_bot_tool_policy` manages a bot's tool policy for `send_email`, `sudo_exec` or `process_start`: `enabled`, `fallback` (`block` or `ask`) and typed rules (allowed recipients, root commands with argument matchers and forbidden flags, programs and environment names). Every write sends the revision Terraform last read, so a policy changed outside Terraform — for example by *Always allow* on an approval card — shows as drift on the next plan and fails a racing apply with a conflict instead of being overwritten. Creating a policy that already exists asks for an import. Plans without tool policies get a clear upgrade error, and API keys that do not own the bot get the bot-owner explanation. Import with `<bot_slug>/<tool>`. Requires a plan with tool policies (Enterprise). (#PR)
+- The vendored API spec gains the bot tool-policies operations and schemas, grafted onto the existing spec rather than re-synced wholesale; the generated client changes are purely additive.
+
 ### Changed
 
 - **`botyard_bot`: new hosted bots default to the Botyard native runtime.** Use `native_config` for native settings; creating OpenClaw bots or supplying an OpenClaw-only `config` for a new native bot is refused. Existing and imported OpenClaw bots retain their runtime and `config` management when upgrading. Replacement of existing OpenClaw bots is refused. Legacy deletion is protected by default, including tainted replacement; deliberate deletion requires setting `allow_legacy_deletion = true` and applying it before a separate deletion operation. Native and external deletion is unchanged. Deletion fails closed for absent, unknown, or unrecognized saved harness values, even with the legacy opt-in; refresh to classify older state before intentional deletion.

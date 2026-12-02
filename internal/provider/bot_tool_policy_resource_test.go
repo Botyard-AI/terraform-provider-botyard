@@ -1,0 +1,744 @@
+package provider
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
+)
+
+const toolPolicyPath = "/v1/orgs/org-1/bots/bot-1/tool-policies"
+
+// fakeToolPolicyAPI is a stateful fake of /bots/{slug}/tool-policies that
+// enforces the API's optimistic concurrency (expected_revision) and answers
+// in the API's canonical shape: email rules in a different order than sent
+// and every defaulted field present, as pydantic dumps it.
+type fakeToolPolicyAPI struct {
+	mu       sync.Mutex
+	policies map[string]*fakeToolPolicy
+	assigned map[string]bool
+	rev      int64
+
+	puts    []map[string]json.RawMessage // each PUT's single policy entry, as sent
+	deletes [][]string
+
+	upgrade        bool // every route: 403 upgrade_required
+	forbidWrites   bool // PUT/DELETE: 403 forbidden (not the bot's owner)
+	raceNextPut    bool // someone else saves just before the next PUT lands
+	extraRuleField bool // rules carry a field this provider does not model
+}
+
+type fakeToolPolicy struct {
+	enabled  bool
+	fallback string
+	rules    map[string]any
+	revision int64
+}
+
+func newFakeToolPolicyAPI(t *testing.T) (*fakeToolPolicyAPI, *httptest.Server) {
+	t.Helper()
+	a := &fakeToolPolicyAPI{
+		policies: map[string]*fakeToolPolicy{},
+		assigned: map[string]bool{toolPolicySendEmail: true, toolPolicySudoExec: true},
+	}
+	srv := httptest.NewServer(http.HandlerFunc(a.handle(t)))
+	t.Cleanup(srv.Close)
+	return a, srv
+}
+
+func problem(status int, code, title string) string {
+	return fmt.Sprintf(`{"type":"https://docs.botyard.io/problems/%s","title":%q,"status":%d,"detail":%q,"instance":%q,"error_code":%q}`,
+		code, title, status, title+".", toolPolicyPath, code)
+}
+
+func (a *fakeToolPolicyAPI) handle(t *testing.T) func(http.ResponseWriter, *http.Request) {
+	return func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if got := r.Header.Get("Authorization"); got != "Bearer byk_test" {
+			t.Errorf("Authorization = %q", got)
+		}
+		if r.URL.Path != toolPolicyPath {
+			writeJSON(w, http.StatusNotFound, problem(404, "not_found", "Bot not found"))
+			return
+		}
+		if a.upgrade {
+			writeJSON(w, http.StatusForbidden, problem(403, "upgrade_required", "Tool policies require the enterprise plan"))
+			return
+		}
+		if a.forbidWrites && r.Method != http.MethodGet {
+			writeJSON(w, http.StatusForbidden, problem(403, "forbidden", "Only the bot's owner can change it"))
+			return
+		}
+		switch r.Method {
+		case http.MethodGet:
+		case http.MethodPut:
+			var req struct {
+				Policies []map[string]json.RawMessage `json:"policies"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&req); err != nil || len(req.Policies) != 1 {
+				t.Errorf("PUT body: %v (%d policies)", err, len(req.Policies))
+				writeJSON(w, http.StatusUnprocessableEntity, problem(422, "validation_error", "Bad body"))
+				return
+			}
+			entry := req.Policies[0]
+			a.puts = append(a.puts, entry)
+			if _, ok := entry["expected_revision"]; !ok {
+				t.Errorf("PUT entry has no expected_revision key: %v", entry)
+			}
+			var p struct {
+				Enabled          bool           `json:"enabled"`
+				Fallback         string         `json:"fallback"`
+				Rules            map[string]any `json:"rules"`
+				ExpectedRevision *int64         `json:"expected_revision"`
+			}
+			raw, _ := json.Marshal(entry)
+			_ = json.Unmarshal(raw, &p)
+			tool, _ := p.Rules["tool"].(string)
+			if a.raceNextPut {
+				a.raceNextPut = false
+				if cur := a.policies[tool]; cur != nil {
+					a.rev++
+					cur.revision = a.rev
+				}
+			}
+			cur := a.policies[tool]
+			if (p.ExpectedRevision == nil) != (cur == nil) || (cur != nil && *p.ExpectedRevision != cur.revision) {
+				writeJSON(w, http.StatusConflict, problem(409, "tool_policy_stale", "Tool policy changed since it was read"))
+				return
+			}
+			a.rev++
+			a.policies[tool] = &fakeToolPolicy{
+				enabled: p.Enabled, fallback: p.Fallback, rules: canonicalRules(p.Rules), revision: a.rev,
+			}
+		case http.MethodDelete:
+			var req struct {
+				Tools []string `json:"tools"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&req)
+			a.deletes = append(a.deletes, req.Tools)
+			for _, tool := range req.Tools {
+				delete(a.policies, tool)
+			}
+		default:
+			t.Errorf("unexpected method %s", r.Method)
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		writeJSON(w, http.StatusOK, a.listBody())
+	}
+}
+
+// canonicalRules mimics the API's stored form: defaulted fields present and
+// email rules in another order than sent (their order carries no meaning).
+func canonicalRules(rules map[string]any) map[string]any {
+	switch rules["tool"] {
+	case toolPolicySendEmail:
+		if list, ok := rules["rules"].([]any); ok {
+			for i, j := 0, len(list)-1; i < j; i, j = i+1, j-1 {
+				list[i], list[j] = list[j], list[i]
+			}
+		}
+		if _, ok := rules["max_recipients"]; !ok {
+			rules["max_recipients"] = nil
+		}
+	case toolPolicySudoExec:
+		cmds, _ := rules["commands"].([]any)
+		for _, c := range cmds {
+			cmd := c.(map[string]any)
+			for k, v := range map[string]any{"forbidden_flags": []any{}, "max_args": nil} {
+				if _, ok := cmd[k]; !ok {
+					cmd[k] = v
+				}
+			}
+			args := cmd["args"].(map[string]any)
+			if _, ok := args["then_glob"]; !ok && args["kind"] == sudoArgsSubcommand {
+				args["then_glob"] = nil
+			}
+		}
+	}
+	return rules
+}
+
+func (a *fakeToolPolicyAPI) listBody() string {
+	tools := make([]string, 0, len(a.policies))
+	for tool := range a.policies {
+		tools = append(tools, tool)
+	}
+	sort.Strings(tools)
+	policies := []map[string]any{}
+	for _, tool := range tools {
+		p := a.policies[tool]
+		status := "enabled"
+		switch {
+		case !p.enabled:
+			status = "off"
+		case !a.assigned[tool]:
+			status = "paused"
+		}
+		rules := p.rules
+		if a.extraRuleField {
+			rules = map[string]any{}
+			for k, v := range p.rules {
+				rules[k] = v
+			}
+			rules["future_field"] = true
+		}
+		policies = append(policies, map[string]any{
+			"tool": tool, "status": status, "enabled": p.enabled, "fallback": p.fallback, "rules": rules,
+			"revision": p.revision, "updated_by_actor_type": "api_key", "updated_by_actor_id": "key-1",
+			"created_at": "2026-12-01T00:00:00Z", "updated_at": "2026-12-01T00:00:00Z", "recent_decisions": nil,
+		})
+	}
+	states := []map[string]any{}
+	for _, tool := range policedTools {
+		fb := "block"
+		if tool == toolPolicySendEmail {
+			fb = "ask"
+		}
+		states = append(states, map[string]any{"tool": tool, "assigned": a.assigned[tool], "default_fallback": fb})
+	}
+	b, _ := json.Marshal(map[string]any{"policies": policies, "tools": states})
+	return string(b)
+}
+
+// mutate changes a stored policy outside Terraform, as "Always allow" on an
+// approval card does, and bumps its revision.
+func (a *fakeToolPolicyAPI) mutate(tool string, f func(p *fakeToolPolicy)) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.rev++
+	p := a.policies[tool]
+	f(p)
+	p.revision = a.rev
+}
+
+func (a *fakeToolPolicyAPI) set(f func()) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	f()
+}
+
+// wantLastPut checks the last PUT's expected_revision (JSON text, "null" for
+// none) and its rules (compact JSON).
+func (a *fakeToolPolicyAPI) wantLastPut(n int, expectedRevision, rules string) resource.TestCheckFunc {
+	return func(*terraform.State) error {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if len(a.puts) != n {
+			return fmt.Errorf("PUT count = %d, want %d", len(a.puts), n)
+		}
+		last := a.puts[n-1]
+		if got := string(last["expected_revision"]); got != expectedRevision {
+			return fmt.Errorf("expected_revision = %s, want %s", got, expectedRevision)
+		}
+		if rules != "" && string(last["rules"]) != rules {
+			return fmt.Errorf("rules =\n  %s\nwant\n  %s", last["rules"], rules)
+		}
+		return nil
+	}
+}
+
+func toolPolicyConfig(endpoint, body string) string {
+	return fmt.Sprintf(`
+provider "botyard" {
+  endpoint = %q
+  api_key  = "byk_test"
+  org_id   = "org-1"
+}
+
+resource "botyard_bot_tool_policy" "p" {
+  bot_slug = "bot-1"
+%s
+}
+`, endpoint, body)
+}
+
+const toolPolicyAddr = "botyard_bot_tool_policy.p"
+
+func noPolicyLeft(a *fakeToolPolicyAPI) resource.TestCheckFunc {
+	return func(*terraform.State) error {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if len(a.policies) != 0 {
+			return fmt.Errorf("policies left after destroy: %v", a.policies)
+		}
+		return nil
+	}
+}
+
+// TestBotToolPolicy_SendEmailLifecycle covers create (expected_revision null),
+// order-insensitive reads, drift from an approval-grown rule, the update that
+// removes it (sending the refreshed revision), import and destroy. The
+// framework checks for an empty plan after every applying step.
+func TestBotToolPolicy_SendEmailLifecycle(t *testing.T) {
+	api, srv := newFakeToolPolicyAPI(t)
+	base := `
+  tool     = "send_email"
+  fallback = "ask"
+  send_email = {
+    allowed_addresses = ["zed@partner.io", "jane@acme.com"]
+    allowed_domains   = ["acme.com"]
+  }`
+	cfg := toolPolicyConfig(srv.URL, base)
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             noPolicyLeft(api),
+		Steps: []resource.TestStep{
+			{
+				Config: cfg,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(toolPolicyAddr, "id", "bot-1/send_email"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "enabled", "true"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "status", "enabled"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "revision", "1"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.checked_headers.#", "3"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.allow_org_members", "false"),
+					resource.TestCheckNoResourceAttr(toolPolicyAddr, "send_email.max_recipients"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.allowed_addresses.#", "2"),
+					resource.TestCheckTypeSetElemAttr(toolPolicyAddr, "send_email.allowed_addresses.*", "jane@acme.com"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.allowed_domains_and_subdomains.#", "0"),
+					api.wantLastPut(1, "null", `{"tool":"send_email","rules":[`+
+						`{"kind":"address","address":"jane@acme.com"},{"kind":"address","address":"zed@partner.io"},`+
+						`{"kind":"domain","domain":"acme.com"}],"checked_headers":["to","cc","bcc"],"max_recipients":null}`),
+				),
+			},
+			{
+				// "Always allow" on an approval card grew the stored rules.
+				PreConfig: func() {
+					api.mutate(toolPolicySendEmail, func(p *fakeToolPolicy) {
+						p.rules["rules"] = append(p.rules["rules"].([]any),
+							map[string]any{"kind": "address", "address": "ops@acme.com"})
+					})
+				},
+				Config:             cfg,
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+			},
+			{
+				// Applying configuration removes it, against the refreshed revision.
+				Config: cfg,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.allowed_addresses.#", "2"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "revision", "3"),
+					api.wantLastPut(2, "2", ""),
+				),
+			},
+			{
+				Config: toolPolicyConfig(srv.URL, `
+  tool     = "send_email"
+  fallback = "block"
+  send_email = {
+    checked_headers                = ["to"]
+    max_recipients                 = 5
+    allow_org_members              = true
+    allowed_domains_and_subdomains = ["acme.com"]
+  }`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(toolPolicyAddr, "fallback", "block"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.max_recipients", "5"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.allow_org_members", "true"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.allowed_addresses.#", "0"),
+					api.wantLastPut(3, "3", `{"tool":"send_email","rules":[{"kind":"org_members"},`+
+						`{"kind":"domain_and_subdomains","domain":"acme.com"}],"checked_headers":["to"],"max_recipients":5}`),
+				),
+			},
+			{
+				ResourceName:      toolPolicyAddr,
+				ImportState:       true,
+				ImportStateId:     "bot-1/send_email",
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:  toolPolicyAddr,
+				ImportState:   true,
+				ImportStateId: "bot-1/browser",
+				ExpectError:   regexp.MustCompile(`Invalid import ID`),
+			},
+		},
+	})
+	if len(api.deletes) != 1 || len(api.deletes[0]) != 1 || api.deletes[0][0] != toolPolicySendEmail {
+		t.Errorf("deletes = %v, want one DELETE of [send_email]", api.deletes)
+	}
+}
+
+func TestBotToolPolicy_SudoExecRoundTrip(t *testing.T) {
+	api, srv := newFakeToolPolicyAPI(t)
+	cfg := toolPolicyConfig(srv.URL, `
+  tool     = "sudo_exec"
+  fallback = "block"
+  enabled  = false
+  sudo_exec = {
+    commands = [
+      {
+        program         = "systemctl"
+        args            = { kind = "subcommand", subcommands = ["status", "restart"] }
+        forbidden_flags = ["--force"]
+      },
+      {
+        program  = "/usr/bin/journalctl"
+        args     = { kind = "exact", values = ["-u", "nginx", "-n", "100"] }
+        max_args = 4
+      },
+      {
+        program = "/usr/sbin/reboot"
+        args    = { kind = "none" }
+      },
+      {
+        program = "apt-get"
+        args    = { kind = "subcommand", subcommands = ["install"], then_glob = "nginx*" }
+      },
+    ]
+  }`)
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             noPolicyLeft(api),
+		Steps: []resource.TestStep{
+			{
+				Config: cfg,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(toolPolicyAddr, "status", "off"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "sudo_exec.commands.#", "4"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "sudo_exec.commands.0.args.subcommands.#", "2"),
+					resource.TestCheckNoResourceAttr(toolPolicyAddr, "sudo_exec.commands.0.args.then_glob"),
+					resource.TestCheckNoResourceAttr(toolPolicyAddr, "sudo_exec.commands.0.args.values"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "sudo_exec.commands.1.args.values.0", "-u"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "sudo_exec.commands.1.max_args", "4"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "sudo_exec.commands.2.forbidden_flags.#", "0"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "sudo_exec.commands.3.args.then_glob", "nginx*"),
+					api.wantLastPut(1, "null", `{"tool":"sudo_exec","commands":[`+
+						`{"program":"systemctl","args":{"kind":"subcommand","subcommands":["restart","status"]},"forbidden_flags":["--force"],"max_args":null},`+
+						`{"program":"/usr/bin/journalctl","args":{"kind":"exact","args":["-u","nginx","-n","100"]},"forbidden_flags":[],"max_args":4},`+
+						`{"program":"/usr/sbin/reboot","args":{"kind":"none"},"forbidden_flags":[],"max_args":null},`+
+						`{"program":"apt-get","args":{"kind":"subcommand","subcommands":["install"],"then_glob":"nginx*"},"forbidden_flags":[],"max_args":null}]}`),
+				),
+			},
+			{
+				ResourceName:      toolPolicyAddr,
+				ImportState:       true,
+				ImportStateId:     "bot-1/sudo_exec",
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+// TestBotToolPolicy_ProcessStartPaused: a policy may be saved for a tool the
+// bot does not have; status reports it paused until the tool is assigned,
+// and that change is a refresh, not a diff.
+func TestBotToolPolicy_ProcessStartPaused(t *testing.T) {
+	api, srv := newFakeToolPolicyAPI(t)
+	cfg := toolPolicyConfig(srv.URL, `
+  tool     = "process_start"
+  fallback = "block"
+  process_start = {
+    programs          = ["/usr/bin/git", "/usr/bin/make"]
+    allowed_env_names = ["GITHUB_TOKEN"]
+  }`)
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             noPolicyLeft(api),
+		Steps: []resource.TestStep{
+			{
+				Config: cfg,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(toolPolicyAddr, "status", "paused"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "process_start.allow_shells", "false"),
+					resource.TestCheckResourceAttr(toolPolicyAddr, "process_start.programs.#", "2"),
+					api.wantLastPut(1, "null", `{"tool":"process_start","programs":["/usr/bin/git","/usr/bin/make"],`+
+						`"allow_shells":false,"allowed_env_names":["GITHUB_TOKEN"]}`),
+				),
+			},
+			{
+				PreConfig:    func() { api.set(func() { api.assigned[toolPolicyProcessStart] = true }) },
+				RefreshState: true,
+				Check:        resource.TestCheckResourceAttr(toolPolicyAddr, "status", "enabled"),
+			},
+			{Config: cfg, PlanOnly: true},
+		},
+	})
+}
+
+func TestBotToolPolicy_DeletedOutsideTerraformIsRecreated(t *testing.T) {
+	api, srv := newFakeToolPolicyAPI(t)
+	cfg := toolPolicyConfig(srv.URL, `
+  tool     = "process_start"
+  fallback = "block"
+  process_start = { programs = ["/usr/bin/git"] }`)
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: cfg},
+			{
+				PreConfig:          func() { api.set(func() { delete(api.policies, toolPolicyProcessStart) }) },
+				Config:             cfg,
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+			},
+			{
+				Config: cfg,
+				// Recreated as a create: expected_revision null again.
+				Check: api.wantLastPut(2, "null", ""),
+			},
+		},
+	})
+}
+
+func TestBotToolPolicy_CreateWhenPolicyExists(t *testing.T) {
+	api, srv := newFakeToolPolicyAPI(t)
+	api.policies[toolPolicySendEmail] = &fakeToolPolicy{
+		enabled: true, fallback: "ask", revision: 7,
+		rules: map[string]any{"tool": "send_email", "rules": []any{}, "checked_headers": []any{"to"}, "max_recipients": nil},
+	}
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{{
+			Config: toolPolicyConfig(srv.URL, `
+  tool       = "send_email"
+  fallback   = "ask"
+  send_email = {}`),
+			ExpectError: regexp.MustCompile(`(?s)Bot tool policy already exists.*terraform import`),
+		}},
+	})
+}
+
+func TestBotToolPolicy_ConcurrentChangeFailsUpdate(t *testing.T) {
+	api, srv := newFakeToolPolicyAPI(t)
+	cfg := func(fallback string) string {
+		return toolPolicyConfig(srv.URL, fmt.Sprintf(`
+  tool     = "process_start"
+  fallback = %q
+  process_start = { programs = ["/usr/bin/git"] }`, fallback))
+	}
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: cfg("block")},
+			{
+				PreConfig:   func() { api.set(func() { api.raceNextPut = true }) },
+				Config:      cfg("ask"),
+				ExpectError: regexp.MustCompile(`Bot tool policy changed outside Terraform`),
+			},
+		},
+	})
+}
+
+func TestBotToolPolicy_PlanWithoutToolPolicies(t *testing.T) {
+	api, srv := newFakeToolPolicyAPI(t)
+	api.upgrade = true
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{{
+			Config: toolPolicyConfig(srv.URL, `
+  tool          = "process_start"
+  fallback      = "block"
+  process_start = { programs = ["/usr/bin/git"] }`),
+			ExpectError: regexp.MustCompile(`Tool policies are not on this organization's plan`),
+		}},
+	})
+}
+
+func TestBotToolPolicy_NotTheBotsOwner(t *testing.T) {
+	api, srv := newFakeToolPolicyAPI(t)
+	api.forbidWrites = true
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{{
+			Config: toolPolicyConfig(srv.URL, `
+  tool          = "process_start"
+  fallback      = "block"
+  process_start = { programs = ["/usr/bin/git"] }`),
+			ExpectError: regexp.MustCompile(`Not allowed to change this bot's tool policies`),
+		}},
+	})
+}
+
+func TestBotToolPolicy_ConfigValidation(t *testing.T) {
+	_, srv := newFakeToolPolicyAPI(t)
+	cases := []struct {
+		name, body, want string
+	}{
+		{"block for another tool", `
+  tool       = "send_email"
+  fallback   = "ask"
+  send_email = {}
+  sudo_exec  = { commands = [] }`, `Rules for a different tool`},
+		{"missing block", `
+  tool     = "sudo_exec"
+  fallback = "block"`, `Missing tool policy rules`},
+		{"unknown tool", `
+  tool     = "browser"
+  fallback = "block"`, `Invalid Attribute Value Match`},
+		{"exact without values", `
+  tool      = "sudo_exec"
+  fallback  = "block"
+  sudo_exec = { commands = [{ program = "ls", args = { kind = "exact" } }] }`, `Missing argument matcher field`},
+		{"subcommands on any", `
+  tool      = "sudo_exec"
+  fallback  = "block"
+  sudo_exec = { commands = [{ program = "ls", args = { kind = "any", subcommands = ["x"] } }] }`, `Field does not apply`},
+		{"upper-case domain", `
+  tool       = "send_email"
+  fallback   = "ask"
+  send_email = { allowed_domains = ["Acme.com"] }`, `Invalid tool policy value`},
+		{"wildcard domain", `
+  tool       = "send_email"
+  fallback   = "ask"
+  send_email = { allowed_domains_and_subdomains = ["*.acme.com"] }`, `Invalid tool policy value`},
+		{"relative program", `
+  tool          = "process_start"
+  fallback      = "block"
+  process_start = { programs = ["bin/git"] }`, `Invalid tool policy value`},
+		{"bad env name", `
+  tool          = "process_start"
+  fallback      = "block"
+  process_start = { programs = ["/usr/bin/git"], allowed_env_names = ["1BAD"] }`, `Invalid tool policy value`},
+		{"flag with value", `
+  tool      = "sudo_exec"
+  fallback  = "block"
+  sudo_exec = { commands = [{ program = "rm", args = { kind = "any" }, forbidden_flags = ["--force=yes"] }] }`, `Invalid tool policy value`},
+		{"too many recipients", `
+  tool       = "send_email"
+  fallback   = "ask"
+  send_email = { max_recipients = 51 }`, `Invalid Attribute Value`},
+		{"bad fallback", `
+  tool          = "process_start"
+  fallback      = "allow"
+  process_start = { programs = ["/usr/bin/git"] }`, `Invalid Attribute Value Match`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			resource.UnitTest(t, resource.TestCase{
+				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+				Steps: []resource.TestStep{{
+					Config:      toolPolicyConfig(srv.URL, tc.body),
+					PlanOnly:    true,
+					ExpectError: regexp.MustCompile(tc.want),
+				}},
+			})
+		})
+	}
+}
+
+func TestToolPolicyValueChecks(t *testing.T) {
+	cases := []struct {
+		name  string
+		check func(string) string
+		ok    []string
+		bad   []string
+	}{
+		{"domain", checkPolicyDomain,
+			[]string{"acme.com", "mail.acme.co.uk", "x-1.io"},
+			[]string{"", "acme", "Acme.com", " acme.com", "*.acme.com", "-acme.com", "acme..com", "acme.com."}},
+		{"address", checkPolicyAddress,
+			[]string{"jane@acme.com", "jane+x@mail.acme.com"},
+			[]string{"jane", "jane@acme", "Jane@acme.com", "ja ne@acme.com", "a@b@acme.com"}},
+		{"sudo program", func(v string) string { return checkProgram(v, true) },
+			[]string{"systemctl", "/usr/bin/systemctl"},
+			[]string{"", ".", "..", "bin/ls", "/usr//bin/ls", "/usr/bin/", "/usr/./bin", "/usr/../bin", "ls -la"}},
+		{"process program", func(v string) string { return checkProgram(v, false) },
+			[]string{"/usr/bin/git"},
+			[]string{"git", "/usr/bin/../git"}},
+		{"forbidden flag", checkForbiddenFlag,
+			[]string{"-f", "--force"},
+			[]string{"force", "-", "--", "--force=yes"}},
+		{"env name", checkEnvName,
+			[]string{"GITHUB_TOKEN", "_x", "a1"},
+			[]string{"", "1A", "A-B", strings.Repeat("A", 129)}},
+		{"rule string", checkRuleString,
+			[]string{"x", strings.Repeat("x", 1024)},
+			[]string{"", strings.Repeat("x", 1025), "a\x00b"}},
+	}
+	for _, tc := range cases {
+		for _, v := range tc.ok {
+			if msg := tc.check(v); msg != "" {
+				t.Errorf("%s: %q refused: %s", tc.name, v, msg)
+			}
+		}
+		for _, v := range tc.bad {
+			if tc.check(v) == "" {
+				t.Errorf("%s: %q accepted", tc.name, v)
+			}
+		}
+	}
+}
+
+func TestApplyPolicyToModel_UnmodeledFieldsAndKinds(t *testing.T) {
+	ctx := context.Background()
+	apply := func(tool, rules string) ([]string, diag.Diagnostics) {
+		var diags diag.Diagnostics
+		m := BotToolPolicyResourceModel{BotSlug: types.StringValue("bot-1")}
+		unknown := applyPolicyToModel(ctx, &wireToolPolicy{
+			Tool: tool, Status: "enabled", Enabled: true, Fallback: "block", Rules: json.RawMessage(rules), Revision: 1,
+		}, &m, &diags)
+		return unknown, diags
+	}
+
+	unknown, diags := apply(toolPolicySudoExec, `{"tool":"sudo_exec","future":1,"commands":[`+
+		`{"program":"ls","args":{"kind":"any","later":true},"forbidden_flags":[],"max_args":null,"note":"x"}]}`)
+	if diags.HasError() {
+		t.Fatalf("unexpected error: %v", diags)
+	}
+	sort.Strings(unknown)
+	if want := []string{"commands[0].args.later", "commands[0].note", "future"}; !equalStrs(unknown, want) {
+		t.Errorf("unknown = %v, want %v", unknown, want)
+	}
+
+	unknown, diags = apply(toolPolicySendEmail, `{"tool":"send_email","rules":[{"kind":"address","address":"a@b.io","label":"x"}],`+
+		`"checked_headers":["to"],"max_recipients":null}`)
+	if diags.HasError() || !equalStrs(unknown, []string{"rules[0].label"}) {
+		t.Errorf("send_email unknown = %v, diags = %v", unknown, diags)
+	}
+
+	if _, diags = apply(toolPolicySendEmail, `{"tool":"send_email","rules":[{"kind":"regex","pattern":".*"}],`+
+		`"checked_headers":["to"],"max_recipients":null}`); !diags.HasError() {
+		t.Error("an unknown email rule kind was accepted")
+	}
+	if _, diags = apply(toolPolicySudoExec, `{"tool":"sudo_exec","commands":[`+
+		`{"program":"ls","args":{"kind":"regex"},"forbidden_flags":[],"max_args":null}]}`); !diags.HasError() {
+		t.Error("an unknown sudo args kind was accepted")
+	}
+	if _, diags = apply("browser", `{"tool":"browser"}`); !diags.HasError() {
+		t.Error("an unknown tool was accepted")
+	}
+}
+
+func TestAddToolPolicyAPIError(t *testing.T) {
+	cases := []struct {
+		name     string
+		action   string
+		status   int
+		body     string
+		creating bool
+		want     string
+	}{
+		{"upgrade", "read", 403, problem(403, "upgrade_required", "x"), false, "Tool policies are not on this organization's plan"},
+		{"not owner", "save", 403, problem(403, "forbidden", "x"), false, "Not allowed to change this bot's tool policies"},
+		{"exists", "save", 409, problem(409, "tool_policy_stale", "x"), true, "Bot tool policy already exists"},
+		{"stale", "save", 409, problem(409, "tool_policy_stale", "x"), false, "Bot tool policy changed outside Terraform"},
+		{"no bot", "save", 404, problem(404, "not_found", "x"), false, "Bot not found"},
+		{"other", "save", 500, `oops`, false, "Unexpected response from the tool policies API"},
+	}
+	for _, tc := range cases {
+		var diags diag.Diagnostics
+		addToolPolicyAPIError(&diags, tc.action, "bot-1", "send_email", tc.status, []byte(tc.body), tc.creating)
+		if len(diags) != 1 || diags[0].Summary() != tc.want {
+			t.Errorf("%s: diags = %v, want summary %q", tc.name, diags, tc.want)
+		}
+	}
+}
