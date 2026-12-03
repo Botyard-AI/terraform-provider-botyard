@@ -12,6 +12,10 @@ a version.
 
 ## [Unreleased]
 
+### Added
+
+- `botyard_bot_devices` reads a self-hosted bot's enrolled machines: each device's status, reported custody tier, `enrolled_at`, `last_seen_at` and `revoked_at`, and the local host policy its runtime reported enforcing (`service_owner`, `enabled_operations`, `file_root`, `allow_sudo`, `sudo_executables`, and more) as typed attributes. It also reads the bot's `presence` (`connected`, `held`, `offline` or `unknown`; null when presence does not apply, which is any bot other than a self-hosted `botyard_native` one, including a self-hosted Claude Code bot), so a `check` block can warn when the machine is not connected or no active device reports `exec`. Presence and the device list are two independent reads and need not describe the same machine. Everything a device reports about itself is read-only and never verified. The provider does not mint enrollment tokens or revoke devices. `botyard_bot_hosting_options` reads the `(hosting_type, harness)` combinations the organization may create bots with, and the default, so a configuration can fail at plan time when `self_hosted` with `botyard_native` is not permitted. (#67)
+
 ### Changed
 
 - `botyard_bot_soul` now manages the soul of a self-hosted native bot (`harness = "botyard_native"`, `hosting_type = "self_hosted"`) as well as a hosted one. The platform composes a native bot's soul into every turn server-side, so a write takes effect on the self-hosted daemon's next turn with nothing copied to its machine. OpenClaw and Claude Code bots are still refused, as is any hosting type the provider does not recognize. (#64)
