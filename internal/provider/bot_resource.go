@@ -172,10 +172,12 @@ func (r *BotResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 				MarkdownDescription: "Protects the bot from deletion and replacement. Defaults to `true`: while the saved value " +
 					"is `true`, any plan that would destroy the bot fails, including `terraform destroy`, removing the " +
 					"resource from the configuration, and changes that force replacement (`name`, `hosting_type`, `harness`, " +
-					"`-replace`, `replace_triggered_by`, or a tainted resource). To delete or replace the bot intentionally, " +
+					"`-replace`, `replace_triggered_by`). A tainted bot is refused at apply time instead, because Terraform " +
+					"hides tainted state from the provider while planning. To delete or replace the bot intentionally, " +
 					"set `false` and apply that change on its own first: the check reads the saved state, so turning it off " +
-					"in the same plan as the destroy or replacement still fails. Imported bots and state from earlier " +
-					"provider versions are protected. Provider-only: never sent to the API.",
+					"in the same plan as the destroy or replacement still fails, and it is saved only when that apply " +
+					"succeeds. A bot whose saved `harness` is missing or unrecognized is never deleted, even with `false`. " +
+					"Imported bots and state from earlier provider versions are protected. Provider-only: never sent to the API.",
 			},
 			"hosting_type": schema.StringAttribute{
 				Optional: true,
@@ -454,13 +456,19 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	}
 	checkpoint := state
 	checkpoint.SuggestionsOptOut = optOut
-	// deletion_protection is provider-only, so it is applied as soon as the
-	// update starts. The private record follows it: ModifyPlan copied the
-	// prior value there, which a later replacement replan must not see.
+	// deletion_protection is provider-only. Turning it on only adds
+	// protection, so that is recorded at once and survives a later failure.
+	// Turning it off is recorded only when the whole update succeeds (the
+	// final State.Set below): a failed apply must leave the bot protected,
+	// or the next plan could destroy it. The private record follows the same
+	// rule; ModifyPlan seeded it with the prior value.
 	normalizeDeletionProtection(&plan)
-	checkpoint.DeletionProtection = plan.DeletionProtection
-	if resp.Private != nil {
-		setDeletionProtectedPrivate(ctx, resp.Private, deletionProtected(plan.DeletionProtection), &resp.Diagnostics)
+	normalizeDeletionProtection(&checkpoint)
+	if deletionProtected(plan.DeletionProtection) {
+		checkpoint.DeletionProtection = plan.DeletionProtection
+		if resp.Private != nil {
+			setDeletionProtectedPrivate(ctx, resp.Private, true, &resp.Diagnostics)
+		}
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &checkpoint)...)
 	if resp.Diagnostics.HasError() {
@@ -530,6 +538,11 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	}
 	keepPackAvatar(&plan, declaredAvatar)
 	plan.SuggestionsOptOut = optOut
+	// Every write succeeded: only now may an opt-out of deletion protection
+	// reach state and the private record.
+	if resp.Private != nil {
+		setDeletionProtectedPrivate(ctx, resp.Private, deletionProtected(plan.DeletionProtection), &resp.Diagnostics)
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 

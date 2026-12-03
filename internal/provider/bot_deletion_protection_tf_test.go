@@ -240,3 +240,95 @@ func TestDeletionProtection_TerraformImport(t *testing.T) {
 		},
 	})
 }
+
+func fakeBotCalls(api *fakeNativeBotAPI) (creates, deletes int) {
+	api.mu.Lock()
+	defer api.mu.Unlock()
+	return api.creates, api.deletes
+}
+
+func setFakePatchFailure(api *fakeNativeBotAPI, fail bool) {
+	api.mu.Lock()
+	defer api.mu.Unlock()
+	api.failPatch = fail
+}
+
+// Turning protection off is saved only when the whole update succeeds. If
+// the metadata PATCH fails, the saved value stays protected, so the next
+// destroy plan is still refused.
+func TestDeletionProtection_TerraformFailedOptOutStaysProtected(t *testing.T) {
+	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
+	t.Setenv("TF_ACC_TEMP_DIR", t.TempDir())
+	api, srv := newFakeNativeBotAPI(t)
+	protected := nativeProtectionConfig(srv.URL, "", "", "")
+	off := nativeProtectionConfig(srv.URL, "false", "", "")
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy: func(_ *terraform.State) error {
+			if exists, deletes := fakeBotCounts(api); exists || deletes != 1 {
+				return fmt.Errorf("teardown: exists=%v deletes=%d", exists, deletes)
+			}
+			return nil
+		},
+		Steps: []resource.TestStep{
+			{Config: protected},
+			{Config: off, PreConfig: func() { setFakePatchFailure(api, true) }, ExpectError: regexp.MustCompile(`injected failure`)},
+			{Config: off, Destroy: true, PlanOnly: true, ExpectError: regexp.MustCompile(`Bot is protected from deletion`)},
+			{Config: off, PreConfig: func() { setFakePatchFailure(api, false) },
+				Check: resource.TestCheckResourceAttr(protectedNativeBot, "deletion_protection", "false")},
+		},
+	})
+}
+
+// Terraform core hides a tainted object's saved state, public and private,
+// while it plans. A protected tainted bot therefore plans a replacement
+// without error, and the refusal comes at apply time from Delete. With the
+// default ordering nothing is created or deleted. With create_before_destroy
+// the replacement is created first and the original survives as a deposed
+// object, which a removed block with destroy = false forgets without deleting.
+func TestDeletionProtection_TerraformTaintedRefusedAtApply(t *testing.T) {
+	cases := []struct {
+		name        string
+		attrs       string
+		wantCreates int
+	}{
+		{"destroy_before_create", "", 1},
+		{"create_before_destroy", "  lifecycle { create_before_destroy = true }\n", 2},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
+			t.Setenv("TF_ACC_TEMP_DIR", t.TempDir())
+			api, srv := newFakeNativeBotAPI(t)
+			cfg := nativeProtectionConfig(srv.URL, "", tc.attrs, "")
+			providerBlock, _, found := strings.Cut(nativePromptTestConfig(srv.URL, ""), `resource "botyard_bot"`)
+			if !found {
+				t.Fatal("test fixture has no botyard_bot resource")
+			}
+			forget := providerBlock + "\nremoved {\n  from = " + protectedNativeBot + "\n  lifecycle { destroy = false }\n}\n"
+			calls := func(step string) error {
+				if creates, deletes := fakeBotCalls(api); creates != tc.wantCreates || deletes != 0 {
+					return fmt.Errorf("%s: creates=%d (want %d) deletes=%d (want 0)", step, creates, tc.wantCreates, deletes)
+				}
+				return nil
+			}
+			resource.UnitTest(t, resource.TestCase{
+				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+				CheckDestroy: func(_ *terraform.State) error {
+					return calls("teardown")
+				},
+				Steps: []resource.TestStep{
+					{Config: cfg},
+					// The plan succeeds: the guard cannot see the tainted state.
+					{Config: cfg, Taint: []string{protectedNativeBot}, PlanOnly: true, ExpectNonEmptyPlan: true},
+					{Config: cfg, ExpectError: regexp.MustCompile(`Bot is protected from deletion`)},
+					{Config: forget, PreConfig: func() {
+						if err := calls("tainted apply"); err != nil {
+							t.Error(err)
+						}
+					}},
+				},
+			})
+		})
+	}
+}

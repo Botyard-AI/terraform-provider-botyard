@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -16,8 +17,9 @@ const deletionProtectionAttr = "deletion_protection"
 
 // deletionProtectedPrivateKey records, in the resource's private state, whether
 // the saved bot is protected. Terraform core replans a replacement with a null
-// prior state (lifecycle replace_triggered_by, -replace, a tainted resource),
-// so ModifyPlan can only see the saved protection through private data then.
+// prior state (lifecycle replace_triggered_by, -replace), so ModifyPlan can
+// only see the saved protection through private data then. For a tainted
+// resource core hides the private data too; Delete is the backstop there.
 // Create, Read and Update keep it equal to the saved attribute, and the
 // ModifyPlan of a planned replacement copies it from the prior state.
 const deletionProtectedPrivateKey = "botyard_deletion_protected"
@@ -63,7 +65,7 @@ func setDeletionProtectedPrivate(ctx context.Context, p privateSetter, protected
 // deletion_protection = false in the same run as the destroy is not enough.
 func allowBotDeletion(state BotResourceModel, diags *diag.Diagnostics) bool {
 	if !deletionProtected(state.DeletionProtection) {
-		return true
+		return requireClassifiedHarness(state, diags)
 	}
 	diags.AddError("Bot is protected from deletion",
 		fmt.Sprintf("The bot %s has deletion_protection enabled (the default), so Terraform will not delete it. "+
@@ -72,6 +74,32 @@ func allowBotDeletion(state BotResourceModel, diags *diag.Diagnostics) bool {
 			"terraform untaint on it before applying that change. To stop managing the bot without deleting "+
 			"it, use a removed block with destroy = false, or terraform state rm.",
 			botLabel(state)))
+	return false
+}
+
+// botHarnessClassified reports whether a saved harness names a runtime this
+// provider recognizes. It is false for null and unknown values, which
+// includes state written before the provider recorded the harness.
+func botHarnessClassified(h types.String) bool {
+	switch client.BotHarness(h.ValueString()) {
+	case client.BotHarnessBotyardNative, client.BotHarnessClaudeCode, client.BotHarnessOpenclaw:
+		return true
+	}
+	return false
+}
+
+// requireClassifiedHarness keeps the 0.9 rule that a bot is deleted only
+// when its saved runtime is known: deletion_protection = false opts out of
+// protection, not out of runtime classification.
+func requireClassifiedHarness(state BotResourceModel, diags *diag.Diagnostics) bool {
+	if botHarnessClassified(state.Harness) {
+		return true
+	}
+	diags.AddError("Bot runtime must be classified before deletion",
+		fmt.Sprintf("The saved harness of the bot %s is absent, unknown, or unsupported, so Terraform will not "+
+			"delete or replace it, even with deletion_protection = false. Refresh the bot with a provider that "+
+			"recognizes its runtime (terraform apply -refresh-only, without -refresh=false) and review the "+
+			"saved harness before retrying.", botLabel(state)))
 	return false
 }
 
@@ -87,14 +115,17 @@ func guardBotReplacement(ctx context.Context, plan BotResourceModel, state *BotR
 		if resp.Private != nil {
 			setDeletionProtectedPrivate(ctx, resp.Private, protected, &resp.Diagnostics)
 		}
-		if !protected {
-			return
-		}
 		planned := map[string]types.String{"name": plan.Name, "hosting_type": plan.HostingType, "harness": plan.Harness}
 		saved := map[string]types.String{"name": state.Name, "hosting_type": state.HostingType, "harness": state.Harness}
 		for _, attr := range botReplacementAttrs {
 			if planned[attr].Equal(saved[attr]) {
 				continue
+			}
+			if !protected {
+				// An unprotected bot may be replaced only when its runtime is
+				// known; one diagnostic covers every changed attribute.
+				requireClassifiedHarness(*state, &resp.Diagnostics)
+				return
 			}
 			resp.Diagnostics.AddAttributeError(path.Root(attr), "Bot is protected from replacement",
 				fmt.Sprintf("Changing %s forces Terraform to destroy and recreate the bot %s, which loses its "+
@@ -113,10 +144,9 @@ func guardBotReplacement(ctx context.Context, plan BotResourceModel, state *BotR
 	if len(marker) != 0 {
 		resp.Diagnostics.AddError("Bot is protected from replacement",
 			"Terraform requested replacement of a bot that has deletion_protection enabled (the default): "+
-				"a -replace option, a replace_triggered_by lifecycle rule, or a tainted resource. Replacing "+
-				"the bot destroys it, losing its conversations and memory. To replace it intentionally, first "+
-				"set deletion_protection = false and apply that change on its own (run terraform untaint "+
-				"first if the resource is tainted), then request the replacement again.")
+				"a -replace option or a replace_triggered_by lifecycle rule. Replacing the bot destroys it, "+
+				"losing its conversations and memory. To replace it intentionally, first set "+
+				"deletion_protection = false and apply that change on its own, then request the replacement again.")
 	}
 }
 

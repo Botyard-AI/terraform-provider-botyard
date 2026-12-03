@@ -101,16 +101,30 @@ including immutable-attribute changes, `lifecycle.replace_triggered_by` and
 `deletion_protection` is `true` (the default), the provider refuses any plan
 that would destroy the bot, before anything is deleted: `terraform destroy`,
 removing the resource block, and replacement forced by a change to `name`,
-`hosting_type` or `harness`, by `-replace`, by `replace_triggered_by` or by a
-tainted resource. Imported bots, and state written by earlier provider versions,
-are protected too.
+`hosting_type` or `harness`, by `-replace` or by `replace_triggered_by`.
+Imported bots, and state written by earlier provider versions, are protected
+too.
+
+A **tainted** bot is refused at apply time, not plan time: Terraform hides a
+tainted object's saved state from the provider while it plans, so the plan
+shows a replacement and the apply then fails when it tries to delete the
+original. With the default ordering nothing is created or deleted. With
+`lifecycle { create_before_destroy = true }` the replacement bot is created
+before the refusal, and the original stays in state as a deposed object.
+Neither bot is deleted; decide which one to keep, then delete the other in the
+Botyard app or stop managing it with a `removed` block
+(`lifecycle { destroy = false }`) and re-import the one you keep.
 
 For an intentional deletion or replacement, set `deletion_protection = false`
 and **apply that change on its own first**. Then run the destroy, removal or
 replacement as a separate operation. The check reads saved state, so setting the
 flag in the same run as the destroy cannot unlock it. If the resource is
 tainted, first verify that the existing bot is intact and run `terraform
-untaint` before applying the change. Setting `deletion_protection = true`, or
+untaint` before applying the change. The opt-out is saved only when that apply
+succeeds, so a failed apply leaves the bot protected. A bot whose saved
+`harness` is missing or unrecognized is never deleted or replaced, even with
+`deletion_protection = false`: refresh it with a provider version that
+recognizes its runtime first. Setting `deletion_protection = true`, or
 removing it, and applying restores protection. To stop managing a bot without
 deleting it, use a `removed` block with `lifecycle { destroy = false }`, or
 `terraform state rm`.

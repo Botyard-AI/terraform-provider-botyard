@@ -30,18 +30,19 @@ var protectionValues = []struct {
 	{"false", types.BoolValue(false), false},
 }
 
-// Protection no longer depends on the runtime: every harness, including the
-// unclassified ones 0.9 refused outright, is deletable only when unprotected.
+// Protection applies to every harness. On top of it, 0.9's rule stays: a bot
+// whose saved runtime is unclassified is never deleted, even unprotected.
 var protectionHarnesses = []struct {
-	name  string
-	value types.String
+	name       string
+	value      types.String
+	classified bool
 }{
-	{"openclaw", types.StringValue(harnessOpenClaw)},
-	{"native", types.StringValue(harnessNative)},
-	{"external", types.StringValue("claude_code")},
-	{"null", types.StringNull()},
-	{"unknown", types.StringUnknown()},
-	{"unsupported", types.StringValue("future_harness")},
+	{"openclaw", types.StringValue(harnessOpenClaw), true},
+	{"native", types.StringValue(harnessNative), true},
+	{"external", types.StringValue("claude_code"), true},
+	{"null", types.StringNull(), false},
+	{"unknown", types.StringUnknown(), false},
+	{"unsupported", types.StringValue("future_harness"), false},
 }
 
 func TestDeletionProtection_AllowBotDeletionMatrix(t *testing.T) {
@@ -53,8 +54,13 @@ func TestDeletionProtection_AllowBotDeletionMatrix(t *testing.T) {
 				state.DeletionProtection = protection.value
 				var diags diag.Diagnostics
 				allowed := allowBotDeletion(state, &diags)
-				if allowed == protection.protected || diags.HasError() != protection.protected {
-					t.Fatalf("allowed=%v protected=%v diagnostics=%v", allowed, protection.protected, diags)
+				want := !protection.protected && harness.classified
+				if allowed != want || diags.HasError() == want {
+					t.Fatalf("allowed=%v want=%v diagnostics=%v", allowed, want, diags)
+				}
+				if !protection.protected && !harness.classified &&
+					diags.Errors()[0].Summary() != "Bot runtime must be classified before deletion" {
+					t.Fatalf("unclassified bot refused for the wrong reason: %v", diags)
 				}
 			})
 		}
@@ -64,8 +70,8 @@ func TestDeletionProtection_AllowBotDeletionMatrix(t *testing.T) {
 func TestDeletionProtection_DeleteFailsBeforeClientCall(t *testing.T) {
 	for _, harness := range protectionHarnesses {
 		for _, protection := range protectionValues {
-			if !protection.protected {
-				continue
+			if !protection.protected && harness.classified {
+				continue // allowed: covered by the real-Terraform tests
 			}
 			t.Run(harness.name+"/"+protection.name, func(t *testing.T) {
 				ctx := context.Background()
@@ -83,9 +89,16 @@ func TestDeletionProtection_DeleteFailsBeforeClientCall(t *testing.T) {
 				resp := &resource.DeleteResponse{}
 				r.Delete(ctx, resource.DeleteRequest{State: tfsdk.State{Raw: raw, Schema: schemaResp.Schema}}, resp)
 				if !resp.Diagnostics.HasError() {
-					t.Fatal("protected bot was not refused")
+					t.Fatal("bot was not refused")
 				}
 				got := resp.Diagnostics.Errors()[0]
+				if !protection.protected {
+					if got.Summary() != "Bot runtime must be classified before deletion" ||
+						!strings.Contains(got.Detail(), `"my-bot"`) {
+						t.Fatalf("unclassified bot refused for the wrong reason: %s: %s", got.Summary(), got.Detail())
+					}
+					return
+				}
 				if got.Summary() != "Bot is protected from deletion" ||
 					!strings.Contains(got.Detail(), `"my-bot"`) ||
 					!strings.Contains(got.Detail(), "set deletion_protection = false and apply that change on its own") {
@@ -204,6 +217,54 @@ func TestDeletionProtection_ModifyPlanReplacement(t *testing.T) {
 					}
 				})
 			}
+		}
+	}
+}
+
+// An unprotected bot is replaced only when its saved runtime is classified,
+// as 0.9 required before any deletion. An in-place update is unaffected.
+func TestDeletionProtection_ModifyPlanReplacementUnclassified(t *testing.T) {
+	for _, harness := range protectionHarnesses {
+		if harness.value.IsUnknown() {
+			continue // a saved state is never unknown
+		}
+		for _, rename := range []bool{true, false} {
+			t.Run(harness.name+"/rename_"+map[bool]string{true: "yes", false: "no"}[rename], func(t *testing.T) {
+				ctx := context.Background()
+				r := &BotResource{}
+				schemaResp := &resource.SchemaResponse{}
+				r.Schema(ctx, resource.SchemaRequest{}, schemaResp)
+				state := botResourceModel()
+				state.Slug = types.StringValue("my-bot")
+				state.HostingType = types.StringValue("hosted")
+				state.Harness = harness.value
+				state.DeletionProtection = types.BoolValue(false)
+				plan := state
+				if rename {
+					plan.Name = types.StringValue("Renamed bot")
+				}
+				raw := func(m BotResourceModel) tftypes.Value {
+					v, d := tfsdkValueFrom(t, schemaResp.Schema, m)
+					if d.HasError() {
+						t.Fatal(d)
+					}
+					return v
+				}
+				req := resource.ModifyPlanRequest{
+					Config: tfsdk.Config{Raw: raw(plan), Schema: schemaResp.Schema},
+					Plan:   tfsdk.Plan{Raw: raw(plan), Schema: schemaResp.Schema},
+					State:  tfsdk.State{Raw: raw(state), Schema: schemaResp.Schema},
+				}
+				resp := &resource.ModifyPlanResponse{Plan: req.Plan}
+				guardBotReplacement(ctx, plan, &state, req, resp)
+				wantError := rename && !harness.classified
+				if resp.Diagnostics.HasError() != wantError {
+					t.Fatalf("wantError=%v diagnostics=%v", wantError, resp.Diagnostics)
+				}
+				if wantError && resp.Diagnostics.Errors()[0].Summary() != "Bot runtime must be classified before deletion" {
+					t.Fatalf("wrong refusal: %v", resp.Diagnostics)
+				}
+			})
 		}
 	}
 }

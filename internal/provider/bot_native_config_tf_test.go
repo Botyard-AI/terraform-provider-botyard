@@ -42,7 +42,11 @@ type fakeNativeBotAPI struct {
 	writes   int
 	deletes  int
 	reads    int
-	refused  []string
+	creates  int
+	// failPatch makes the bot metadata PATCH fail with a 500, to test what
+	// a failed update leaves in state.
+	failPatch bool
+	refused   []string
 }
 
 const fakeLegacyPromptTemplate = "legacy server-side soul"
@@ -91,11 +95,18 @@ func (a *fakeNativeBotAPI) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.exists = true
+		a.creates++
 		a.writeBot(w, http.StatusCreated)
 	case r.Method == http.MethodGet && r.URL.Path == bot && a.exists:
 		a.reads++
 		a.writeBot(w, http.StatusOK)
 	case r.Method == http.MethodPatch && r.URL.Path == bot && a.exists:
+		if a.failPatch {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte(`{"detail":"injected failure"}`))
+			return
+		}
 		a.writeBot(w, http.StatusOK)
 	case r.Method == http.MethodPatch && r.URL.Path == bot+"/config" && a.exists:
 		if !a.applyConfig(w, r) {
