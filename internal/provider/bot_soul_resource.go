@@ -47,20 +47,23 @@ func (r *BotSoulResource) Metadata(_ context.Context, req resource.MetadataReque
 
 func (r *BotSoulResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages the complete soul (instructions) of a hosted native bot (`hosting_type = \"hosted\"`, " +
-			"`harness = \"botyard_native\"`) through the platform's bot-files API, not `native_config`. " +
+		MarkdownDescription: "Manages the complete soul (instructions) of a native bot (`harness = \"botyard_native\"`, hosted or self-hosted) " +
+			"through the platform's bot-files API, not `native_config`. " +
 			"Use at most one `botyard_bot_soul` per bot. Creating this resource adopts and, if different, replaces the existing soul. " +
 			"Edits made outside Terraform are detected on refresh and overwritten on the next apply. " +
 			"Pack soul changes are also outside edits: this resource owns the **whole** soul, including any pack text.\n\n" +
 			"**Removal is non-destructive:** destroying this resource or changing `bot_slug` leaves the previous bot's soul and revision history intact. " +
 			"Native souls must contain non-whitespace text; empty content is not supported. " +
 			"Writes create a revision only when content differs and take effect for subsequent native turns. " +
+			"The platform composes the prompt for every native turn, so this applies the same way to a self-hosted bot's daemon; " +
+			"nothing is copied to the machine it runs on. " +
+			"OpenClaw and Claude Code bots are refused. " +
 			"This is a separate resource applied after bot creation; the bot initially has its platform/pack soul.\n\n" +
 			"Requires API key permissions `bot:file.read`, `bot:file.update`, and permission to read the bot. " +
 			"Content is stored in Terraform state and may appear in plans; do not put secrets in it.",
 		Attributes: map[string]schema.Attribute{
 			"id":       schema.StringAttribute{Computed: true, MarkdownDescription: "The bot slug.", PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
-			"bot_slug": schema.StringAttribute{Required: true, MarkdownDescription: "Slug of the hosted native bot. Changing it forces replacement; the old soul is preserved.", Validators: []validator.String{stringvalidator.LengthAtLeast(1)}, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}},
+			"bot_slug": schema.StringAttribute{Required: true, MarkdownDescription: "Slug of the native bot (hosted or self-hosted). Changing it forces replacement; the old soul is preserved.", Validators: []validator.String{stringvalidator.LengthAtLeast(1)}, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}},
 			"content":  schema.StringAttribute{Required: true, MarkdownDescription: "Complete soul markdown, for example `file(\"${path.module}/SOUL.md\")`. Maximum 102400 characters. Must contain non-whitespace text; empty or whitespace-only content is rejected at plan time. Never include secrets.", Validators: []validator.String{stringvalidator.LengthAtMost(102400), nativeSoulContentValidator{}}},
 			"version":  schema.Int64Attribute{Computed: true, MarkdownDescription: "Current platform soul revision number."},
 		},
@@ -157,11 +160,29 @@ func (r *BotSoulResource) nativeBot(ctx context.Context, slug string, allowMissi
 		soulAPIError(diags, "reading the bot", bot.StatusCode())
 		return false
 	}
-	if bot.JSON200.Harness != client.BotHarnessBotyardNative || bot.JSON200.HostingType != client.BotHostingTypeHosted {
-		diags.AddAttributeError(path.Root("bot_slug"), "Unsupported bot runtime", "botyard_bot_soul currently supports only hosted bots with harness = \"botyard_native\".")
+	if !soulManagedRuntime(bot.JSON200.Harness, bot.JSON200.HostingType) {
+		diags.AddAttributeError(path.Root("bot_slug"), "Unsupported bot runtime",
+			"botyard_bot_soul supports only bots with harness = \"botyard_native\" and hosting_type = \"hosted\" or \"self_hosted\". "+
+				"OpenClaw and Claude Code bots manage their soul outside this resource.")
 		return false
 	}
 	return true
+}
+
+// soulManagedRuntime is the set of profiles whose soul the platform composes
+// into every turn server-side, so a bot-files write reaches the agent wherever
+// its daemon runs. It names both hosting types rather than ignoring the field,
+// so an unknown future placement fails closed.
+func soulManagedRuntime(harness client.BotHarness, hosting client.BotHostingType) bool {
+	if harness != client.BotHarnessBotyardNative {
+		return false
+	}
+	switch hosting {
+	case client.BotHostingTypeHosted, client.BotHostingTypeSelfHosted:
+		return true
+	default:
+		return false
+	}
 }
 
 func (r *BotSoulResource) readSoul(ctx context.Context, slug string, diags *diag.Diagnostics) (*client.BotFileResponse, bool) {
