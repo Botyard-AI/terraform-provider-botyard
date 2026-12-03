@@ -14,7 +14,7 @@ CLIENT_DIR="$ROOT/internal/client"
 SPEC="$CLIENT_DIR/openapi.json"
 
 # Tags the generated client covers. Widen as resources are added.
-KEEP_TAGS=(bots mcp-servers secret-policies skills bot-tools credentials tools bot-templates workforces suggestions packs schedules bot-files bot-tool-policies)
+KEEP_TAGS=(bots mcp-servers secret-policies skills bot-tools credentials tools bot-templates workforces suggestions packs schedules bot-files bot-tool-policies bot-devices)
 
 # Paths dropped even though their tag is kept:
 #   - The MCP catalog endpoints pull in McpCatalogFormField schemas whose inline
@@ -87,8 +87,17 @@ EXCLUDE_PATHS=(
 # create, so its POST create operation is excluded to keep the generated client
 # read-only for that catalog (and to avoid pulling the secret-bearing
 # CredentialCreate schema).
+#
+# The bot-devices tag backs the read-only self-hosted device surface (the
+# device list). Its writes are not desired state: minting an enrollment token
+# returns a secret, and revoking devices and invalidating tokens are operator
+# actions. All three are dropped so the generated client stays read-only for
+# devices.
 EXCLUDE_OPERATIONS=(
   "create_credentials_v1_orgs__org_id__credentials_post"
+  "mint_enrollment_token_v1_orgs__org_id__bots__bot_slug__enrollment_tokens_post"
+  "revoke_bot_devices_v1_orgs__org_id__bots__bot_slug__devices_revoke_post"
+  "invalidate_enrollment_tokens_v1_orgs__org_id__enrollment_tokens_invalidate_post"
 )
 
 # Optional nullable request fields generated as nullable.Nullable[T], so a
