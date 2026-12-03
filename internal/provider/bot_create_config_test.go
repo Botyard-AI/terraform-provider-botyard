@@ -3,6 +3,7 @@ package provider
 import (
 	"encoding/json"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
@@ -82,8 +83,14 @@ func TestDirectCreateConfigNativeIgnoresComputedSettings(t *testing.T) {
 	if variant.Model.IsSpecified() || variant.HostPolicy.IsSpecified() || variant.ToolSearch.IsSpecified() {
 		t.Fatalf("unowned or unknown fields were projected: %+v", variant)
 	}
-	if variant.BotType == nil || string(*variant.BotType) != botTypeNative {
-		t.Fatal("declared native config lost its discriminator")
+	// `bot_type` is gone from NativeConfigPatch (additionalProperties: false):
+	// the bot's harness selects the shape, so creation must not send it.
+	raw, err := union.MarshalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), `"bot_type"`) {
+		t.Fatalf("create config still carries bot_type: %s", raw)
 	}
 }
 

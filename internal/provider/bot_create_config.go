@@ -32,8 +32,6 @@ func createNativeConfig(cfg *botNativeConfigModel) client.NativeConfigPatch {
 	if cfg == nil {
 		return patch
 	}
-	botType := client.NativeConfigPatchBotType(botTypeNative)
-	patch.BotType = &botType
 	patch.ToolSearch = createToolSearchConfig(cfg.ToolSearch)
 	if images := cfg.ToolImages; images != nil {
 		value := client.ToolImageConfigPatch{

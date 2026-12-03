@@ -162,10 +162,10 @@ func TestMapNativeBotConfig_NilCfgNoop(_ *testing.T) {
 // --- union routing ---------------------------------------------------------
 
 func TestMapBotDesiredConfig_NativeRoutesToNativeBlock(t *testing.T) {
-	dc := unionDC(t, `{"bot_type":"native","model":{"model":"gpt-5.4"},"prompt_template":"hello"}`)
+	dc := `{"bot_type":"native","model":{"model":"gpt-5.4"},"prompt_template":"hello"}`
 	native := &botNativeConfigModel{}
 	diags := &diag.Diagnostics{}
-	mapBotDesiredConfig(client.BotHarnessBotyardNative, dc, nil, native, diags)
+	mapBotDesiredConfig(botWithDC(t, client.BotHarnessBotyardNative, dc), nil, native, diags)
 	if diags.HasError() {
 		t.Fatalf("unexpected diags: %v", diags.Errors())
 	}
@@ -177,9 +177,9 @@ func TestMapBotDesiredConfig_NativeRoutesToNativeBlock(t *testing.T) {
 // Declaring native_config against an OpenClaw bot is the mirror of the existing
 // config-over-native case, and must fail just as loudly.
 func TestMapBotDesiredConfig_OpenClawWithNativeBlockIsRefused(t *testing.T) {
-	dc := unionDC(t, `{"bot_type":"openclaw","thinking_default":"high"}`)
+	dc := `{"bot_type":"openclaw","thinking_default":"high"}`
 	diags := &diag.Diagnostics{}
-	mapBotDesiredConfig(client.BotHarnessOpenclaw, dc, nil, &botNativeConfigModel{}, diags)
+	mapBotDesiredConfig(botWithDC(t, client.BotHarnessOpenclaw, dc), nil, &botNativeConfigModel{}, diags)
 	if !diags.HasError() {
 		t.Fatal("an openclaw desired_config with a native_config block must error")
 	}
@@ -202,8 +202,10 @@ func TestBuildBotCreateBody_NativeBot(t *testing.T) {
 		t.Errorf("hosting pair = %s / %s", got["hosting_type"], got["harness"])
 	}
 	cfg := decodeSub(t, got["config"])
-	if string(cfg["bot_type"]) != `"native"` {
-		t.Errorf("create config.bot_type = %s, want \"native\"", cfg["bot_type"])
+	// NativeConfigPatch no longer has `bot_type` (additionalProperties: false);
+	// the harness above selects the config shape.
+	if raw, ok := cfg["bot_type"]; ok {
+		t.Errorf("create config must not carry bot_type, got %s", raw)
 	}
 }
 

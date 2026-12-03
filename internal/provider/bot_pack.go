@@ -337,7 +337,7 @@ func buildFromPackBody(plan BotResourceModel) ([]byte, error) {
 
 // createBotFromPack runs POST /bots/from-pack and returns the new bot and its
 // install id.
-func (r *BotResource) createBotFromPack(ctx context.Context, plan BotResourceModel, diags *diag.Diagnostics) (*client.BotResponse, string, bool) {
+func (r *BotResource) createBotFromPack(ctx context.Context, plan BotResourceModel, diags *diag.Diagnostics) (*client.Bot, string, bool) {
 	body, err := buildFromPackBody(plan)
 	if err != nil {
 		diags.AddError("Error encoding bot from pack", err.Error())
@@ -355,7 +355,13 @@ func (r *BotResource) createBotFromPack(ctx context.Context, plan BotResourceMod
 		return nil, "", false
 	}
 	created := resp.JSON201.Bots[0]
-	return &created.Bot, created.Install.BotPackInstallId, true
+	bot, err := client.DecodeBotFromPack(created.Bot)
+	if err != nil {
+		diags.AddError("Unreadable bot response",
+			fmt.Sprintf("Create from pack returned a bot the provider could not decode: %s", err))
+		return nil, "", false
+	}
+	return bot, created.Install.BotPackInstallId, true
 }
 
 // readBotInstalls reads GET /packs/installs for one bot and returns its
@@ -600,7 +606,7 @@ func (r *BotResource) createFromPack(ctx context.Context, plan BotResourceModel,
 		// `auto`) and send those instead.
 		final, ok := r.updateBotConfig(ctx, bot.Slug, plan, &resp.Diagnostics)
 		if !ok {
-			mapBotDesiredConfig(bot.Harness, &bot.DesiredConfig, plan.Config, plan.NativeConfig, &resp.Diagnostics)
+			mapBotDesiredConfig(bot, plan.Config, plan.NativeConfig, &resp.Diagnostics)
 			// The runtime PATCH, which carries `resources` on a pack create,
 			// was never sent.
 			settleUnsentResources(bot, plan.Resources)
@@ -608,7 +614,7 @@ func (r *BotResource) createFromPack(ctx context.Context, plan BotResourceModel,
 			return
 		}
 		mapBotResource(final, &plan)
-		mapBotDesiredConfig(final.Harness, &final.DesiredConfig, plan.Config, plan.NativeConfig, &resp.Diagnostics)
+		mapBotDesiredConfig(final, plan.Config, plan.NativeConfig, &resp.Diagnostics)
 		bot = final
 	}
 	// A pack create carries none of the runtime settings, `resources`

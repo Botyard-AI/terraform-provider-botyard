@@ -63,6 +63,11 @@ const (
 	AndSkillFilterFieldKindAnd AndSkillFilterFieldKind = "and"
 )
 
+// Defines values for AndToolFilterFieldKind.
+const (
+	AndToolFilterFieldKindAnd AndToolFilterFieldKind = "and"
+)
+
 // Defines values for AndWorkforceTaskFilterFieldKind.
 const (
 	AndWorkforceTaskFilterFieldKindAnd AndWorkforceTaskFilterFieldKind = "and"
@@ -122,6 +127,51 @@ const (
 	BotCredentialsSourceKindBotCredentials BotCredentialsSourceKind = "bot_credentials"
 )
 
+// Defines values for BotDetailsNotFoundStatus.
+const (
+	BotDetailsNotFoundStatusNotFound BotDetailsNotFoundStatus = "not_found"
+)
+
+// Defines values for BotDetailsOkStatus.
+const (
+	BotDetailsOkStatusOk BotDetailsOkStatus = "ok"
+)
+
+// Defines values for BotDeviceCustodyTier.
+const (
+	BotDeviceCustodyTierFile       BotDeviceCustodyTier = "file"
+	BotDeviceCustodyTierHardware   BotDeviceCustodyTier = "hardware"
+	BotDeviceCustodyTierOsKeystore BotDeviceCustodyTier = "os_keystore"
+)
+
+// Defines values for BotDeviceEffectCoverage.
+const (
+	BotDeviceEffectCoverageMediated BotDeviceEffectCoverage = "mediated"
+	BotDeviceEffectCoverageNone     BotDeviceEffectCoverage = "none"
+	BotDeviceEffectCoveragePartial  BotDeviceEffectCoverage = "partial"
+)
+
+// Defines values for BotDevicePresenceNotApplicableStatus.
+const (
+	BotDevicePresenceNotApplicableStatusNotApplicable BotDevicePresenceNotApplicableStatus = "not_applicable"
+)
+
+// Defines values for BotDevicePresenceNotFoundStatus.
+const (
+	BotDevicePresenceNotFoundStatusNotFound BotDevicePresenceNotFoundStatus = "not_found"
+)
+
+// Defines values for BotDevicePresenceReadStatus.
+const (
+	BotDevicePresenceReadStatusRead BotDevicePresenceReadStatus = "read"
+)
+
+// Defines values for BotDeviceStatus.
+const (
+	BotDeviceStatusActive  BotDeviceStatus = "active"
+	BotDeviceStatusRevoked BotDeviceStatus = "revoked"
+)
+
 // Defines values for BotFileActorType.
 const (
 	BotFileActorTypeApiKey BotFileActorType = "api_key"
@@ -153,9 +203,11 @@ const (
 	BotFilterFieldCreatedAt     BotFilterField = "created_at"
 	BotFilterFieldDesiredState  BotFilterField = "desired_state"
 	BotFilterFieldHealthStatus  BotFilterField = "health_status"
+	BotFilterFieldId            BotFilterField = "id"
 	BotFilterFieldName          BotFilterField = "name"
 	BotFilterFieldObservedState BotFilterField = "observed_state"
 	BotFilterFieldOwnerId       BotFilterField = "owner_id"
+	BotFilterFieldPurpose       BotFilterField = "purpose"
 	BotFilterFieldSlug          BotFilterField = "slug"
 	BotFilterFieldTier          BotFilterField = "tier"
 )
@@ -231,6 +283,27 @@ const (
 // Defines values for BotPackToolProvenanceKind.
 const (
 	BotPackToolProvenanceKindTool BotPackToolProvenanceKind = "tool"
+)
+
+// Defines values for BotPurpose.
+const (
+	BotPurposeEvalCopy     BotPurpose = "eval_copy"
+	BotPurposeEvalTemplate BotPurpose = "eval_template"
+)
+
+// Defines values for BotResourcesErrorStatus.
+const (
+	BotResourcesErrorStatusError BotResourcesErrorStatus = "error"
+)
+
+// Defines values for BotResourcesNotFoundStatus.
+const (
+	BotResourcesNotFoundStatusNotFound BotResourcesNotFoundStatus = "not_found"
+)
+
+// Defines values for BotResourcesOkStatus.
+const (
+	BotResourcesOkStatusOk BotResourcesOkStatus = "ok"
 )
 
 // Defines values for BotRuntimeClass.
@@ -322,6 +395,11 @@ const (
 	ChosenModelKindChosen ChosenModelKind = "chosen"
 )
 
+// Defines values for ClaudeCodeBotResponseHarness.
+const (
+	ClaudeCodeBotResponseHarnessClaudeCode ClaudeCodeBotResponseHarness = "claude_code"
+)
+
 // Defines values for CommandScheduleActionExitCodes.
 const (
 	CommandScheduleActionExitCodesDeferred CommandScheduleActionExitCodes = "deferred"
@@ -374,6 +452,11 @@ const (
 // Defines values for ConditionSkillFilterFieldKind.
 const (
 	ConditionSkillFilterFieldKindCondition ConditionSkillFilterFieldKind = "condition"
+)
+
+// Defines values for ConditionToolFilterFieldKind.
+const (
+	ConditionToolFilterFieldKindCondition ConditionToolFilterFieldKind = "condition"
 )
 
 // Defines values for ConditionWorkforceTaskFilterFieldKind.
@@ -442,12 +525,6 @@ const (
 	ContainerImageMcpServerSummaryRuntimeKindContainerImage ContainerImageMcpServerSummaryRuntimeKind = "container_image"
 )
 
-// Defines values for ConversationScope.
-const (
-	ConversationScopeOrg  ConversationScope = "org"
-	ConversationScopeUser ConversationScope = "user"
-)
-
 // Defines values for CreateCompletionKind.
 const (
 	CreateCompletionKindCreate CreateCompletionKind = "create"
@@ -468,6 +545,14 @@ const (
 // Defines values for CredentialFormCompletionKind.
 const (
 	CredentialFormCompletionKindCredentialForm CredentialFormCompletionKind = "credential_form"
+)
+
+// Defines values for CredentialModelEffortsReasoning.
+const (
+	CredentialModelEffortsReasoningEffort        CredentialModelEffortsReasoning = "effort"
+	CredentialModelEffortsReasoningNone          CredentialModelEffortsReasoning = "none"
+	CredentialModelEffortsReasoningToggle        CredentialModelEffortsReasoning = "toggle"
+	CredentialModelEffortsReasoningUnestablished CredentialModelEffortsReasoning = "unestablished"
 )
 
 // Defines values for CredentialProvider.
@@ -523,6 +608,14 @@ const (
 	DesiredStateSuspended DesiredState = "suspended"
 )
 
+// Defines values for DevicePresenceStatus.
+const (
+	DevicePresenceStatusConnected DevicePresenceStatus = "connected"
+	DevicePresenceStatusHeld      DevicePresenceStatus = "held"
+	DevicePresenceStatusOffline   DevicePresenceStatus = "offline"
+	DevicePresenceStatusUnknown   DevicePresenceStatus = "unknown"
+)
+
 // Defines values for Domain.
 const (
 	DomainAudit          Domain = "audit"
@@ -531,7 +624,9 @@ const (
 	DomainBot            Domain = "bot"
 	DomainConversation   Domain = "conversation"
 	DomainCredential     Domain = "credential"
+	DomainEvaluation     Domain = "evaluation"
 	DomainGithub         Domain = "github"
+	DomainGithubSecurity Domain = "github_security"
 	DomainGithubWorkflow Domain = "github_workflow"
 	DomainIdentity       Domain = "identity"
 	DomainInbox          Domain = "inbox"
@@ -587,6 +682,11 @@ const (
 // Defines values for ExactArgsKind.
 const (
 	ExactArgsKindExact ExactArgsKind = "exact"
+)
+
+// Defines values for ExistingKeyTestKind.
+const (
+	ExistingKeyTestKindExisting ExistingKeyTestKind = "existing"
 )
 
 // Defines values for FailedActionKind.
@@ -671,6 +771,12 @@ const (
 // Defines values for IntervalScheduleSpecKind.
 const (
 	IntervalScheduleSpecKindInterval IntervalScheduleSpecKind = "interval"
+)
+
+// Defines values for KeyVerifies.
+const (
+	KeyVerifiesEndpoint KeyVerifies = "endpoint"
+	KeyVerifiesKey      KeyVerifies = "key"
 )
 
 // Defines values for LatestSkillRefKind.
@@ -992,9 +1098,9 @@ const (
 	NamedPackVaultConnectionKindVaultSecret NamedPackVaultConnectionKind = "vault_secret"
 )
 
-// Defines values for NativeConfigPatchBotType.
+// Defines values for NativeBotResponseHarness.
 const (
-	NativeConfigPatchBotTypeNative NativeConfigPatchBotType = "native"
+	NativeBotResponseHarnessBotyardNative NativeBotResponseHarness = "botyard_native"
 )
 
 // Defines values for NativeLane.
@@ -1002,6 +1108,7 @@ const (
 	NativeLaneAnthropicApi      NativeLane = "anthropic_api"
 	NativeLaneCloudHyperscaler  NativeLane = "cloud_hyperscaler"
 	NativeLaneCodexSubscription NativeLane = "codex_subscription"
+	NativeLaneGoogleAiStudio    NativeLane = "google_ai_studio"
 	NativeLaneLocal             NativeLane = "local"
 	NativeLaneOpenaiApi         NativeLane = "openai_api"
 	NativeLaneOpenrouter        NativeLane = "openrouter"
@@ -1017,6 +1124,11 @@ const (
 // Defines values for NativeLaneRefusedProblemErrorCode.
 const (
 	NativeLaneRefusedProblemErrorCodeNativeLaneRefused NativeLaneRefusedProblemErrorCode = "native_lane_refused"
+)
+
+// Defines values for NewKeyTestKind.
+const (
+	NewKeyTestKindNew NewKeyTestKind = "new"
 )
 
 // Defines values for NoArgsKind.
@@ -1053,6 +1165,12 @@ const (
 	ObservedStateUpdatingInfra             ObservedState = "updating:infra"
 )
 
+// Defines values for OpenAICyberAccessProgram.
+const (
+	OpenAICyberAccessProgramDaybreakBlue OpenAICyberAccessProgram = "daybreak_blue"
+	OpenAICyberAccessProgramStandard     OpenAICyberAccessProgram = "standard"
+)
+
 // Defines values for OpenClawBotConfigReasoningDefault.
 const (
 	OpenClawBotConfigReasoningDefaultOff    OpenClawBotConfigReasoningDefault = "off"
@@ -1077,9 +1195,9 @@ const (
 	OpenClawBotConfigThinkingDefaultXhigh    OpenClawBotConfigThinkingDefault = "xhigh"
 )
 
-// Defines values for OpenClawConfigPatchBotType.
+// Defines values for OpenClawBotResponseHarness.
 const (
-	OpenClawConfigPatchBotTypeOpenclaw OpenClawConfigPatchBotType = "openclaw"
+	OpenClawBotResponseHarnessOpenclaw OpenClawBotResponseHarness = "openclaw"
 )
 
 // Defines values for OpenClawModelApi.
@@ -1110,9 +1228,20 @@ const (
 	OrSkillFilterFieldKindOr OrSkillFilterFieldKind = "or"
 )
 
+// Defines values for OrToolFilterFieldKind.
+const (
+	OrToolFilterFieldKindOr OrToolFilterFieldKind = "or"
+)
+
 // Defines values for OrWorkforceTaskFilterFieldKind.
 const (
 	OrWorkforceTaskFilterFieldKindOr OrWorkforceTaskFilterFieldKind = "or"
+)
+
+// Defines values for OveragePolicy.
+const (
+	OveragePolicyAllow  OveragePolicy = "allow"
+	OveragePolicyRefuse OveragePolicy = "refuse"
 )
 
 // Defines values for PackAvatarChoice.
@@ -1379,6 +1508,61 @@ const (
 	PolicedToolSudoExec     PolicedTool = "sudo_exec"
 )
 
+// Defines values for PricedToolPricesAvailableStatus.
+const (
+	PricedToolPricesAvailableStatusAvailable PricedToolPricesAvailableStatus = "available"
+)
+
+// Defines values for PricedToolPricesUnavailableStatus.
+const (
+	PricedToolPricesUnavailableStatusUnavailable PricedToolPricesUnavailableStatus = "unavailable"
+)
+
+// Defines values for PricedToolsAllowAllKind.
+const (
+	PricedToolsAllowAllKindAll PricedToolsAllowAllKind = "all"
+)
+
+// Defines values for PricedToolsAllowSelectedKind.
+const (
+	PricedToolsAllowSelectedKindTools PricedToolsAllowSelectedKind = "tools"
+)
+
+// Defines values for PricedToolsConsentChargedToManagedCredits.
+const (
+	PricedToolsConsentChargedToManagedCreditsTrue PricedToolsConsentChargedToManagedCredits = true
+)
+
+// Defines values for PricedToolsConsentOrgMarkupApplies.
+const (
+	PricedToolsConsentOrgMarkupAppliesTrue PricedToolsConsentOrgMarkupApplies = true
+)
+
+// Defines values for PricedToolsConsentPricesAreEstimates.
+const (
+	PricedToolsConsentPricesAreEstimatesTrue PricedToolsConsentPricesAreEstimates = true
+)
+
+// Defines values for PricedToolsOffKind.
+const (
+	PricedToolsOffKindOff PricedToolsOffKind = "off"
+)
+
+// Defines values for PricedToolsOnKind.
+const (
+	PricedToolsOnKindOn PricedToolsOnKind = "on"
+)
+
+// Defines values for PricedToolsSwitchOffKind.
+const (
+	PricedToolsSwitchOffKindOff PricedToolsSwitchOffKind = "off"
+)
+
+// Defines values for PricedToolsSwitchOnKind.
+const (
+	PricedToolsSwitchOnKindOn PricedToolsSwitchOnKind = "on"
+)
+
 // Defines values for ProcessStartPolicyTool.
 const (
 	ProcessStartPolicyToolProcessStart ProcessStartPolicyTool = "process_start"
@@ -1402,6 +1586,31 @@ const (
 // Defines values for RecommendedModelUnavailableKind.
 const (
 	RecommendedModelUnavailableKindNoCredential RecommendedModelUnavailableKind = "no_credential"
+)
+
+// Defines values for ReportedLocalHostPolicyEnabledOperations.
+const (
+	ReportedLocalHostPolicyEnabledOperationsExec              ReportedLocalHostPolicyEnabledOperations = "exec"
+	ReportedLocalHostPolicyEnabledOperationsPatch             ReportedLocalHostPolicyEnabledOperations = "patch"
+	ReportedLocalHostPolicyEnabledOperationsProcessCancel     ReportedLocalHostPolicyEnabledOperations = "process_cancel"
+	ReportedLocalHostPolicyEnabledOperationsProcessStatus     ReportedLocalHostPolicyEnabledOperations = "process_status"
+	ReportedLocalHostPolicyEnabledOperationsRead              ReportedLocalHostPolicyEnabledOperations = "read"
+	ReportedLocalHostPolicyEnabledOperationsServiceList       ReportedLocalHostPolicyEnabledOperations = "service_list"
+	ReportedLocalHostPolicyEnabledOperationsServiceLogs       ReportedLocalHostPolicyEnabledOperations = "service_logs"
+	ReportedLocalHostPolicyEnabledOperationsServiceRegister   ReportedLocalHostPolicyEnabledOperations = "service_register"
+	ReportedLocalHostPolicyEnabledOperationsServiceRestart    ReportedLocalHostPolicyEnabledOperations = "service_restart"
+	ReportedLocalHostPolicyEnabledOperationsServiceStart      ReportedLocalHostPolicyEnabledOperations = "service_start"
+	ReportedLocalHostPolicyEnabledOperationsServiceStatus     ReportedLocalHostPolicyEnabledOperations = "service_status"
+	ReportedLocalHostPolicyEnabledOperationsServiceStop       ReportedLocalHostPolicyEnabledOperations = "service_stop"
+	ReportedLocalHostPolicyEnabledOperationsServiceUnregister ReportedLocalHostPolicyEnabledOperations = "service_unregister"
+	ReportedLocalHostPolicyEnabledOperationsSudoExec          ReportedLocalHostPolicyEnabledOperations = "sudo_exec"
+	ReportedLocalHostPolicyEnabledOperationsWrite             ReportedLocalHostPolicyEnabledOperations = "write"
+)
+
+// Defines values for ReportedLocalHostPolicyServiceOwner.
+const (
+	ReportedLocalHostPolicyServiceOwnerDisabled ReportedLocalHostPolicyServiceOwner = "disabled"
+	ReportedLocalHostPolicyServiceOwnerNative   ReportedLocalHostPolicyServiceOwner = "native"
 )
 
 // Defines values for RequirementStatus.
@@ -1444,7 +1653,11 @@ const (
 	ResourceCredentialPreset     Resource = "credential_preset"
 	ResourceCredit               Resource = "credit"
 	ResourceCronJob              Resource = "cron_job"
+	ResourceDocs                 Resource = "docs"
 	ResourceEmail                Resource = "email"
+	ResourceEvalRun              Resource = "eval_run"
+	ResourceEvalSubjectCopy      Resource = "eval_subject_copy"
+	ResourceEvalSuite            Resource = "eval_suite"
 	ResourceExternalChat         Resource = "external_chat"
 	ResourceFile                 Resource = "file"
 	ResourceFleet                Resource = "fleet"
@@ -1495,12 +1708,14 @@ const (
 	ResourceSecret               Resource = "secret"
 	ResourceSecretLease          Resource = "secret_lease"
 	ResourceSecretPolicy         Resource = "secret_policy"
+	ResourceSecretScanningAlert  Resource = "secret_scanning_alert"
 	ResourceService              Resource = "service"
 	ResourceSettings             Resource = "settings"
 	ResourceSignInPolicy         Resource = "sign_in_policy"
 	ResourceSkill                Resource = "skill"
 	ResourceSsoConnection        Resource = "sso_connection"
 	ResourceSubscription         Resource = "subscription"
+	ResourceSystemToolAssignment Resource = "system_tool_assignment"
 	ResourceTask                 Resource = "task"
 	ResourceTaskFile             Resource = "task_file"
 	ResourceTeam                 Resource = "team"
@@ -1511,6 +1726,7 @@ const (
 	ResourceUser                 Resource = "user"
 	ResourceUserActivity         Resource = "user_activity"
 	ResourceVaultInputRequest    Resource = "vault_input_request"
+	ResourceVulnerability        Resource = "vulnerability"
 	ResourceWallet               Resource = "wallet"
 	ResourceWeb                  Resource = "web"
 	ResourceWorkflowCredential   Resource = "workflow_credential"
@@ -1758,8 +1974,9 @@ const (
 
 // Defines values for SuspensionReason.
 const (
-	SuspensionReasonInactivity SuspensionReason = "inactivity"
-	SuspensionReasonManual     SuspensionReason = "manual"
+	SuspensionReasonEvalRetired SuspensionReason = "eval_retired"
+	SuspensionReasonInactivity  SuspensionReason = "inactivity"
+	SuspensionReasonManual      SuspensionReason = "manual"
 )
 
 // Defines values for SyncStatus.
@@ -1784,6 +2001,24 @@ const (
 	TemplateIconNewspaper TemplateIcon = "newspaper"
 	TemplateIconSettings  TemplateIcon = "settings"
 	TemplateIconUser      TemplateIcon = "user"
+)
+
+// Defines values for ToolFilterField.
+const (
+	ToolFilterFieldCreatedAt       ToolFilterField = "created_at"
+	ToolFilterFieldDescription     ToolFilterField = "description"
+	ToolFilterFieldDomain          ToolFilterField = "domain"
+	ToolFilterFieldId              ToolFilterField = "id"
+	ToolFilterFieldMcpServer       ToolFilterField = "mcp_server"
+	ToolFilterFieldMcpServerId     ToolFilterField = "mcp_server_id"
+	ToolFilterFieldName            ToolFilterField = "name"
+	ToolFilterFieldOrgId           ToolFilterField = "org_id"
+	ToolFilterFieldRoutingSemantic ToolFilterField = "routing_semantic"
+	ToolFilterFieldRuntime         ToolFilterField = "runtime"
+	ToolFilterFieldRuntimeToolName ToolFilterField = "runtime_tool_name"
+	ToolFilterFieldSlug            ToolFilterField = "slug"
+	ToolFilterFieldSuggested       ToolFilterField = "suggested"
+	ToolFilterFieldUpdatedAt       ToolFilterField = "updated_at"
 )
 
 // Defines values for ToolImageConfigDefaultDetail.
@@ -1908,19 +2143,9 @@ const (
 
 // Defines values for UserClaudeLinkRefusedProblemReason.
 const (
+	UserClaudeLinkRefusedProblemReasonDuplicate      UserClaudeLinkRefusedProblemReason = "duplicate"
 	UserClaudeLinkRefusedProblemReasonModelNotClaude UserClaudeLinkRefusedProblemReason = "model_not_claude"
 	UserClaudeLinkRefusedProblemReasonModelRequired  UserClaudeLinkRefusedProblemReason = "model_required"
-	UserClaudeLinkRefusedProblemReasonNotFirst       UserClaudeLinkRefusedProblemReason = "not_first"
-)
-
-// Defines values for UserClaudeSchedulesRefusedProblemErrorCode.
-const (
-	UserClaudeSchedulesRefusedProblemErrorCodeUserClaudeChainRefused UserClaudeSchedulesRefusedProblemErrorCode = "user_claude_chain_refused"
-)
-
-// Defines values for UserClaudeSchedulesRefusedProblemReason.
-const (
-	UserClaudeSchedulesRefusedProblemReasonHasActiveSchedules UserClaudeSchedulesRefusedProblemReason = "has_active_schedules"
 )
 
 // Defines values for WaitForToolsActionKind.
@@ -2184,6 +2409,20 @@ type AndSkillFilterField_Filters_Item struct {
 // AndSkillFilterFieldKind defines model for AndSkillFilterField.Kind.
 type AndSkillFilterFieldKind string
 
+// AndToolFilterField defines model for And_ToolFilterField_.
+type AndToolFilterField struct {
+	Filters []AndToolFilterField_Filters_Item `json:"filters"`
+	Kind    *AndToolFilterFieldKind           `json:"kind,omitempty"`
+}
+
+// AndToolFilterField_Filters_Item defines model for And_ToolFilterField_.filters.Item.
+type AndToolFilterField_Filters_Item struct {
+	union json.RawMessage
+}
+
+// AndToolFilterFieldKind defines model for AndToolFilterField.Kind.
+type AndToolFilterFieldKind string
+
 // AndWorkforceTaskFilterField defines model for And_WorkforceTaskFilterField_.
 type AndWorkforceTaskFilterField struct {
 	Filters []AndWorkforceTaskFilterField_Filters_Item `json:"filters"`
@@ -2307,11 +2546,11 @@ type BotChatReadiness struct {
 
 // BotConfigUpdate Request to update bot config via hot-reload.
 type BotConfigUpdate struct {
-	// Config Partial config update — only set fields are applied
+	// Config Partial config update — only set fields are applied. Its shape is the one the bot's runtime profile has. A self-hosted Claude Code bot has no config and refuses every update.
 	Config BotConfigUpdate_Config `json:"config"`
 }
 
-// BotConfigUpdate_Config Partial config update — only set fields are applied
+// BotConfigUpdate_Config Partial config update — only set fields are applied. Its shape is the one the bot's runtime profile has. A self-hosted Claude Code bot has no config and refuses every update.
 type BotConfigUpdate_Config struct {
 	union json.RawMessage
 }
@@ -2339,16 +2578,27 @@ type BotCopyRequest struct {
 
 // BotCopyResponse The created copy, plus what could not come with it.
 //
-// Defined after :class:`BotResponse` because it embeds it.
+// Defined after :data:`BotResponse` because it embeds it.
 type BotCopyResponse struct {
-	// Bot Bot desired/observed state response.
-	Bot BotResponse `json:"bot"`
+	// Bot The newly created bot.
+	Bot BotCopyResponse_Bot `json:"bot"`
+
+	// SkippedModelSettingCount Number of the source's saved per-model settings (reasoning effort) that were not copied because the copy's own credentials do not serve that model at that setting, for example when it was served through a bot-private credential. The copy uses the model's Default for those until its owner sets them again.
+	SkippedModelSettingCount *int `json:"skipped_model_setting_count,omitempty"`
 
 	// SkippedPrivateCredentialCount Number of bot-private credentials on the source that were not copied. Private credentials are secret material owned by the source bot, so the copy starts without them and must be given its own before it can use those providers.
 	SkippedPrivateCredentialCount *int `json:"skipped_private_credential_count,omitempty"`
 
+	// SkippedRoutingBinding Whether the source's routing-profile binding was not copied: the copy is not linked to every credential that profile calls through (for example a bot-private credential), or the binding is in shadow mode and the caller may not set shadow routing. The copy then serves its own model, unrouted, until its owner routes it again. An evaluation copy is refused instead of skipping it.
+	SkippedRoutingBinding *bool `json:"skipped_routing_binding,omitempty"`
+
 	// SkippedUnavailableToolCount Number of the source's tool assignments that were not copied because their catalog entry is no longer enabled or available to this organization. The copy has every tool it can still be given; these have no current equivalent to assign.
 	SkippedUnavailableToolCount *int `json:"skipped_unavailable_tool_count,omitempty"`
+}
+
+// BotCopyResponse_Bot The newly created bot.
+type BotCopyResponse_Bot struct {
+	union json.RawMessage
 }
 
 // BotCreate Request to create a bot from guided form fields.
@@ -2356,8 +2606,8 @@ type BotCreate struct {
 	// AvatarUrl Avatar image URL — an image data URI (DiceBear SVG, or an uploaded WebP/PNG/JPEG) or an https:// URL. Max 16384 characters.
 	AvatarUrl *string `json:"avatar_url"`
 
-	// Config Initial bot config (applied on top of defaults)
-	Config BotCreate_Config `json:"config"`
+	// Config Initial bot config, applied on top of the defaults. Its shape is the one the bot's `hosting_type` and `harness` have; omit it to take the defaults. A self-hosted Claude Code bot has no config: omit it (an empty object is also accepted).
+	Config *BotCreate_Config `json:"config"`
 
 	// Credentials Credential assignments to apply atomically with creation — the same body, validation, and bot-owner gate as `PUT /orgs/{org_id}/bots/{bot_slug}/credentials`. Model routing is derived from these links before the bot is first provisioned, so it boots on the chosen model instead of being reconfigured (and restarted) moments later. Any invalid assignment fails the whole create. Only credentials that already exist can be linked; a bot-private credential needs the bot first and is still assigned after creation.
 	Credentials *BotCredentialAssign `json:"credentials,omitempty"`
@@ -2401,11 +2651,28 @@ type BotCreate struct {
 	// Name Bot display name
 	Name string `json:"name"`
 
+	// Overage What a chargeable write does once the plan's included units are used.
+	//
+	// ``allow`` is the historical behaviour and the default: past the included
+	// units the unit is created and billed as overage, subject to the hard cap,
+	// the payment-method check and, for bots, a human's grant. ``refuse`` turns
+	// "this unit would be billed" into a refusal, decided atomically with the
+	// write under the org row lock. The iOS app sends it, because App Store rules
+	// 3.1.1 and 3.1.3 forbid it from unlocking paid capacity, and a client-side
+	// check cannot see a concurrent create by another member.
+	Overage *OveragePolicy `json:"overage,omitempty"`
+
 	// Resources Per-bot resource customisation on top of the plan preset — a sparse list of MeteredResource line-items (only the resources being set; omitted resources use the preset). Available on every plan, subject to the plan's resource maximums.
 	Resources *ResourceQuantities `json:"resources,omitempty"`
 
 	// SkillIds Skills to assign at creation (the wizard's final selection).
 	SkillIds *[]string `json:"skill_ids,omitempty"`
+
+	// StartWithDefaultTools When true, the bot also starts with the platform's suggested default tools that its runtime can serve, unioned with tool_ids: the set a guided-setup bot gets. Off by default, so a caller that manages tool_ids declaratively gets exactly the tools it lists.
+	StartWithDefaultTools *bool `json:"start_with_default_tools,omitempty"`
+
+	// StartWithSetupBundle When true, the bot starts with the tools and skills a guided-setup bot gets (the platform's suggested default tools and the guided-setup bundle, narrowed to what its runtime can serve), except the onboarding-only skill and `finish_onboarding` tool, and does not enter guided setup. Unioned with skill_ids/tool_ids. The app's Custom (Advanced) setup. Adds nothing with `guided_setup`, which already applies the full bundle. Only a person may set it: a bot calling this route gets a 422 for this field.
+	StartWithSetupBundle *bool `json:"start_with_setup_bundle,omitempty"`
 
 	// Tier Bot subscription tier.
 	Tier *BotTier `json:"tier,omitempty"`
@@ -2417,9 +2684,21 @@ type BotCreate struct {
 	ToolIds *[]string `json:"tool_ids,omitempty"`
 }
 
-// BotCreate_Config Initial bot config (applied on top of defaults)
+// BotCreate_Config Initial bot config, applied on top of the defaults. Its shape is the one the bot's `hosting_type` and `harness` have; omit it to take the defaults. A self-hosted Claude Code bot has no config: omit it (an empty object is also accepted).
 type BotCreate_Config struct {
 	union json.RawMessage
+}
+
+// BotCreatorBot The bot that created a bot (creation provenance, never transferred).
+type BotCreatorBot struct {
+	// Deleted Whether the creator bot has since been deleted. Its name still resolves in `created_by_name`, but it can no longer be opened.
+	Deleted bool `json:"deleted"`
+
+	// Id Creator bot identifier (UUID)
+	Id string `json:"id"`
+
+	// Slug Creator bot slug, for linking to it
+	Slug string `json:"slug"`
 }
 
 // BotCredentialAssign Request to set the bot's credential assignments for one or more scopes.
@@ -2489,6 +2768,264 @@ type BotCredentialsSource struct {
 
 // BotCredentialsSourceKind defines model for BotCredentialsSource.Kind.
 type BotCredentialsSourceKind string
+
+// BotDetailsNotFound No bot by this name that the caller may see.
+//
+// A bot that does not exist and one the caller may not see get this same
+// result, so the response does not reveal which restricted bots exist.
+type BotDetailsNotFound struct {
+	// BotSlug The bot as named in the request.
+	BotSlug string `json:"bot_slug"`
+
+	// Status Discriminator: no such bot, or one the caller may not see.
+	Status BotDetailsNotFoundStatus `json:"status"`
+}
+
+// BotDetailsNotFoundStatus Discriminator: no such bot, or one the caller may not see.
+type BotDetailsNotFoundStatus string
+
+// BotDetailsOk The bot exists and the caller may see it.
+type BotDetailsOk struct {
+	// Bot The bot, exactly as `GET /bots/{bot_slug}` returns it to this caller.
+	Bot BotDetailsOk_Bot `json:"bot"`
+
+	// BotSlug The bot as named in the request.
+	BotSlug string `json:"bot_slug"`
+
+	// Status Discriminator: the bot was found.
+	Status BotDetailsOkStatus `json:"status"`
+}
+
+// BotDetailsOk_Bot The bot, exactly as `GET /bots/{bot_slug}` returns it to this caller.
+type BotDetailsOk_Bot struct {
+	union json.RawMessage
+}
+
+// BotDetailsOkStatus Discriminator: the bot was found.
+type BotDetailsOkStatus string
+
+// BotDetailsResponse One result per requested bot, in request order.
+type BotDetailsResponse struct {
+	// Results One result per requested bot, in request order: ``ok`` with the bot, or ``not_found``.
+	Results []BotDetailsResponse_Results_Item `json:"results"`
+}
+
+// BotDetailsResponse_Results_Item defines model for BotDetailsResponse.results.Item.
+type BotDetailsResponse_Results_Item struct {
+	union json.RawMessage
+}
+
+// BotDeviceCustodyTier Where a device *claims* to keep its private key.
+//
+// *** SELF-DECLARED AND NON-SECURITY-BEARING. NEVER AN AUTHORIZATION
+// INPUT. ***
+//
+// Useful for UX, inventory, support and org-level telemetry. Any
+// authorization that branches on this field is a **spoofable authorization
+// decision**, because the value is whatever the enrolling client said it
+// was. UI must render it as "reported by device", never as "verified".
+//
+// The reasoning, which is the part that must survive:
+//
+//   - **macOS custody is definitively unattestable.** There is no public API
+//     to attest an arbitrary Secure Enclave key, and App Attest needs an
+//     App-Store-shaped bundle identity that a “curl | sh“ CLI will never
+//     have.
+//   - Windows and Linux with a TPM genuinely *can* prove custody — **and it
+//     does not help.** A tier ladder is only as attestable as its weakest
+//     rung: a client wishing to overstate its custody simply reports macOS +
+//     hardware, which we have nothing to check against. Attesting two of
+//     three platforms would not make the field trustworthy, it would make it
+//     *look* trustworthy, which is worse.
+//   - Even complete attestation proves "this key lives in a genuine TPM",
+//     never "this host is not compromised".
+//
+// A minimum-tier org policy is therefore an honour system, and must be sold
+// as one. The real control is that every use is server-mediated and
+// revocation is an immediate server-side deny checked on every assertion
+// exchange.
+type BotDeviceCustodyTier string
+
+// BotDeviceEffectCoverage How much of what a runtime does is actually mediated by Botyard.
+//
+// Declared by the runtime and recorded per device. It exists so that a
+// clean effect ledger is never later misread as proof that nothing
+// happened.
+//
+// A v0 external bot declares :attr:`PARTIAL`, and the reason is concrete:
+// the user's own Claude Code edits files and runs “git push“ with zero
+// daemon involvement, so the platform observes a strict subset of that
+// bot's effects.
+type BotDeviceEffectCoverage string
+
+// BotDevicePresenceBatchRequest The bots to read machine presence for.
+type BotDevicePresenceBatchRequest struct {
+	// BotSlugs Bot slugs (or bot ids). A bot named more than once is answered once, at its first position.
+	BotSlugs []string `json:"bot_slugs"`
+}
+
+// BotDevicePresenceBatchResponse One result per distinct requested bot, in request order.
+type BotDevicePresenceBatchResponse struct {
+	// Results One entry per distinct requested bot, in request order.
+	Results []BotDevicePresenceBatchResponse_Results_Item `json:"results"`
+}
+
+// BotDevicePresenceBatchResponse_Results_Item defines model for BotDevicePresenceBatchResponse.results.Item.
+type BotDevicePresenceBatchResponse_Results_Item struct {
+	union json.RawMessage
+}
+
+// BotDevicePresenceNotApplicable The bot does not run on its owner's machine, so it has no presence to read.
+type BotDevicePresenceNotApplicable struct {
+	// BotSlug The bot as named in the request.
+	BotSlug string `json:"bot_slug"`
+
+	// Status Discriminator: the bot's turns do not depend on a machine.
+	Status BotDevicePresenceNotApplicableStatus `json:"status"`
+}
+
+// BotDevicePresenceNotApplicableStatus Discriminator: the bot's turns do not depend on a machine.
+type BotDevicePresenceNotApplicableStatus string
+
+// BotDevicePresenceNotFound No bot by this name that the caller may see.
+//
+// A bot that does not exist and one the caller may not see get this same
+// result, so the response does not reveal which restricted bots exist.
+type BotDevicePresenceNotFound struct {
+	// BotSlug The bot as named in the request.
+	BotSlug string `json:"bot_slug"`
+
+	// Status Discriminator: no such bot, or one the caller may not see.
+	Status BotDevicePresenceNotFoundStatus `json:"status"`
+}
+
+// BotDevicePresenceNotFoundStatus Discriminator: no such bot, or one the caller may not see.
+type BotDevicePresenceNotFoundStatus string
+
+// BotDevicePresenceRead The bot runs on its owner's machine, and this is whether that machine is connected.
+type BotDevicePresenceRead struct {
+	// BotSlug The bot as named in the request.
+	BotSlug string `json:"bot_slug"`
+
+	// LastSeenAt When the bot's machine was last seen; null if it has none or never connected.
+	LastSeenAt *time.Time `json:"last_seen_at"`
+
+	// Presence Whether a self-hosted bot's machine is connected to the platform.
+	Presence DevicePresenceStatus `json:"presence"`
+
+	// Status Discriminator: presence was read.
+	Status BotDevicePresenceReadStatus `json:"status"`
+}
+
+// BotDevicePresenceReadStatus Discriminator: presence was read.
+type BotDevicePresenceReadStatus string
+
+// BotDeviceResponse One enrolled device.
+//
+// Note the absence of an expiry field: a device is valid until revoked, and
+// there is nothing to display about when it "runs out" because it does not.
+type BotDeviceResponse struct {
+	// BotId Bot this device is enrolled to run
+	BotId string `json:"bot_id"`
+
+	// CustodyTier Where a device *claims* to keep its private key.
+	//
+	// *** SELF-DECLARED AND NON-SECURITY-BEARING. NEVER AN AUTHORIZATION
+	// INPUT. ***
+	//
+	// Useful for UX, inventory, support and org-level telemetry. Any
+	// authorization that branches on this field is a **spoofable authorization
+	// decision**, because the value is whatever the enrolling client said it
+	// was. UI must render it as "reported by device", never as "verified".
+	//
+	// The reasoning, which is the part that must survive:
+	//
+	// * **macOS custody is definitively unattestable.** There is no public API
+	//   to attest an arbitrary Secure Enclave key, and App Attest needs an
+	//   App-Store-shaped bundle identity that a ``curl | sh`` CLI will never
+	//   have.
+	// * Windows and Linux with a TPM genuinely *can* prove custody — **and it
+	//   does not help.** A tier ladder is only as attestable as its weakest
+	//   rung: a client wishing to overstate its custody simply reports macOS +
+	//   hardware, which we have nothing to check against. Attesting two of
+	//   three platforms would not make the field trustworthy, it would make it
+	//   *look* trustworthy, which is worse.
+	// * Even complete attestation proves "this key lives in a genuine TPM",
+	//   never "this host is not compromised".
+	//
+	// A minimum-tier org policy is therefore an honour system, and must be sold
+	// as one. The real control is that every use is server-mediated and
+	// revocation is an immediate server-side deny checked on every assertion
+	// exchange.
+	CustodyTier BotDeviceCustodyTier `json:"custody_tier"`
+
+	// DeviceId Unique device identifier (UUID)
+	DeviceId string `json:"device_id"`
+
+	// EffectCoverage How much of what a runtime does is actually mediated by Botyard.
+	//
+	// Declared by the runtime and recorded per device. It exists so that a
+	// clean effect ledger is never later misread as proof that nothing
+	// happened.
+	//
+	// A v0 external bot declares :attr:`PARTIAL`, and the reason is concrete:
+	// the user's own Claude Code edits files and runs ``git push`` with zero
+	// daemon involvement, so the platform observes a strict subset of that
+	// bot's effects.
+	EffectCoverage BotDeviceEffectCoverage `json:"effect_coverage"`
+
+	// EnrolledAt When this device redeemed its enrollment token
+	EnrolledAt time.Time `json:"enrolled_at"`
+
+	// Label Machine label reported by the device at enrollment
+	Label *string `json:"label"`
+
+	// LastSeenAt Last time this device was observed. Liveness only; never gates validity
+	LastSeenAt *time.Time `json:"last_seen_at"`
+
+	// PublicKey Base64url-encoded SPKI of the device's P-256 public key. A public key is not a secret; it is returned so an operator can match a registry entry against the machine in front of them
+	PublicKey string `json:"public_key"`
+
+	// ReportedLocalHostPolicy The host policy this device's runtime last reported enforcing on its own machine (the operator's BOTYARD_HOST_POLICY, as the daemon parsed it). REPORTED BY THE RUNTIME, never verified, read-only, and never an input to any decision: nothing in Botyard can change it. Null when nothing was reported, and always null for bot profiles whose runtime does not report one (see the bot's reports_local_host_policy)
+	ReportedLocalHostPolicy *ReportedLocalHostPolicy `json:"reported_local_host_policy"`
+
+	// RevokedAt When this device was revoked; null while it is usable
+	RevokedAt *time.Time `json:"revoked_at"`
+
+	// Status Lifecycle of one enrolled device.
+	//
+	// Deliberately only two members. A device row comes into existence *at
+	// redemption* — the row and its registered public key are written in the
+	// same transaction that consumes the enrollment token — so a device is
+	// ``ACTIVE`` from the instant it exists. There is no moment at which a
+	// device row is "pending".
+	//
+	// What people mean by "pending" belongs to the **bot**, not the device: a
+	// ``self_hosted`` bot with a live enrollment token and no device row is
+	// awaiting enrollment. That is *derived* from the absence of a device, not
+	// stored on one, which is why no ``PENDING`` member exists here. A label no
+	// code path can produce is read by every later maintainer as meaningful
+	// state; adding a member later is one ``ALTER TYPE``, un-teaching a
+	// misunderstood one is not.
+	Status BotDeviceStatus `json:"status"`
+}
+
+// BotDeviceStatus Lifecycle of one enrolled device.
+//
+// Deliberately only two members. A device row comes into existence *at
+// redemption* — the row and its registered public key are written in the
+// same transaction that consumes the enrollment token — so a device is
+// “ACTIVE“ from the instant it exists. There is no moment at which a
+// device row is "pending".
+//
+// What people mean by "pending" belongs to the **bot**, not the device: a
+// “self_hosted“ bot with a live enrollment token and no device row is
+// awaiting enrollment. That is *derived* from the absence of a device, not
+// stored on one, which is why no “PENDING“ member exists here. A label no
+// code path can produce is read by every later maintainer as meaningful
+// state; adding a member later is one “ALTER TYPE“, un-teaching a
+// misunderstood one is not.
+type BotDeviceStatus string
 
 // BotFileActor The principal that wrote a bot file revision.
 type BotFileActor struct {
@@ -2578,12 +3115,17 @@ type BotFilterField string
 
 // BotFromPack One created bot, the pack install it was created with, and the model it starts on.
 type BotFromPack struct {
-	// Bot Bot desired/observed state response.
-	Bot     BotResponse   `json:"bot"`
-	Install InstalledPack `json:"install"`
+	// Bot The newly created bot.
+	Bot     BotFromPack_Bot `json:"bot"`
+	Install InstalledPack   `json:"install"`
 
 	// Model The model the bot starts on: the pack's recommended model when an org credential runs it, otherwise the default model, with the reason.
 	Model BotFromPack_Model `json:"model"`
+}
+
+// BotFromPack_Bot The newly created bot.
+type BotFromPack_Bot struct {
+	union json.RawMessage
 }
 
 // BotFromPack_Model The model the bot starts on: the pack's recommended model when an org credential runs it, otherwise the default model, with the reason.
@@ -2645,10 +3187,13 @@ type BotListItem struct {
 	// ChatAvailable Whether this bot's runtime profile takes chat through Botyard (PlatDev #4616). Derived from `hosting_type` and `harness` together, never from either alone: a self-hosted native bot chats through Botyard, a self-hosted Claude Code bot does not. It says nothing about the calling actor's access, which is `can_use`, or about whether the bot's machine is online right now. An offline self-hosted machine still reads `true`, and its turns are refused one by one as `device_offline`.
 	ChatAvailable *bool `json:"chat_available,omitempty"`
 
-	// CreatedByActorType Type of actor that created the bot (user or api_key)
+	// CreatedByActorType Type of actor that created the bot (user, api_key or bot)
 	CreatedByActorType *ActorType `json:"created_by_actor_type"`
 
-	// CreatedByName Display name of the user or API key that created the bot
+	// CreatedByBot The creator bot, when `created_by_actor_type` is `bot`; null for every other creator.
+	CreatedByBot *BotCreatorBot `json:"created_by_bot"`
+
+	// CreatedByName Display name of the user, API key or bot that created the bot. A creator bot's name is kept as-is after that bot is deleted, and is shown to everyone who can list this bot, even when the creator bot is restricted.
 	CreatedByName *string `json:"created_by_name"`
 
 	// Description Short human-facing description / role for the bot (e.g. 'Platform developer'). Display metadata only — not injected into the bot's system prompt.
@@ -2715,7 +3260,10 @@ type BotListItem struct {
 	ObservedStatus map[string]interface{} `json:"observed_status"`
 	OrgId          string                 `json:"org_id"`
 	OwnerId        *string                `json:"owner_id"`
-	ReconcileError *string                `json:"reconcile_error"`
+
+	// Purpose Why the platform made this bot: eval_template or eval_copy; null for an ordinary bot. Eval bots appear only when the list opted in with `include_eval_bots`.
+	Purpose        *BotPurpose `json:"purpose"`
+	ReconcileError *string     `json:"reconcile_error"`
 
 	// Slug URL-friendly bot identifier
 	Slug string `json:"slug"`
@@ -2740,7 +3288,7 @@ type BotMemberRole string
 // “config_generation“ and recorded a “provisioning.bot_model_access.switched“
 // audit row. Every other outcome wrote nothing: “unchanged“, or a typed
 // refusal the app shows as is (“profile_refused“ for a bot that is not hosted
-// native, “has_active_schedules“ until PlatDev #4469, “model_not_offered“).
+// native, “model_not_offered“).
 type BotModelSourceResponse struct {
 	// Result The outcome for this bot
 	Result BotModelSourceResponse_Result `json:"result"`
@@ -2926,183 +3474,108 @@ type BotPacks struct {
 	Installs []BotPackInstallView `json:"installs"`
 }
 
-// BotResponse Bot desired/observed state response.
-type BotResponse struct {
-	// Access Bot visibility within its organization.
-	Access BotAccess `json:"access"`
+// BotPurpose Why a bot exists, for bots the platform made for a job. “NULL“ is an ordinary bot.
+//
+// “EVAL_TEMPLATE“
+//
+//	A bot that exists to be an evaluation subject: the bot runs copy their
+//	subject from. Either created by a run for itself (a ``botyard_fresh``
+//	subject), or a hand-made template marked as one (Task#5551). Purpose
+//	alone never makes a bot deletable: the run sweep deletes only the
+//	template a ``botyard_fresh`` run created, keyed on that run.
+//
+// “EVAL_COPY“
+//
+//	A copy an evaluation run made of its subject, to run one attempt on.
+//	Registered to its run in ``eval_run_copies``; retired, then deleted.
+//
+// Set by the platform, when it creates the bot or marks a hand-made
+// template. Not part of a copy's definition: a copy gets its purpose from
+// whoever makes it. “POST /bots/{slug}/copy“ of an “EVAL_TEMPLATE“ makes
+// another template; any other copy through that route is ordinary.
+//
+// Any non-NULL purpose keeps a bot off general bot surfaces (lists, pickers,
+// directory, MCP listings). Peer messaging is refused only to an
+// “EVAL_COPY“, whose graded attempt a message would contaminate; a
+// template still accepts messages. Eval bots live in Evals (Task#5551).
+type BotPurpose string
 
-	// AutoRetryPending True when the bot is FAILED but the reconciler still has a retry scheduled for it (`retry_after` is in the future). Setup is not over: UIs should keep showing progress rather than a terminal 'setup failed' screen, which is what made a first-run bot look broken during a transient config-push error it recovered from a minute later. Goes false once the scheduled retry window has passed without the bot leaving FAILED.
-	AutoRetryPending *bool `json:"auto_retry_pending,omitempty"`
-
-	// AutoSuspendEffective The authoritative effective inactivity policy after applying the current plan. This remains true on plans that enforce auto-suspend even when the stored auto_suspend_enabled preference is false.
-	AutoSuspendEffective *bool `json:"auto_suspend_effective,omitempty"`
-
-	// AutoSuspendEnabled The owner's stored inactivity-suspension preference. Plans without the auto_suspend_opt_out feature enforce auto-suspend even when this is false.
-	AutoSuspendEnabled bool `json:"auto_suspend_enabled"`
-
-	// AutoSuspendOptOutAvailable Whether the current plan explicitly permits this bot's owner to disable automatic inactivity suspension.
-	AutoSuspendOptOutAvailable *bool `json:"auto_suspend_opt_out_available,omitempty"`
-
-	// AvatarUrl Avatar image: a data URI, an https:// URL, or, for a bot that took its pack's avatar, an API-relative path (`/v1/pack-avatars/{hex}`). Resolve a path against the API base URL, not the page's origin.
-	AvatarUrl *string `json:"avatar_url"`
-
-	// CanManage Whether the calling actor may manage owner-gated bot settings. Advisory for UI affordances; mutation endpoints remain authoritative.
-	CanManage *bool `json:"can_manage,omitempty"`
-
-	// CanUse Whether the calling actor can chat with this bot
-	CanUse *bool `json:"can_use,omitempty"`
-
-	// ChatAvailable Whether this bot's runtime profile takes chat through Botyard (PlatDev #4616). Derived from `hosting_type` and `harness` together, never from either alone: a self-hosted native bot chats through Botyard, a self-hosted Claude Code bot does not. It says nothing about the calling actor's access, which is `can_use`, or about whether the bot's machine is online right now. An offline self-hosted machine still reads `true`, and its turns are refused one by one as `device_offline`.
-	ChatAvailable    *bool     `json:"chat_available,omitempty"`
-	ClusterId        string    `json:"cluster_id"`
-	ConfigGeneration int       `json:"config_generation"`
-	CreatedAt        time.Time `json:"created_at"`
-
-	// Description Short human-facing description / role for the bot (e.g. 'Platform developer'). Display metadata only — not injected into the bot's system prompt.
-	Description   *string                   `json:"description"`
-	DesiredConfig BotResponse_DesiredConfig `json:"desired_config"`
-
-	// DesiredState Control-plane intent for a bot's lifecycle.
-	//
-	// Set by the API; the reconciler drives ``observed_state`` toward this value.
-	DesiredState DesiredState `json:"desired_state"`
-
-	// DurableRootOwnsHome Operator rollout flag for the single-block durable root layout. When true, /home/openclaw lives inside the durable root overlay.
-	DurableRootOwnsHome bool `json:"durable_root_owns_home"`
-
-	// Harness Which agent software the bot runs.
-	//
-	// Deliberately named *harness*, not *runtime*: ``runtime`` already carries
-	// five unrelated meanings in this codebase (``Bot.runtime_class``, the bot
-	// runtime image, ``ComponentName.RUNTIME``, Runtime Vault, and the
-	// ``bot_runtime`` audit domain), and *harness* is the vocabulary the native
-	// runtime design already uses.
-	//
-	// Distinct from :class:`BotType`, which discriminates the *shape of the
-	// stored config blob* rather than naming the agent software. See
-	// ``Bot.harness`` for the full note.
-	//
-	// Immutable once set, with one controlled exception: the audited, one-way
-	// OpenClaw → native harness switch (PlatDev #3823). See ``Bot.harness``.
-	Harness BotHarness `json:"harness"`
-
-	// HealthStatus Bot health monitoring status.
-	HealthStatus BotHealthStatus `json:"health_status"`
-
-	// HostingType Who runs the bot's runtime.
-	//
-	// Classical SaaS framing, with one caveat recorded so it does not drift:
-	// "self-hosted" classically means the customer runs the *whole product*;
-	// here they run only the **runtime**, while the control plane stays
-	// Botyard's. The term is correct at the *bot* level ("this bot is hosted by
-	// you") and must never be read as "self-hosted Botyard".
-	//
-	// Immutable once set — see ``Bot.hosting_type``.
-	HostingType BotHostingType `json:"hosting_type"`
-
-	// Id Unique bot identifier (UUID)
-	Id string `json:"id"`
-
-	// LastHealthCheckAt Timestamp of the last health check
-	LastHealthCheckAt *time.Time `json:"last_health_check_at"`
-
-	// LastHumanActivityAt Most recent accepted user, Slack, or Teams message. Schedules, bot output, developer wakes, and health traffic do not update this timestamp.
-	LastHumanActivityAt time.Time  `json:"last_human_activity_at"`
-	LastReconciledAt    *time.Time `json:"last_reconciled_at"`
-
-	// LlmChain The bot's provider chain as it will be, and as it currently is.
-	//
-	// Two states of the same list, which is what lets the LLM card show BEFORE and
-	// AFTER while a config is applying instead of a list of derived consequences.
-	LlmChain *LlmChainState `json:"llm_chain,omitempty"`
-
-	// MaintenanceRestartPending True when a workload-aware maintenance restart is announced / in-flight for this bot (``bots.maintenance_restart`` is set). A pod-recreating update is queued but gated behind the maintenance engine (deferred to a window or waiting for the bot to go idle), so the bot keeps its old pod and stays running even though ``observed_state`` reads ``updating:infra``. UIs surface this as 'Running · update pending' rather than 'Provisioning'.
-	MaintenanceRestartPending *bool `json:"maintenance_restart_pending,omitempty"`
-
-	// MemberRole The calling user's role on this bot (null when not a member)
-	MemberRole *BotMemberRole `json:"member_role"`
-
-	// ModelAccessMode How a bot's Claude Code turns reach a model. A native ``model_access_mode`` enum.
-	//
-	// "Your Claude follows you" (PlatDev #3835, ruling #4009): per-user Claude is a
-	// typed mode of the bot, not a flag. ``BOT_CREDENTIALS`` is every bot today:
-	// the turn runs on whatever ``bot_credential_links`` assign (an API key, or a
-	// ``claude setup-token`` credential while that path is being retired). Which of
-	// those it is stays a fact of the linked credential, so it is not repeated here.
-	ModelAccessMode ModelAccessMode `json:"model_access_mode"`
-	Name            string          `json:"name"`
-	Namespace       string          `json:"namespace"`
-
-	// ObservedState Operator's view of where a bot is in the reconciler phase pipeline.
-	//
-	// Phase sub-states (``provisioning:*`` / ``updating:*``) track progress
-	// through the pipeline; see ``core.services.provisioner.reconciler`` for the
-	// full state machine. Legacy bare ``provisioning`` / ``updating`` values are
-	// retained for rollout safety and automatically route to ``*_INFRA`` when
-	// encountered by the reconciler.
-	ObservedState  ObservedState          `json:"observed_state"`
-	ObservedStatus map[string]interface{} `json:"observed_status"`
-
-	// OnboardingState Guided-setup lifecycle for a bot.
-	//
-	// ``pending`` bots receive an onboarding directive in their system prompt
-	// until they call the ``finish_onboarding`` tool, which flips them to
-	// ``complete``. ``none`` means the bot was created without guided setup.
-	OnboardingState BotOnboardingState `json:"onboarding_state"`
-	OrgId           string             `json:"org_id"`
-	OwnerId         *string            `json:"owner_id"`
-
-	// PendingConfigChanges Fields that differ between `desired_config` and the bot's last reconciled config (empty once reconciled_generation catches up to config_generation, or before the bot's first-ever reconcile, when there is nothing to diff against yet). Each entry's `path` is rooted at a top-level BotConfig field the bot detail page can edit (thinking_default, reasoning_default, system_prompt_mode, tool_search, heartbeat, skills, tools, model) — use the first path segment to route an entry to its owning card.
-	PendingConfigChanges *[]ConfigFieldDiff `json:"pending_config_changes,omitempty"`
-	ReconcileError       *string            `json:"reconcile_error"`
-	ReconciledGeneration int                `json:"reconciled_generation"`
-
-	// ReportedRuntimeVersion The runtime version this bot's device daemon reported when it last connected, compared with the platform's default botyardd build (PlatDev #4616). REPORTED BY THE RUNTIME and never verified; display only. Null for every profile but a self-hosted native bot, and until its daemon has connected.
-	ReportedRuntimeVersion *ReportedRuntimeVersion `json:"reported_runtime_version"`
-
-	// ReportsLocalHostPolicy Whether this bot's runtime reports the host policy it enforces on its own machine (PlatDev #4711). Derived from `hosting_type` and `harness` together: true only for a self-hosted native bot. When true, each device in the bot's device list may carry `reported_local_host_policy`. It is a display fact. The report is never an input to a decision.
-	ReportsLocalHostPolicy *bool `json:"reports_local_host_policy,omitempty"`
-
-	// RescueStage Current rescue escalation stage, if rescue is in progress
-	RescueStage *RescueStage `json:"rescue_stage"`
-
-	// Resources The bot's current effective resources as a list of MeteredResource line-items in K8s quantities (materialised from the plan defaults plus any enterprise customisation). Null only for a transient un-materialised bot.
-	Resources  *ResourceQuantities `json:"resources"`
-	RetryCount int                 `json:"retry_count"`
-
-	// RuntimeClass Container runtime class for a bot pod.
-	//
-	// CLUSTER_DEFAULT defers to the adapter-level configured default (e.g.
-	// hel1-0 may set its cluster default to KATA_QEMU while e2e stays at RUNC).
-	// Explicit values override the cluster default per-bot.
-	RuntimeClass BotRuntimeClass `json:"runtime_class"`
-
-	// RuntimePrivilegeMode Privilege level requested for the bot runtime pod.
-	RuntimePrivilegeMode BotRuntimePrivilegeMode `json:"runtime_privilege_mode"`
-
-	// Slug URL-friendly bot identifier
-	Slug string `json:"slug"`
-
-	// StorageClass Storage class for the bot's workspace PVC.
-	//
-	// CLUSTER_DEFAULT defers to the adapter-level configured default. Only the
-	// classes currently in active use are enumerated — extend as needed.
-	StorageClass BotStorageClass `json:"storage_class"`
-
-	// SuggestionsOptOut Whether skill and tool suggestions are disabled for this bot.
-	SuggestionsOptOut *bool `json:"suggestions_opt_out,omitempty"`
-
-	// SuspensionReason Why the bot is suspended. Inactivity suspension auto-wakes from the next human message; manual suspension never does.
-	SuspensionReason *SuspensionReason `json:"suspension_reason"`
-
-	// Tier Bot subscription tier.
-	Tier      BotTier   `json:"tier"`
-	UpdatedAt time.Time `json:"updated_at"`
+// BotResourcesBatchRequest The bots to read live resource usage for.
+type BotResourcesBatchRequest struct {
+	// BotSlugs Bot slugs (or bot ids). A bot named more than once is answered once, at its first position.
+	BotSlugs []string `json:"bot_slugs"`
 }
 
-// BotResponse_DesiredConfig defines model for BotResponse.DesiredConfig.
-type BotResponse_DesiredConfig struct {
+// BotResourcesBatchResponse One result per distinct requested bot, in request order.
+type BotResourcesBatchResponse struct {
+	// Results One result per distinct requested bot, in request order: ``ok`` with its report, ``error`` with the problem, or ``not_found``.
+	Results []BotResourcesBatchResponse_Results_Item `json:"results"`
+}
+
+// BotResourcesBatchResponse_Results_Item defines model for BotResourcesBatchResponse.results.Item.
+type BotResourcesBatchResponse_Results_Item struct {
 	union json.RawMessage
+}
+
+// BotResourcesError The bot exists and is visible, but its runtime could not be read.
+type BotResourcesError struct {
+	// BotSlug The bot as named in the request.
+	BotSlug string `json:"bot_slug"`
+
+	// Problem Why one bot's read failed, in the fields of an RFC 9457 problem.
+	Problem BotResourcesProblem `json:"problem"`
+
+	// Status Discriminator: the read failed.
+	Status BotResourcesErrorStatus `json:"status"`
+}
+
+// BotResourcesErrorStatus Discriminator: the read failed.
+type BotResourcesErrorStatus string
+
+// BotResourcesNotFound No bot by this name that the caller may see.
+//
+// A bot that does not exist and one the caller may not see get this same
+// result, so the response does not reveal which restricted bots exist.
+type BotResourcesNotFound struct {
+	// BotSlug The bot as named in the request.
+	BotSlug string `json:"bot_slug"`
+
+	// Status Discriminator: no such bot, or one the caller may not see.
+	Status BotResourcesNotFoundStatus `json:"status"`
+}
+
+// BotResourcesNotFoundStatus Discriminator: no such bot, or one the caller may not see.
+type BotResourcesNotFoundStatus string
+
+// BotResourcesOk The bot's runtime answered.
+type BotResourcesOk struct {
+	// BotSlug The bot as named in the request.
+	BotSlug string         `json:"bot_slug"`
+	Report  ResourceReport `json:"report"`
+
+	// Status Discriminator: the runtime answered.
+	Status BotResourcesOkStatus `json:"status"`
+}
+
+// BotResourcesOkStatus Discriminator: the runtime answered.
+type BotResourcesOkStatus string
+
+// BotResourcesProblem Why one bot's read failed, in the fields of an RFC 9457 problem.
+type BotResourcesProblem struct {
+	// Detail What went wrong for this bot, safe to show the user.
+	Detail string `json:"detail"`
+
+	// ErrorCode Stable machine code for the problem type.
+	ErrorCode string `json:"error_code"`
+
+	// Status The HTTP status the single-bot route would answer with for this problem.
+	Status int `json:"status"`
+
+	// Title Short human summary of the problem type.
+	Title string `json:"title"`
+
+	// Type Problem type URI; switch on this or ``error_code``.
+	Type string `json:"type"`
 }
 
 // BotRestartResponse Response for a user-triggered bot container restart.
@@ -3125,6 +3598,9 @@ type BotRuntimePrivilegeMode string
 
 // BotSearchRequest Request body for POST /v1/orgs/{org_id}/bots/search.
 type BotSearchRequest struct {
+	// IncludeEvalBots Include eval templates and attempt copies (bots with a `purpose`). They are excluded by default: eval bots live in Evals, not on general bot surfaces. Combine with a `purpose` condition in `where` to list only eval bots.
+	IncludeEvalBots *bool `json:"include_eval_bots,omitempty"`
+
 	// IncludePendingDeletion Include bots whose infrastructure teardown is still pending.
 	IncludePendingDeletion *bool `json:"include_pending_deletion,omitempty"`
 
@@ -3213,11 +3689,12 @@ type BotSkillPinsUpdate struct {
 // classes currently in active use are enumerated — extend as needed.
 type BotStorageClass string
 
-// BotTemplateResponse A bot template with files, default skill IDs, and optional config.
+// BotTemplateResponse A bot template with files and default skill and tool IDs.
+//
+// Templates carry no config (PlatDev #3898): the bot catalogue replaces
+// templates, so their config was dropped rather than re-keyed by runtime
+// profile. New bots take their config defaults from the platform.
 type BotTemplateResponse struct {
-	// Config Default bot config patch (heartbeat, model, etc.) applied at deploy time
-	Config *BotTemplateResponse_Config `json:"config"`
-
 	// Description Short description for the template card
 	Description string `json:"description"`
 
@@ -3244,11 +3721,6 @@ type BotTemplateResponse struct {
 
 	// ToolIds IDs of tools to auto-assign when using this template
 	ToolIds []string `json:"tool_ids"`
-}
-
-// BotTemplateResponse_Config Default bot config patch (heartbeat, model, etc.) applied at deploy time
-type BotTemplateResponse_Config struct {
-	union json.RawMessage
 }
 
 // BotTier Bot subscription tier.
@@ -3352,6 +3824,63 @@ type BotToolIds struct {
 type BotToolRetrySyncRequest struct {
 	// ToolIds Tool catalog IDs to retry (null/empty = all failed assignments)
 	ToolIds *[]string `json:"tool_ids"`
+}
+
+// BotToolUsageEntry One tool assigned to the bot, with its usage and adaptive-pinning score.
+type BotToolUsageEntry struct {
+	// FleetShare The tool's share of the fleet-wide usage prior over this bot's assigned platform tools, from 0 to 1. Always 0 for an organization's own tools.
+	FleetShare float32 `json:"fleet_share"`
+
+	// LastUsedAt When this bot last called the tool; null if it never has
+	LastUsedAt *time.Time `json:"last_used_at"`
+
+	// Name Tool display name
+	Name string `json:"name"`
+
+	// OwnCalls This bot's calls of the tool, decayed with a 7-day half-life to now
+	OwnCalls float32 `json:"own_calls"`
+
+	// RuntimeToolName The name the model calls the tool by. Pinned-tools settings (`owner_pins`, `never_pin`) name tools by this.
+	RuntimeToolName string `json:"runtime_tool_name"`
+
+	// Score Blended score: own_weight * the tool's share of this bot's calls + (1 - own_weight) * fleet_share, from 0 to 1. Higher ranks first; 0 is never pinned on usage.
+	Score float32 `json:"score"`
+
+	// Slug Globally unique composite identifier
+	Slug string `json:"slug"`
+
+	// Title Human-readable title advertised by the MCP server, if any. Display it in preference to `name` when present; never use it as an identifier.
+	Title *string `json:"title"`
+
+	// ToolId Tool catalog ID
+	ToolId string `json:"tool_id"`
+
+	// TotalCalls This bot's undecayed lifetime calls of the tool (0 if never called)
+	TotalCalls int `json:"total_calls"`
+}
+
+// BotToolUsageGroup One selected bot: who it is, and its assigned tools as adaptive pinning ranks them.
+type BotToolUsageGroup struct {
+	// BotId The bot's ID
+	BotId string `json:"bot_id"`
+
+	// BotSlug The bot's slug
+	BotSlug string `json:"bot_slug"`
+
+	// OwnCallsTotal This bot's decayed calls summed over its assigned tools
+	OwnCallsTotal float32 `json:"own_calls_total"`
+
+	// OwnWeight How far the score trusts this bot's own history over the fleet prior: own_calls_total / (own_calls_total + 50), from 0 up to (not including) 1
+	OwnWeight float32 `json:"own_weight"`
+
+	// Tools Assigned tools, highest score first; equal scores by slug. Bounded by the bot's tool assignment; empty for a bot with no tools.
+	Tools []BotToolUsageEntry `json:"tools"`
+}
+
+// BotToolUsageResponse The selected bots' rankings, one group per bot.
+type BotToolUsageResponse struct {
+	// Bots One group per selected bot, in the order the request named them
+	Bots []BotToolUsageGroup `json:"bots"`
 }
 
 // BotUpdate Request to update bot metadata (avatar, tier).
@@ -3710,6 +4239,175 @@ type ChosenModel struct {
 // ChosenModelKind defines model for ChosenModel.Kind.
 type ChosenModelKind string
 
+// ClaudeCodeBotResponse A self-hosted Claude Code bot. It runs on its owner's machine and has no config.
+type ClaudeCodeBotResponse struct {
+	// Access Bot visibility within its organization.
+	Access BotAccess `json:"access"`
+
+	// AutoRetryPending True when the bot is FAILED but the reconciler still has a retry scheduled for it (`retry_after` is in the future). Setup is not over: UIs should keep showing progress rather than a terminal 'setup failed' screen, which is what made a first-run bot look broken during a transient config-push error it recovered from a minute later. Goes false once the scheduled retry window has passed without the bot leaving FAILED.
+	AutoRetryPending *bool `json:"auto_retry_pending,omitempty"`
+
+	// AutoSuspendEffective The authoritative effective inactivity policy after applying the current plan. This remains true on plans that enforce auto-suspend even when the stored auto_suspend_enabled preference is false.
+	AutoSuspendEffective *bool `json:"auto_suspend_effective,omitempty"`
+
+	// AutoSuspendEnabled The owner's stored inactivity-suspension preference. Plans without the auto_suspend_opt_out feature enforce auto-suspend even when this is false.
+	AutoSuspendEnabled bool `json:"auto_suspend_enabled"`
+
+	// AutoSuspendOptOutAvailable Whether the current plan explicitly permits this bot's owner to disable automatic inactivity suspension.
+	AutoSuspendOptOutAvailable *bool `json:"auto_suspend_opt_out_available,omitempty"`
+
+	// AvatarUrl Avatar image: a data URI, an https:// URL, or, for a bot that took its pack's avatar, an API-relative path (`/v1/pack-avatars/{hex}`). Resolve a path against the API base URL, not the page's origin.
+	AvatarUrl *string `json:"avatar_url"`
+
+	// CanManage Whether the calling actor may manage owner-gated bot settings. Advisory for UI affordances; mutation endpoints remain authoritative.
+	CanManage *bool `json:"can_manage,omitempty"`
+
+	// CanUse Whether the calling actor can chat with this bot
+	CanUse *bool `json:"can_use,omitempty"`
+
+	// ChatAvailable Whether this bot's runtime profile takes chat through Botyard (PlatDev #4616). Derived from `hosting_type` and `harness` together, never from either alone: a self-hosted native bot chats through Botyard, a self-hosted Claude Code bot does not. It says nothing about the calling actor's access, which is `can_use`, or about whether the bot's machine is online right now. An offline self-hosted machine still reads `true`, and its turns are refused one by one as `device_offline`.
+	ChatAvailable    *bool     `json:"chat_available,omitempty"`
+	ClusterId        string    `json:"cluster_id"`
+	ConfigGeneration int       `json:"config_generation"`
+	CreatedAt        time.Time `json:"created_at"`
+
+	// Description Short human-facing description / role for the bot (e.g. 'Platform developer'). Display metadata only — not injected into the bot's system prompt.
+	Description *string `json:"description"`
+
+	// DesiredState Control-plane intent for a bot's lifecycle.
+	//
+	// Set by the API; the reconciler drives ``observed_state`` toward this value.
+	DesiredState DesiredState `json:"desired_state"`
+
+	// DurableRootOwnsHome Operator rollout flag for the single-block durable root layout. When true, /home/openclaw lives inside the durable root overlay.
+	DurableRootOwnsHome bool `json:"durable_root_owns_home"`
+
+	// Harness Which agent software this bot runs: openclaw, claude_code, botyard_native
+	Harness ClaudeCodeBotResponseHarness `json:"harness"`
+
+	// HealthStatus Bot health monitoring status.
+	HealthStatus BotHealthStatus `json:"health_status"`
+
+	// HostingType Who runs the bot's runtime.
+	//
+	// Classical SaaS framing, with one caveat recorded so it does not drift:
+	// "self-hosted" classically means the customer runs the *whole product*;
+	// here they run only the **runtime**, while the control plane stays
+	// Botyard's. The term is correct at the *bot* level ("this bot is hosted by
+	// you") and must never be read as "self-hosted Botyard".
+	//
+	// Immutable once set — see ``Bot.hosting_type``.
+	HostingType BotHostingType `json:"hosting_type"`
+
+	// Id Unique bot identifier (UUID)
+	Id string `json:"id"`
+
+	// LastHealthCheckAt Timestamp of the last health check
+	LastHealthCheckAt *time.Time `json:"last_health_check_at"`
+
+	// LastHumanActivityAt Most recent accepted user, Slack, or Teams message. Schedules, bot output, developer wakes, and health traffic do not update this timestamp.
+	LastHumanActivityAt time.Time  `json:"last_human_activity_at"`
+	LastReconciledAt    *time.Time `json:"last_reconciled_at"`
+
+	// LlmChain The bot's provider chain as it will be, and as it currently is.
+	//
+	// Two states of the same list, which is what lets the LLM card show BEFORE and
+	// AFTER while a config is applying instead of a list of derived consequences.
+	LlmChain *LlmChainState `json:"llm_chain,omitempty"`
+
+	// MaintenanceRestartPending True when a workload-aware maintenance restart is announced / in-flight for this bot (``bots.maintenance_restart`` is set). A pod-recreating update is queued but gated behind the maintenance engine (deferred to a window or waiting for the bot to go idle), so the bot keeps its old pod and stays running even though ``observed_state`` reads ``updating:infra``. UIs surface this as 'Running · update pending' rather than 'Provisioning'.
+	MaintenanceRestartPending *bool `json:"maintenance_restart_pending,omitempty"`
+
+	// MemberRole The calling user's role on this bot (null when not a member)
+	MemberRole *BotMemberRole `json:"member_role"`
+
+	// ModelAccessMode How a bot's Claude Code turns reach a model. A native ``model_access_mode`` enum.
+	//
+	// "Your Claude follows you" (PlatDev #3835, ruling #4009): per-user Claude is a
+	// typed mode of the bot, not a flag. ``BOT_CREDENTIALS`` is every bot today:
+	// the turn runs on whatever ``bot_credential_links`` assign (an API key, or a
+	// ``claude setup-token`` credential while that path is being retired). Which of
+	// those it is stays a fact of the linked credential, so it is not repeated here.
+	ModelAccessMode ModelAccessMode `json:"model_access_mode"`
+	Name            string          `json:"name"`
+	Namespace       string          `json:"namespace"`
+
+	// ObservedState Operator's view of where a bot is in the reconciler phase pipeline.
+	//
+	// Phase sub-states (``provisioning:*`` / ``updating:*``) track progress
+	// through the pipeline; see ``core.services.provisioner.reconciler`` for the
+	// full state machine. Legacy bare ``provisioning`` / ``updating`` values are
+	// retained for rollout safety and automatically route to ``*_INFRA`` when
+	// encountered by the reconciler.
+	ObservedState  ObservedState          `json:"observed_state"`
+	ObservedStatus map[string]interface{} `json:"observed_status"`
+
+	// OnboardingState Guided-setup lifecycle for a bot.
+	//
+	// ``pending`` bots receive an onboarding directive in their system prompt
+	// until they call the ``finish_onboarding`` tool, which flips them to
+	// ``complete``. ``none`` means the bot was created without guided setup.
+	OnboardingState BotOnboardingState `json:"onboarding_state"`
+	OrgId           string             `json:"org_id"`
+	OwnerId         *string            `json:"owner_id"`
+
+	// PendingConfigChanges Fields that differ between `desired_config` and the bot's last reconciled config (empty once reconciled_generation catches up to config_generation, before the bot's first-ever reconcile, when there is nothing to diff against yet, and always for a bot with no config). Each entry's `path` is rooted at a top-level BotConfig field the bot detail page can edit (thinking_default, reasoning_default, system_prompt_mode, tool_search, heartbeat, skills, tools, model) — use the first path segment to route an entry to its owning card.
+	PendingConfigChanges *[]ConfigFieldDiff `json:"pending_config_changes,omitempty"`
+
+	// PersonalClaudeConnectionRequired Whether a message from someone whose Claude is not connected would be refused rather than run, so the chat composer should ask them to connect first. True only on a per_user_claude bot whose LLM chain has no usable bot credential ahead of the User Claude link and none behind it to fall back to (an evaluation copy never falls back). False on a bot_credentials bot, on a per_user_claude bot where such a credential serves or catches the turn, and on a chain with no usable link at all, where every sender is refused whether connected or not. It says nothing about the viewer: combine it with GET /me/claude-connection. A snapshot: each turn is re-decided on the chain as it stands when it is sent.
+	PersonalClaudeConnectionRequired *bool `json:"personal_claude_connection_required,omitempty"`
+
+	// Purpose Why the platform made this bot: eval_template (the bot an evaluation run copies its subject from) or eval_copy (one attempt's copy). Null for an ordinary bot.
+	Purpose              *BotPurpose `json:"purpose"`
+	ReconcileError       *string     `json:"reconcile_error"`
+	ReconciledGeneration int         `json:"reconciled_generation"`
+
+	// ReportedRuntimeVersion The runtime version this bot's device daemon reported when it last connected, compared with the platform's default botyardd build (PlatDev #4616). REPORTED BY THE RUNTIME and never verified; display only. Null for every profile but a self-hosted native bot, and until its daemon has connected.
+	ReportedRuntimeVersion *ReportedRuntimeVersion `json:"reported_runtime_version"`
+
+	// ReportsLocalHostPolicy Whether this bot's runtime reports the host policy it enforces on its own machine (PlatDev #4711). Derived from `hosting_type` and `harness` together: true only for a self-hosted native bot. When true, each device in the bot's device list may carry `reported_local_host_policy`. It is a display fact. The report is never an input to a decision.
+	ReportsLocalHostPolicy *bool `json:"reports_local_host_policy,omitempty"`
+
+	// RescueStage Current rescue escalation stage, if rescue is in progress
+	RescueStage *RescueStage `json:"rescue_stage"`
+
+	// Resources The bot's current effective resources as a list of MeteredResource line-items in K8s quantities (materialised from the plan defaults plus any enterprise customisation). Null only for a transient un-materialised bot.
+	Resources  *ResourceQuantities `json:"resources"`
+	RetryCount int                 `json:"retry_count"`
+
+	// RuntimeClass Container runtime class for a bot pod.
+	//
+	// CLUSTER_DEFAULT defers to the adapter-level configured default (e.g.
+	// hel1-0 may set its cluster default to KATA_QEMU while e2e stays at RUNC).
+	// Explicit values override the cluster default per-bot.
+	RuntimeClass BotRuntimeClass `json:"runtime_class"`
+
+	// RuntimePrivilegeMode Privilege level requested for the bot runtime pod.
+	RuntimePrivilegeMode BotRuntimePrivilegeMode `json:"runtime_privilege_mode"`
+
+	// Slug URL-friendly bot identifier
+	Slug string `json:"slug"`
+
+	// StorageClass Storage class for the bot's workspace PVC.
+	//
+	// CLUSTER_DEFAULT defers to the adapter-level configured default. Only the
+	// classes currently in active use are enumerated — extend as needed.
+	StorageClass BotStorageClass `json:"storage_class"`
+
+	// SuggestionsOptOut Whether skill and tool suggestions are disabled for this bot.
+	SuggestionsOptOut *bool `json:"suggestions_opt_out,omitempty"`
+
+	// SuspensionReason Why the bot is suspended. Inactivity suspension auto-wakes from the next human message; manual suspension never does.
+	SuspensionReason *SuspensionReason `json:"suspension_reason"`
+
+	// Tier Bot subscription tier.
+	Tier      BotTier   `json:"tier"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// ClaudeCodeBotResponseHarness Which agent software this bot runs: openclaw, claude_code, botyard_native
+type ClaudeCodeBotResponseHarness string
+
 // ClaudeCodeProviderEntry Claude Code CLI backend configuration for an openclaw bot.
 //
 // Populated when a Claude Code credential is linked to the bot. Consumed by
@@ -3838,9 +4536,9 @@ type CommandScheduleAction struct {
 
 	// OverlapPolicy What a command fire does when its ``concurrency_group`` lock is held.
 	//
-	// ``SKIP`` resolves the fire as ``skipped_overlap``. ``QUEUE`` parks it in a
-	// single pending slot per key (newest wins) that is promoted when the lock
-	// frees.
+	// ``SKIP`` resolves the fire as ``skipped_overlap``. ``QUEUE`` parks it until
+	// the lock frees. Each schedule keeps one pending fire (a newer one replaces
+	// its older one); other schedules sharing the key wait in arrival order.
 	OverlapPolicy *ScheduleOverlapPolicy `json:"overlap_policy,omitempty"`
 
 	// OverridableEnv Env var names a manual trigger (schedule_command_trigger) may set for one run. Empty = no overrides. Never a secret_env name or a reserved runtime name (BOTYARD_*, LD_*, PATH, HOME, ...). Override values are plain text stored in run history: never use them for secrets.
@@ -4320,6 +5018,20 @@ type ConditionSkillFilterField struct {
 
 // ConditionSkillFilterFieldKind defines model for ConditionSkillFilterField.Kind.
 type ConditionSkillFilterFieldKind string
+
+// ConditionToolFilterField defines model for Condition_ToolFilterField_.
+type ConditionToolFilterField struct {
+	// Field Filterable fields on tool catalogue search.
+	Field ToolFilterField               `json:"field"`
+	Kind  *ConditionToolFilterFieldKind `json:"kind,omitempty"`
+
+	// Operator Comparison operators allowed in a Condition leaf.
+	Operator FilterOp    `json:"operator"`
+	Value    interface{} `json:"value"`
+}
+
+// ConditionToolFilterFieldKind defines model for ConditionToolFilterField.Kind.
+type ConditionToolFilterFieldKind string
 
 // ConditionWorkforceTaskFilterField defines model for Condition_WorkforceTaskFilterField_.
 type ConditionWorkforceTaskFilterField struct {
@@ -4983,8 +5695,13 @@ type ContextLimitsConfig struct {
 	ToolResultMaxChars *int `json:"tool_result_max_chars"`
 }
 
-// ConversationScope How a conversation is scoped for access control.
-type ConversationScope string
+// ConversationBotIdentity A live bot's identity on a readable conversation, not permission to use it.
+type ConversationBotIdentity struct {
+	AvatarUrl *string `json:"avatar_url"`
+	Id        string  `json:"id"`
+	Name      string  `json:"name"`
+	Slug      string  `json:"slug"`
+}
 
 // CpuMetrics defines model for CpuMetrics.
 type CpuMetrics struct {
@@ -5093,6 +5810,82 @@ type CredentialFormCompletion struct {
 // CredentialFormCompletionKind defines model for CredentialFormCompletion.Kind.
 type CredentialFormCompletionKind string
 
+// CredentialGrantedAccess What an integration connection is currently allowed to do upstream.
+type CredentialGrantedAccess struct {
+	// Capabilities Sorted atomic capabilities those scopes unlock, named <resource>_<action> (for example products_read)
+	Capabilities []string `json:"capabilities"`
+
+	// Scopes Sorted OAuth scopes the upstream account granted, with implied scopes included (a write scope implies its read scope)
+	Scopes []string `json:"scopes"`
+
+	// SyncedAt When the granted scopes were last written by a connect, reconnect or upstream scope-change notification; null when not yet recorded
+	SyncedAt *time.Time `json:"synced_at"`
+}
+
+// CredentialKeyTestRequest Keys to test before storing them. Nothing is stored or logged.
+type CredentialKeyTestRequest struct {
+	// Keys Tested independently; results come back in the same order. Identical entries are refused (422).
+	Keys []CredentialKeyTestRequest_Keys_Item `json:"keys"`
+}
+
+// CredentialKeyTestRequest_Keys_Item defines model for CredentialKeyTestRequest.keys.Item.
+type CredentialKeyTestRequest_Keys_Item struct {
+	union json.RawMessage
+}
+
+// CredentialKeyTestResponse defines model for CredentialKeyTestResponse.
+type CredentialKeyTestResponse struct {
+	// Results One result per requested key, in request order.
+	Results []CredentialKeyTestResponse_Results_Item `json:"results"`
+}
+
+// CredentialKeyTestResponse_Results_Item defines model for CredentialKeyTestResponse.results.Item.
+type CredentialKeyTestResponse_Results_Item struct {
+	union json.RawMessage
+}
+
+// CredentialModelEfforts The effort words one model takes on one credential provider's lane.
+type CredentialModelEfforts struct {
+	// Catalogued Whether the model catalogue knows the model on this provider. A routing target needs it (`routing_model_unknown`); a bot's per-model setting does not.
+	Catalogued bool `json:"catalogued"`
+
+	// EffortDefault What null runs at, when known and among `routing_efforts` or `setting_efforts`
+	EffortDefault *string `json:"effort_default"`
+
+	// Model The preset model id, as the credential serves it
+	Model string `json:"model"`
+
+	// PresetModelId The preset model row this provider's credentials serve the model from: the key of a bot's per-model settings
+	PresetModelId *string `json:"preset_model_id"`
+
+	// Provider Known provider vendors.
+	Provider CredentialProvider `json:"provider"`
+
+	// Reasoning How the model's reasoning is controlled on this lane. `none`: the model has no reasoning setting. `unestablished`: no profile is known for it here, so only the vendor default is sent; that is not the same as having none.
+	Reasoning CredentialModelEffortsReasoning `json:"reasoning"`
+
+	// RoutingEfforts Every word a routing target on this provider and model saves with, in the vendor's order, toggle words (`enabled`, `disabled`) included. Empty when only null (the vendor default) saves, or when the catalogue does not know the model (a routing target refuses it: `routing_model_unknown`).
+	RoutingEfforts []string `json:"routing_efforts"`
+
+	// RoutingProtocol The wire protocol a credential of this provider needs for `routing_efforts` to apply; null when any protocol takes them. A credential on another protocol saves a routing target only at null (the vendor default).
+	RoutingProtocol *ApiProtocol `json:"routing_protocol"`
+
+	// SettingEfforts Every word a bot's per-model reasoning setting on this provider and model saves with, and turn admission accepts: graded efforts only, never toggle words. They apply to a credential on `setting_protocol` only. Empty when only null (the vendor default) saves.
+	SettingEfforts []string `json:"setting_efforts"`
+
+	// SettingProtocol The wire protocol a credential of this provider needs for `setting_efforts` to apply; null when the provider has no fixed-effort lane
+	SettingProtocol *ApiProtocol `json:"setting_protocol"`
+}
+
+// CredentialModelEffortsReasoning How the model's reasoning is controlled on this lane. `none`: the model has no reasoning setting. `unestablished`: no profile is known for it here, so only the vendor default is sent; that is not the same as having none.
+type CredentialModelEffortsReasoning string
+
+// CredentialModelEffortsResponse The effort words each model takes, per credential provider (PlatDev #6051).
+type CredentialModelEffortsResponse struct {
+	// Models One entry per model each of the org's LLM credential providers serves, each person's own Claude included. Every reasoning picker reads this list, keyed by (credential provider, model).
+	Models []CredentialModelEfforts `json:"models"`
+}
+
 // CredentialProvider Known provider vendors.
 type CredentialProvider string
 
@@ -5109,11 +5902,17 @@ type CredentialResponse struct {
 	BotId        *string   `json:"bot_id"`
 	CreatedAt    time.Time `json:"created_at"`
 	CredentialId string    `json:"credential_id"`
-	Enabled      bool      `json:"enabled"`
+
+	// CyberAccessProgram OpenAI Responses cyber program. Null uses provider defaults; standard explicitly requests standard safeguards. Daybreak Blue requires an approved internal-only project or workspace and an eligible model. Selection grants no access.
+	CyberAccessProgram *OpenAICyberAccessProgram `json:"cyber_access_program"`
+	Enabled            bool                      `json:"enabled"`
 
 	// ExternalAccountId Stable non-secret upstream account key for an integration OAuth connection (disambiguates multiple connections of the same provider); null for other credentials
 	ExternalAccountId *string `json:"external_account_id"`
-	IsDefault         bool    `json:"is_default"`
+
+	// GrantedAccess Scopes and capabilities the upstream account granted this integration connection. Present for Shopify connections; null for other credentials
+	GrantedAccess *CredentialGrantedAccess `json:"granted_access"`
+	IsDefault     bool                     `json:"is_default"`
 
 	// KeyPrefix First 8 chars of API key + '...' for identification
 	KeyPrefix      *string    `json:"key_prefix"`
@@ -5183,6 +5982,9 @@ type DeployStatus string
 //
 // Set by the API; the reconciler drives “observed_state“ toward this value.
 type DesiredState string
+
+// DevicePresenceStatus Whether a self-hosted bot's machine is connected to the platform.
+type DevicePresenceStatus string
 
 // DismissItem A single suggested item to dismiss for the bot.
 type DismissItem struct {
@@ -5388,6 +6190,29 @@ type EnvVar struct {
 	Value string `json:"value"`
 }
 
+// EstimatedPriceResponse defines model for EstimatedPriceResponse.
+type EstimatedPriceResponse struct {
+	// Description The published price estimate, verbatim free text. Not a maximum and not machine-readable; the org's markup applies on top.
+	Description string `json:"description"`
+}
+
+// EvalCopiesCreate Create copies of a run's source bot for its attempts (PlatDev #5427).
+//
+// Only an evaluation run's runner key may call this, and only for its run's
+// source bot while the run is running and before its deadline. All or
+// nothing: every copy is created, registered to the run and given the key's
+// per-copy grants in one transaction, or none is.
+type EvalCopiesCreate struct {
+	// Count How many copies to create. Each attempt runs on its own copy; the copies are named automatically.
+	Count int `json:"count"`
+}
+
+// EvalCopiesResponse The copies created, in creation order.
+type EvalCopiesResponse struct {
+	// Copies One entry per copy created.
+	Copies []BotCopyResponse `json:"copies"`
+}
+
 // ExactArgs Exactly these arguments, in this order.
 type ExactArgs struct {
 	// Args The exact argument list. Use the 'none' kind for no arguments.
@@ -5399,6 +6224,20 @@ type ExactArgs struct {
 
 // ExactArgsKind Argument-matcher kind.
 type ExactArgsKind string
+
+// ExistingKeyTest A replacement key for a stored credential; provider and base URL come from it.
+type ExistingKeyTest struct {
+	// ApiKey The key to test. Never stored.
+	ApiKey string `json:"api_key"`
+
+	// BaseUrl A base URL being changed in the same edit. Null keeps the stored one.
+	BaseUrl      *string             `json:"base_url"`
+	CredentialId string              `json:"credential_id"`
+	Kind         ExistingKeyTestKind `json:"kind"`
+}
+
+// ExistingKeyTestKind defines model for ExistingKeyTest.Kind.
+type ExistingKeyTestKind string
 
 // FailedAction A step failed; re-run to retry.
 type FailedAction struct {
@@ -5423,6 +6262,11 @@ type FilterNodeMcpCatalogFilterField struct {
 
 // FilterNodeSkillFilterField defines model for FilterNode_SkillFilterField_.
 type FilterNodeSkillFilterField struct {
+	union json.RawMessage
+}
+
+// FilterNodeToolFilterField defines model for FilterNode_ToolFilterField_.
+type FilterNodeToolFilterField struct {
 	union json.RawMessage
 }
 
@@ -5679,6 +6523,47 @@ type JsonValueOutput4 = []JsonValueOutput
 // JsonValueOutput5 defines model for .
 type JsonValueOutput5 map[string]*JsonValueOutput
 
+// KeyTestAccepted defines model for KeyTestAccepted.
+type KeyTestAccepted struct {
+	LatencyMs int    `json:"latency_ms"`
+	Outcome   string `json:"outcome"`
+
+	// Verifies What an accepted test proves.
+	Verifies KeyVerifies `json:"verifies"`
+}
+
+// KeyTestInconclusive defines model for KeyTestInconclusive.
+type KeyTestInconclusive struct {
+	LatencyMs int `json:"latency_ms"`
+
+	// Message Why the key could not be checked now.
+	Message string `json:"message"`
+	Outcome string `json:"outcome"`
+}
+
+// KeyTestRejected defines model for KeyTestRejected.
+type KeyTestRejected struct {
+	LatencyMs int `json:"latency_ms"`
+
+	// LikelyProvider The provider this key's documented prefix belongs to, when that is not the provider it was checked against (an OpenRouter key on the OpenAI tile). Set only for a new key the provider rejected or Botyard refused as malformed, checked at that provider's official base URL. Advisory: it never changes the verdict.
+	LikelyProvider *CredentialProvider `json:"likely_provider"`
+
+	// Message Why, written by Botyard; safe to show on the key field.
+	Message string `json:"message"`
+	Outcome string `json:"outcome"`
+
+	// Overridable true: the provider refused the key; PATCH with confirm_unverified may still save it. false: Botyard refused the input (malformed key or invalid base URL); it can't be saved as is.
+	Overridable bool `json:"overridable"`
+}
+
+// KeyTestUnsupported defines model for KeyTestUnsupported.
+type KeyTestUnsupported struct {
+	Outcome string `json:"outcome"`
+}
+
+// KeyVerifies What an accepted test proves.
+type KeyVerifies string
+
 // LatestSkillRef A skill the pack names without a version (#4678), named as of its head now.
 //
 // Installing it leaves the bot following the skill's latest edits.
@@ -5700,6 +6585,9 @@ type LinkedConversationSummary struct {
 	// BotId Bot UUID for the conversation
 	BotId string `json:"bot_id"`
 
+	// BotIdentity Minimal live bot identity for a readable conversation; null when not enriched, unreadable, missing or deleted. Does not grant bot permissions.
+	BotIdentity *ConversationBotIdentity `json:"bot_identity"`
+
 	// BotName Bot display name
 	BotName *string `json:"bot_name"`
 
@@ -5708,9 +6596,6 @@ type LinkedConversationSummary struct {
 
 	// ConversationId Conversation UUID
 	ConversationId string `json:"conversation_id"`
-
-	// ConversationScope How a conversation is scoped for access control.
-	ConversationScope ConversationScope `json:"conversation_scope"`
 
 	// HasActiveProcessWatch Whether a readable linked conversation has a live durable process watch
 	HasActiveProcessWatch *bool `json:"has_active_process_watch,omitempty"`
@@ -6129,6 +7014,9 @@ type ManagedRemoteMcpServerDetail struct {
 	// OrgId Organization the MCP server belongs to
 	OrgId string `json:"org_id"`
 
+	// PricedTools Priced tools (calls charged to the organization's managed credits) on this mount: 'off', or 'on' with the tools it allows, and when set, since when priced calls are blocked. Null for a server that has no priced tools.
+	PricedTools *ManagedRemoteMcpServerDetail_PricedTools `json:"priced_tools"`
+
 	// ReconciledGeneration The config_generation the reconciler has most recently applied
 	ReconciledGeneration int `json:"reconciled_generation"`
 
@@ -6193,6 +7081,11 @@ type ManagedRemoteMcpServerDetail struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+// ManagedRemoteMcpServerDetail_PricedTools Priced tools (calls charged to the organization's managed credits) on this mount: 'off', or 'on' with the tools it allows, and when set, since when priced calls are blocked. Null for a server that has no priced tools.
+type ManagedRemoteMcpServerDetail_PricedTools struct {
+	union json.RawMessage
+}
+
 // ManagedRemoteMcpServerDetailRuntimeKind Runtime kind tag — always “managed_remote“ for this variant
 type ManagedRemoteMcpServerDetailRuntimeKind string
 
@@ -6243,6 +7136,9 @@ type ManagedRemoteMcpServerSummary struct {
 	// OrgId Organization the MCP server belongs to
 	OrgId string `json:"org_id"`
 
+	// PricedTools Priced tools (calls charged to the organization's managed credits) on this mount: 'off', or 'on' with the tools it allows, and when set, since when priced calls are blocked. Null for a server that has no priced tools.
+	PricedTools *ManagedRemoteMcpServerSummary_PricedTools `json:"priced_tools"`
+
 	// RequestTimeoutSeconds Per-server gateway request-timeout override (seconds); null inherits the gateway default.
 	RequestTimeoutSeconds *int `json:"request_timeout_seconds"`
 
@@ -6278,6 +7174,11 @@ type ManagedRemoteMcpServerSummary struct {
 
 	// UpdatedAt Last update timestamp
 	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// ManagedRemoteMcpServerSummary_PricedTools Priced tools (calls charged to the organization's managed credits) on this mount: 'off', or 'on' with the tools it allows, and when set, since when priced calls are blocked. Null for a server that has no priced tools.
+type ManagedRemoteMcpServerSummary_PricedTools struct {
+	union json.RawMessage
 }
 
 // ManagedRemoteMcpServerSummaryRuntimeKind Runtime kind tag — always “managed_remote“ for this variant
@@ -7295,6 +8196,15 @@ type McpServerRemovalAction string
 // McpServerRemovalKind defines model for McpServerRemoval.Kind.
 type McpServerRemovalKind string
 
+// McpServerRestartRequest Optional body for “POST /mcp-servers/{id}/restart“ (PlatDev 6098).
+//
+// The body may be omitted entirely; a restart needs no input. “reason“ is
+// recorded on the “provisioning.mcp_server_redeploy.requested“ audit event.
+type McpServerRestartRequest struct {
+	// Reason Why the server is being restarted, for example 'rotated the API key'. Recorded on the audit event. Never put a secret here.
+	Reason *string `json:"reason"`
+}
+
 // McpServerSetupSource How an MCP server row was created in the setup flow.
 type McpServerSetupSource string
 
@@ -7559,19 +8469,7 @@ type ModelAccessProfileRefused struct {
 // the per-turn policy's question (“PerUserClaudeRefusal“), never this one.
 type ModelAccessRefusal string
 
-// ModelAccessSchedulesRefused One bot refused because it has enabled schedules, until #4469 backfills them.
-//
-// Its own “outcome“, so “results“ stays one union discriminated on it.
-type ModelAccessSchedulesRefused struct {
-	// ActiveSchedules Enabled schedules on the bot that nothing would backfill or pause
-	ActiveSchedules int `json:"active_schedules"`
-
-	// BotId The refused bot
-	BotId   string `json:"bot_id"`
-	Outcome string `json:"outcome"`
-}
-
-// ModelAccessSwitchRefusal Why one bot was not switched, for any reason but its profile or schedules.
+// ModelAccessSwitchRefusal Why one bot was not switched, for any reason but its profile.
 type ModelAccessSwitchRefusal string
 
 // ModelAccessSwitchRefused One bot the call refused to switch because it does not exist.
@@ -7580,7 +8478,7 @@ type ModelAccessSwitchRefused struct {
 	BotId   string `json:"bot_id"`
 	Outcome string `json:"outcome"`
 
-	// Reason Why one bot was not switched, for any reason but its profile or schedules.
+	// Reason Why one bot was not switched, for any reason but its profile.
 	Reason ModelAccessSwitchRefusal `json:"reason"`
 }
 
@@ -7741,14 +8639,13 @@ type NamedPackVaultConnectionKind string
 
 // NativeBotConfig Platform-level native bot config — input to broker prompt rendering.
 //
-// Stored as JSONB in bots.desired_config when bot_type=native. The
-// “bot_type“ field is the discriminator for the BotConfig union.
+// Stored as JSONB in bots.desired_config for a hosted native bot. The
+// bot's runtime profile (“hosting_type“ + “harness“) decides that a
+// config has this shape.
 //
 // “extra="ignore"“ mirrors OpenClawBotConfig: old data with removed
 // fields still reads (schema evolution safety).
 type NativeBotConfig struct {
-	BotType string `json:"bot_type"`
-
 	// HostPolicy Optional operator host policy rendered as BOTYARD_HOST_POLICY. Absent means the daemon default (service_owner disabled: no turn capability, no host services).
 	HostPolicy *map[string]interface{} `json:"host_policy"`
 
@@ -7766,6 +8663,13 @@ type NativeBotConfig struct {
 	// clearing a field with an explicit ``null`` patch returns it to the
 	// default. Native bots only: OpenClaw bots have no equivalent setting.
 	ToolImages *ToolImageConfig `json:"tool_images,omitempty"`
+
+	// ToolPinning Which tools a native bot keeps loaded instead of deferring them behind tool search.
+	//
+	// The defaults are exactly the behaviour before this setting existed: 20
+	// tools chosen by usage, none forced in or out. A stored config without
+	// this key reads as the defaults.
+	ToolPinning *ToolPinningConfig `json:"tool_pinning,omitempty"`
 
 	// ToolSearch Tool Search: defer tool schemas out of the prompt behind a search surface.
 	//
@@ -7818,6 +8722,185 @@ type NativeBotConfig struct {
 	ToolSearch *ToolSearchConfig `json:"tool_search,omitempty"`
 }
 
+// NativeBotResponse A hosted Botyard-native bot: its config is a native config.
+type NativeBotResponse struct {
+	// Access Bot visibility within its organization.
+	Access BotAccess `json:"access"`
+
+	// AutoRetryPending True when the bot is FAILED but the reconciler still has a retry scheduled for it (`retry_after` is in the future). Setup is not over: UIs should keep showing progress rather than a terminal 'setup failed' screen, which is what made a first-run bot look broken during a transient config-push error it recovered from a minute later. Goes false once the scheduled retry window has passed without the bot leaving FAILED.
+	AutoRetryPending *bool `json:"auto_retry_pending,omitempty"`
+
+	// AutoSuspendEffective The authoritative effective inactivity policy after applying the current plan. This remains true on plans that enforce auto-suspend even when the stored auto_suspend_enabled preference is false.
+	AutoSuspendEffective *bool `json:"auto_suspend_effective,omitempty"`
+
+	// AutoSuspendEnabled The owner's stored inactivity-suspension preference. Plans without the auto_suspend_opt_out feature enforce auto-suspend even when this is false.
+	AutoSuspendEnabled bool `json:"auto_suspend_enabled"`
+
+	// AutoSuspendOptOutAvailable Whether the current plan explicitly permits this bot's owner to disable automatic inactivity suspension.
+	AutoSuspendOptOutAvailable *bool `json:"auto_suspend_opt_out_available,omitempty"`
+
+	// AvatarUrl Avatar image: a data URI, an https:// URL, or, for a bot that took its pack's avatar, an API-relative path (`/v1/pack-avatars/{hex}`). Resolve a path against the API base URL, not the page's origin.
+	AvatarUrl *string `json:"avatar_url"`
+
+	// CanManage Whether the calling actor may manage owner-gated bot settings. Advisory for UI affordances; mutation endpoints remain authoritative.
+	CanManage *bool `json:"can_manage,omitempty"`
+
+	// CanUse Whether the calling actor can chat with this bot
+	CanUse *bool `json:"can_use,omitempty"`
+
+	// ChatAvailable Whether this bot's runtime profile takes chat through Botyard (PlatDev #4616). Derived from `hosting_type` and `harness` together, never from either alone: a self-hosted native bot chats through Botyard, a self-hosted Claude Code bot does not. It says nothing about the calling actor's access, which is `can_use`, or about whether the bot's machine is online right now. An offline self-hosted machine still reads `true`, and its turns are refused one by one as `device_offline`.
+	ChatAvailable    *bool     `json:"chat_available,omitempty"`
+	ClusterId        string    `json:"cluster_id"`
+	ConfigGeneration int       `json:"config_generation"`
+	CreatedAt        time.Time `json:"created_at"`
+
+	// Description Short human-facing description / role for the bot (e.g. 'Platform developer'). Display metadata only — not injected into the bot's system prompt.
+	Description *string `json:"description"`
+
+	// DesiredConfig Platform-level native bot config — input to broker prompt rendering.
+	//
+	// Stored as JSONB in bots.desired_config for a hosted native bot. The
+	// bot's runtime profile (``hosting_type`` + ``harness``) decides that a
+	// config has this shape.
+	//
+	// ``extra="ignore"`` mirrors OpenClawBotConfig: old data with removed
+	// fields still reads (schema evolution safety).
+	DesiredConfig NativeBotConfig `json:"desired_config"`
+
+	// DesiredState Control-plane intent for a bot's lifecycle.
+	//
+	// Set by the API; the reconciler drives ``observed_state`` toward this value.
+	DesiredState DesiredState `json:"desired_state"`
+
+	// DurableRootOwnsHome Operator rollout flag for the single-block durable root layout. When true, /home/openclaw lives inside the durable root overlay.
+	DurableRootOwnsHome bool `json:"durable_root_owns_home"`
+
+	// Harness Which agent software this bot runs: openclaw, claude_code, botyard_native
+	Harness NativeBotResponseHarness `json:"harness"`
+
+	// HealthStatus Bot health monitoring status.
+	HealthStatus BotHealthStatus `json:"health_status"`
+
+	// HostingType Who runs the bot's runtime.
+	//
+	// Classical SaaS framing, with one caveat recorded so it does not drift:
+	// "self-hosted" classically means the customer runs the *whole product*;
+	// here they run only the **runtime**, while the control plane stays
+	// Botyard's. The term is correct at the *bot* level ("this bot is hosted by
+	// you") and must never be read as "self-hosted Botyard".
+	//
+	// Immutable once set — see ``Bot.hosting_type``.
+	HostingType BotHostingType `json:"hosting_type"`
+
+	// Id Unique bot identifier (UUID)
+	Id string `json:"id"`
+
+	// LastHealthCheckAt Timestamp of the last health check
+	LastHealthCheckAt *time.Time `json:"last_health_check_at"`
+
+	// LastHumanActivityAt Most recent accepted user, Slack, or Teams message. Schedules, bot output, developer wakes, and health traffic do not update this timestamp.
+	LastHumanActivityAt time.Time  `json:"last_human_activity_at"`
+	LastReconciledAt    *time.Time `json:"last_reconciled_at"`
+
+	// LlmChain The bot's provider chain as it will be, and as it currently is.
+	//
+	// Two states of the same list, which is what lets the LLM card show BEFORE and
+	// AFTER while a config is applying instead of a list of derived consequences.
+	LlmChain *LlmChainState `json:"llm_chain,omitempty"`
+
+	// MaintenanceRestartPending True when a workload-aware maintenance restart is announced / in-flight for this bot (``bots.maintenance_restart`` is set). A pod-recreating update is queued but gated behind the maintenance engine (deferred to a window or waiting for the bot to go idle), so the bot keeps its old pod and stays running even though ``observed_state`` reads ``updating:infra``. UIs surface this as 'Running · update pending' rather than 'Provisioning'.
+	MaintenanceRestartPending *bool `json:"maintenance_restart_pending,omitempty"`
+
+	// MemberRole The calling user's role on this bot (null when not a member)
+	MemberRole *BotMemberRole `json:"member_role"`
+
+	// ModelAccessMode How a bot's Claude Code turns reach a model. A native ``model_access_mode`` enum.
+	//
+	// "Your Claude follows you" (PlatDev #3835, ruling #4009): per-user Claude is a
+	// typed mode of the bot, not a flag. ``BOT_CREDENTIALS`` is every bot today:
+	// the turn runs on whatever ``bot_credential_links`` assign (an API key, or a
+	// ``claude setup-token`` credential while that path is being retired). Which of
+	// those it is stays a fact of the linked credential, so it is not repeated here.
+	ModelAccessMode ModelAccessMode `json:"model_access_mode"`
+	Name            string          `json:"name"`
+	Namespace       string          `json:"namespace"`
+
+	// ObservedState Operator's view of where a bot is in the reconciler phase pipeline.
+	//
+	// Phase sub-states (``provisioning:*`` / ``updating:*``) track progress
+	// through the pipeline; see ``core.services.provisioner.reconciler`` for the
+	// full state machine. Legacy bare ``provisioning`` / ``updating`` values are
+	// retained for rollout safety and automatically route to ``*_INFRA`` when
+	// encountered by the reconciler.
+	ObservedState  ObservedState          `json:"observed_state"`
+	ObservedStatus map[string]interface{} `json:"observed_status"`
+
+	// OnboardingState Guided-setup lifecycle for a bot.
+	//
+	// ``pending`` bots receive an onboarding directive in their system prompt
+	// until they call the ``finish_onboarding`` tool, which flips them to
+	// ``complete``. ``none`` means the bot was created without guided setup.
+	OnboardingState BotOnboardingState `json:"onboarding_state"`
+	OrgId           string             `json:"org_id"`
+	OwnerId         *string            `json:"owner_id"`
+
+	// PendingConfigChanges Fields that differ between `desired_config` and the bot's last reconciled config (empty once reconciled_generation catches up to config_generation, before the bot's first-ever reconcile, when there is nothing to diff against yet, and always for a bot with no config). Each entry's `path` is rooted at a top-level BotConfig field the bot detail page can edit (thinking_default, reasoning_default, system_prompt_mode, tool_search, heartbeat, skills, tools, model) — use the first path segment to route an entry to its owning card.
+	PendingConfigChanges *[]ConfigFieldDiff `json:"pending_config_changes,omitempty"`
+
+	// PersonalClaudeConnectionRequired Whether a message from someone whose Claude is not connected would be refused rather than run, so the chat composer should ask them to connect first. True only on a per_user_claude bot whose LLM chain has no usable bot credential ahead of the User Claude link and none behind it to fall back to (an evaluation copy never falls back). False on a bot_credentials bot, on a per_user_claude bot where such a credential serves or catches the turn, and on a chain with no usable link at all, where every sender is refused whether connected or not. It says nothing about the viewer: combine it with GET /me/claude-connection. A snapshot: each turn is re-decided on the chain as it stands when it is sent.
+	PersonalClaudeConnectionRequired *bool `json:"personal_claude_connection_required,omitempty"`
+
+	// Purpose Why the platform made this bot: eval_template (the bot an evaluation run copies its subject from) or eval_copy (one attempt's copy). Null for an ordinary bot.
+	Purpose              *BotPurpose `json:"purpose"`
+	ReconcileError       *string     `json:"reconcile_error"`
+	ReconciledGeneration int         `json:"reconciled_generation"`
+
+	// ReportedRuntimeVersion The runtime version this bot's device daemon reported when it last connected, compared with the platform's default botyardd build (PlatDev #4616). REPORTED BY THE RUNTIME and never verified; display only. Null for every profile but a self-hosted native bot, and until its daemon has connected.
+	ReportedRuntimeVersion *ReportedRuntimeVersion `json:"reported_runtime_version"`
+
+	// ReportsLocalHostPolicy Whether this bot's runtime reports the host policy it enforces on its own machine (PlatDev #4711). Derived from `hosting_type` and `harness` together: true only for a self-hosted native bot. When true, each device in the bot's device list may carry `reported_local_host_policy`. It is a display fact. The report is never an input to a decision.
+	ReportsLocalHostPolicy *bool `json:"reports_local_host_policy,omitempty"`
+
+	// RescueStage Current rescue escalation stage, if rescue is in progress
+	RescueStage *RescueStage `json:"rescue_stage"`
+
+	// Resources The bot's current effective resources as a list of MeteredResource line-items in K8s quantities (materialised from the plan defaults plus any enterprise customisation). Null only for a transient un-materialised bot.
+	Resources  *ResourceQuantities `json:"resources"`
+	RetryCount int                 `json:"retry_count"`
+
+	// RuntimeClass Container runtime class for a bot pod.
+	//
+	// CLUSTER_DEFAULT defers to the adapter-level configured default (e.g.
+	// hel1-0 may set its cluster default to KATA_QEMU while e2e stays at RUNC).
+	// Explicit values override the cluster default per-bot.
+	RuntimeClass BotRuntimeClass `json:"runtime_class"`
+
+	// RuntimePrivilegeMode Privilege level requested for the bot runtime pod.
+	RuntimePrivilegeMode BotRuntimePrivilegeMode `json:"runtime_privilege_mode"`
+
+	// Slug URL-friendly bot identifier
+	Slug string `json:"slug"`
+
+	// StorageClass Storage class for the bot's workspace PVC.
+	//
+	// CLUSTER_DEFAULT defers to the adapter-level configured default. Only the
+	// classes currently in active use are enumerated — extend as needed.
+	StorageClass BotStorageClass `json:"storage_class"`
+
+	// SuggestionsOptOut Whether skill and tool suggestions are disabled for this bot.
+	SuggestionsOptOut *bool `json:"suggestions_opt_out,omitempty"`
+
+	// SuspensionReason Why the bot is suspended. Inactivity suspension auto-wakes from the next human message; manual suspension never does.
+	SuspensionReason *SuspensionReason `json:"suspension_reason"`
+
+	// Tier Bot subscription tier.
+	Tier      BotTier   `json:"tier"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// NativeBotResponseHarness Which agent software this bot runs: openclaw, claude_code, botyard_native
+type NativeBotResponseHarness string
+
 // NativeConfigPatch Patchable fields for native bot configs.
 //
 // Minimal by design: model ref + host policy + tool settings only.
@@ -7829,8 +8912,6 @@ type NativeBotConfig struct {
 // are refused rather than ignored, so a client still sending the removed
 // instructions field gets a 422 instead of a silently dropped edit.
 type NativeConfigPatch struct {
-	BotType *NativeConfigPatchBotType `json:"bot_type,omitempty"`
-
 	// HostPolicy Operator host policy (service_owner disabled|native)
 	HostPolicy nullable.Nullable[SparseNativeConfigPatchHostPolicy] `json:"host_policy,omitempty"`
 
@@ -7840,12 +8921,12 @@ type NativeConfigPatch struct {
 	// ToolImages Tool-image overrides (see ToolImageConfigPatch). Null or omitted means no change.
 	ToolImages nullable.Nullable[SparseNativeConfigPatchToolImages] `json:"tool_images,omitempty"`
 
+	// ToolPinning Pinned-tools overrides (see ToolPinningConfigPatch). Null or omitted means no change.
+	ToolPinning nullable.Nullable[SparseNativeConfigPatchToolPinning] `json:"tool_pinning,omitempty"`
+
 	// ToolSearch Tool Search overrides (see ToolSearchConfigPatch)
 	ToolSearch nullable.Nullable[SparseNativeConfigPatchToolSearch] `json:"tool_search,omitempty"`
 }
-
-// NativeConfigPatchBotType defines model for NativeConfigPatch.BotType.
-type NativeConfigPatchBotType string
 
 // NativeLane The six native lanes at cutover (#3734).
 type NativeLane string
@@ -7903,6 +8984,23 @@ type NativeLaneRefusedProblem struct {
 // NativeLaneRefusedProblemErrorCode Always “native_lane_refused“; switch on it to narrow the 422
 type NativeLaneRefusedProblemErrorCode string
 
+// NewKeyTest A key for a credential that does not exist yet.
+type NewKeyTest struct {
+	// ApiKey The key to test. Never stored.
+	ApiKey      string       `json:"api_key"`
+	ApiProtocol *ApiProtocol `json:"api_protocol"`
+
+	// BaseUrl Null uses the provider's default base URL, as create does.
+	BaseUrl *string        `json:"base_url"`
+	Kind    NewKeyTestKind `json:"kind"`
+
+	// Provider Known provider vendors.
+	Provider CredentialProvider `json:"provider"`
+}
+
+// NewKeyTestKind defines model for NewKeyTest.Kind.
+type NewKeyTestKind string
+
 // NoArgs No arguments at all.
 type NoArgs struct {
 	// Kind Argument-matcher kind.
@@ -7941,20 +9039,22 @@ type NotifyHumansAction struct {
 // encountered by the reconciler.
 type ObservedState string
 
+// OpenAICyberAccessProgram Supported explicit OpenAI access programs.
+type OpenAICyberAccessProgram string
+
 // OpenClawBotConfig Platform-level bot config — the input to version-specific serialization.
 //
 // Only includes fields that are platform-specific or that we explicitly
 // control. OpenClaw fills defaults for everything else at load time.
 //
-// Stored as JSONB in bots.desired_config. The “bot_type“ field acts as
-// the discriminator for a future union of bot-type configs.
+// Stored as JSONB in bots.desired_config. The bot's runtime profile
+// (“hosting_type“ + “harness“) decides that a config has this shape.
 //
 // “extra="ignore"“ ensures old data with removed fields doesn't break
 // on read (schema evolution safety).
 type OpenClawBotConfig struct {
 	Addons  *[]AddonInput `json:"addons"`
 	AgentId *string       `json:"agent_id,omitempty"`
-	BotType string        `json:"bot_type"`
 
 	// Browser OpenClaw browser plugin configuration.
 	//
@@ -8149,6 +9249,187 @@ type OpenClawBotConfigSystemPromptMode string
 // OpenClawBotConfigThinkingDefault defines model for OpenClawBotConfig.ThinkingDefault.
 type OpenClawBotConfigThinkingDefault string
 
+// OpenClawBotResponse A hosted OpenClaw bot: its config is an OpenClaw config.
+type OpenClawBotResponse struct {
+	// Access Bot visibility within its organization.
+	Access BotAccess `json:"access"`
+
+	// AutoRetryPending True when the bot is FAILED but the reconciler still has a retry scheduled for it (`retry_after` is in the future). Setup is not over: UIs should keep showing progress rather than a terminal 'setup failed' screen, which is what made a first-run bot look broken during a transient config-push error it recovered from a minute later. Goes false once the scheduled retry window has passed without the bot leaving FAILED.
+	AutoRetryPending *bool `json:"auto_retry_pending,omitempty"`
+
+	// AutoSuspendEffective The authoritative effective inactivity policy after applying the current plan. This remains true on plans that enforce auto-suspend even when the stored auto_suspend_enabled preference is false.
+	AutoSuspendEffective *bool `json:"auto_suspend_effective,omitempty"`
+
+	// AutoSuspendEnabled The owner's stored inactivity-suspension preference. Plans without the auto_suspend_opt_out feature enforce auto-suspend even when this is false.
+	AutoSuspendEnabled bool `json:"auto_suspend_enabled"`
+
+	// AutoSuspendOptOutAvailable Whether the current plan explicitly permits this bot's owner to disable automatic inactivity suspension.
+	AutoSuspendOptOutAvailable *bool `json:"auto_suspend_opt_out_available,omitempty"`
+
+	// AvatarUrl Avatar image: a data URI, an https:// URL, or, for a bot that took its pack's avatar, an API-relative path (`/v1/pack-avatars/{hex}`). Resolve a path against the API base URL, not the page's origin.
+	AvatarUrl *string `json:"avatar_url"`
+
+	// CanManage Whether the calling actor may manage owner-gated bot settings. Advisory for UI affordances; mutation endpoints remain authoritative.
+	CanManage *bool `json:"can_manage,omitempty"`
+
+	// CanUse Whether the calling actor can chat with this bot
+	CanUse *bool `json:"can_use,omitempty"`
+
+	// ChatAvailable Whether this bot's runtime profile takes chat through Botyard (PlatDev #4616). Derived from `hosting_type` and `harness` together, never from either alone: a self-hosted native bot chats through Botyard, a self-hosted Claude Code bot does not. It says nothing about the calling actor's access, which is `can_use`, or about whether the bot's machine is online right now. An offline self-hosted machine still reads `true`, and its turns are refused one by one as `device_offline`.
+	ChatAvailable    *bool     `json:"chat_available,omitempty"`
+	ClusterId        string    `json:"cluster_id"`
+	ConfigGeneration int       `json:"config_generation"`
+	CreatedAt        time.Time `json:"created_at"`
+
+	// Description Short human-facing description / role for the bot (e.g. 'Platform developer'). Display metadata only — not injected into the bot's system prompt.
+	Description *string `json:"description"`
+
+	// DesiredConfig Platform-level bot config — the input to version-specific serialization.
+	//
+	// Only includes fields that are platform-specific or that we explicitly
+	// control. OpenClaw fills defaults for everything else at load time.
+	//
+	// Stored as JSONB in bots.desired_config. The bot's runtime profile
+	// (``hosting_type`` + ``harness``) decides that a config has this shape.
+	//
+	// ``extra="ignore"`` ensures old data with removed fields doesn't break
+	// on read (schema evolution safety).
+	DesiredConfig OpenClawBotConfig `json:"desired_config"`
+
+	// DesiredState Control-plane intent for a bot's lifecycle.
+	//
+	// Set by the API; the reconciler drives ``observed_state`` toward this value.
+	DesiredState DesiredState `json:"desired_state"`
+
+	// DurableRootOwnsHome Operator rollout flag for the single-block durable root layout. When true, /home/openclaw lives inside the durable root overlay.
+	DurableRootOwnsHome bool `json:"durable_root_owns_home"`
+
+	// Harness Which agent software this bot runs: openclaw, claude_code, botyard_native
+	Harness OpenClawBotResponseHarness `json:"harness"`
+
+	// HealthStatus Bot health monitoring status.
+	HealthStatus BotHealthStatus `json:"health_status"`
+
+	// HostingType Who runs the bot's runtime.
+	//
+	// Classical SaaS framing, with one caveat recorded so it does not drift:
+	// "self-hosted" classically means the customer runs the *whole product*;
+	// here they run only the **runtime**, while the control plane stays
+	// Botyard's. The term is correct at the *bot* level ("this bot is hosted by
+	// you") and must never be read as "self-hosted Botyard".
+	//
+	// Immutable once set — see ``Bot.hosting_type``.
+	HostingType BotHostingType `json:"hosting_type"`
+
+	// Id Unique bot identifier (UUID)
+	Id string `json:"id"`
+
+	// LastHealthCheckAt Timestamp of the last health check
+	LastHealthCheckAt *time.Time `json:"last_health_check_at"`
+
+	// LastHumanActivityAt Most recent accepted user, Slack, or Teams message. Schedules, bot output, developer wakes, and health traffic do not update this timestamp.
+	LastHumanActivityAt time.Time  `json:"last_human_activity_at"`
+	LastReconciledAt    *time.Time `json:"last_reconciled_at"`
+
+	// LlmChain The bot's provider chain as it will be, and as it currently is.
+	//
+	// Two states of the same list, which is what lets the LLM card show BEFORE and
+	// AFTER while a config is applying instead of a list of derived consequences.
+	LlmChain *LlmChainState `json:"llm_chain,omitempty"`
+
+	// MaintenanceRestartPending True when a workload-aware maintenance restart is announced / in-flight for this bot (``bots.maintenance_restart`` is set). A pod-recreating update is queued but gated behind the maintenance engine (deferred to a window or waiting for the bot to go idle), so the bot keeps its old pod and stays running even though ``observed_state`` reads ``updating:infra``. UIs surface this as 'Running · update pending' rather than 'Provisioning'.
+	MaintenanceRestartPending *bool `json:"maintenance_restart_pending,omitempty"`
+
+	// MemberRole The calling user's role on this bot (null when not a member)
+	MemberRole *BotMemberRole `json:"member_role"`
+
+	// ModelAccessMode How a bot's Claude Code turns reach a model. A native ``model_access_mode`` enum.
+	//
+	// "Your Claude follows you" (PlatDev #3835, ruling #4009): per-user Claude is a
+	// typed mode of the bot, not a flag. ``BOT_CREDENTIALS`` is every bot today:
+	// the turn runs on whatever ``bot_credential_links`` assign (an API key, or a
+	// ``claude setup-token`` credential while that path is being retired). Which of
+	// those it is stays a fact of the linked credential, so it is not repeated here.
+	ModelAccessMode ModelAccessMode `json:"model_access_mode"`
+	Name            string          `json:"name"`
+	Namespace       string          `json:"namespace"`
+
+	// ObservedState Operator's view of where a bot is in the reconciler phase pipeline.
+	//
+	// Phase sub-states (``provisioning:*`` / ``updating:*``) track progress
+	// through the pipeline; see ``core.services.provisioner.reconciler`` for the
+	// full state machine. Legacy bare ``provisioning`` / ``updating`` values are
+	// retained for rollout safety and automatically route to ``*_INFRA`` when
+	// encountered by the reconciler.
+	ObservedState  ObservedState          `json:"observed_state"`
+	ObservedStatus map[string]interface{} `json:"observed_status"`
+
+	// OnboardingState Guided-setup lifecycle for a bot.
+	//
+	// ``pending`` bots receive an onboarding directive in their system prompt
+	// until they call the ``finish_onboarding`` tool, which flips them to
+	// ``complete``. ``none`` means the bot was created without guided setup.
+	OnboardingState BotOnboardingState `json:"onboarding_state"`
+	OrgId           string             `json:"org_id"`
+	OwnerId         *string            `json:"owner_id"`
+
+	// PendingConfigChanges Fields that differ between `desired_config` and the bot's last reconciled config (empty once reconciled_generation catches up to config_generation, before the bot's first-ever reconcile, when there is nothing to diff against yet, and always for a bot with no config). Each entry's `path` is rooted at a top-level BotConfig field the bot detail page can edit (thinking_default, reasoning_default, system_prompt_mode, tool_search, heartbeat, skills, tools, model) — use the first path segment to route an entry to its owning card.
+	PendingConfigChanges *[]ConfigFieldDiff `json:"pending_config_changes,omitempty"`
+
+	// PersonalClaudeConnectionRequired Whether a message from someone whose Claude is not connected would be refused rather than run, so the chat composer should ask them to connect first. True only on a per_user_claude bot whose LLM chain has no usable bot credential ahead of the User Claude link and none behind it to fall back to (an evaluation copy never falls back). False on a bot_credentials bot, on a per_user_claude bot where such a credential serves or catches the turn, and on a chain with no usable link at all, where every sender is refused whether connected or not. It says nothing about the viewer: combine it with GET /me/claude-connection. A snapshot: each turn is re-decided on the chain as it stands when it is sent.
+	PersonalClaudeConnectionRequired *bool `json:"personal_claude_connection_required,omitempty"`
+
+	// Purpose Why the platform made this bot: eval_template (the bot an evaluation run copies its subject from) or eval_copy (one attempt's copy). Null for an ordinary bot.
+	Purpose              *BotPurpose `json:"purpose"`
+	ReconcileError       *string     `json:"reconcile_error"`
+	ReconciledGeneration int         `json:"reconciled_generation"`
+
+	// ReportedRuntimeVersion The runtime version this bot's device daemon reported when it last connected, compared with the platform's default botyardd build (PlatDev #4616). REPORTED BY THE RUNTIME and never verified; display only. Null for every profile but a self-hosted native bot, and until its daemon has connected.
+	ReportedRuntimeVersion *ReportedRuntimeVersion `json:"reported_runtime_version"`
+
+	// ReportsLocalHostPolicy Whether this bot's runtime reports the host policy it enforces on its own machine (PlatDev #4711). Derived from `hosting_type` and `harness` together: true only for a self-hosted native bot. When true, each device in the bot's device list may carry `reported_local_host_policy`. It is a display fact. The report is never an input to a decision.
+	ReportsLocalHostPolicy *bool `json:"reports_local_host_policy,omitempty"`
+
+	// RescueStage Current rescue escalation stage, if rescue is in progress
+	RescueStage *RescueStage `json:"rescue_stage"`
+
+	// Resources The bot's current effective resources as a list of MeteredResource line-items in K8s quantities (materialised from the plan defaults plus any enterprise customisation). Null only for a transient un-materialised bot.
+	Resources  *ResourceQuantities `json:"resources"`
+	RetryCount int                 `json:"retry_count"`
+
+	// RuntimeClass Container runtime class for a bot pod.
+	//
+	// CLUSTER_DEFAULT defers to the adapter-level configured default (e.g.
+	// hel1-0 may set its cluster default to KATA_QEMU while e2e stays at RUNC).
+	// Explicit values override the cluster default per-bot.
+	RuntimeClass BotRuntimeClass `json:"runtime_class"`
+
+	// RuntimePrivilegeMode Privilege level requested for the bot runtime pod.
+	RuntimePrivilegeMode BotRuntimePrivilegeMode `json:"runtime_privilege_mode"`
+
+	// Slug URL-friendly bot identifier
+	Slug string `json:"slug"`
+
+	// StorageClass Storage class for the bot's workspace PVC.
+	//
+	// CLUSTER_DEFAULT defers to the adapter-level configured default. Only the
+	// classes currently in active use are enumerated — extend as needed.
+	StorageClass BotStorageClass `json:"storage_class"`
+
+	// SuggestionsOptOut Whether skill and tool suggestions are disabled for this bot.
+	SuggestionsOptOut *bool `json:"suggestions_opt_out,omitempty"`
+
+	// SuspensionReason Why the bot is suspended. Inactivity suspension auto-wakes from the next human message; manual suspension never does.
+	SuspensionReason *SuspensionReason `json:"suspension_reason"`
+
+	// Tier Bot subscription tier.
+	Tier      BotTier   `json:"tier"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// OpenClawBotResponseHarness Which agent software this bot runs: openclaw, claude_code, botyard_native
+type OpenClawBotResponseHarness string
+
 // OpenClawConfigPatch Patchable fields for OpenClaw bot configs.
 //
 // Structure mirrors “OpenClawBotConfig“ so that “patch_model()“ can
@@ -8157,8 +9438,7 @@ type OpenClawBotConfigThinkingDefault string
 // from explicitly-set-to-None.
 type OpenClawConfigPatch struct {
 	// Addons Replace addon list (null = no change)
-	Addons  nullable.Nullable[SparseOpenClawConfigPatchAddons] `json:"addons,omitempty"`
-	BotType *OpenClawConfigPatchBotType                        `json:"bot_type,omitempty"`
+	Addons nullable.Nullable[SparseOpenClawConfigPatchAddons] `json:"addons,omitempty"`
 
 	// Compaction Context-compaction safeguards
 	Compaction nullable.Nullable[SparseOpenClawConfigPatchCompaction] `json:"compaction,omitempty"`
@@ -8184,9 +9464,6 @@ type OpenClawConfigPatch struct {
 	// ToolSearch Tool Search — defers tool schemas behind a search surface instead of inlining every schema in the prompt. Runtime-agnostic: config generation maps it to Claude Code's ENABLE_TOOL_SEARCH on claude-cli bots and to OpenClaw's tools.toolSearch on embedded (pi) bots.
 	ToolSearch nullable.Nullable[SparseOpenClawConfigPatchToolSearch] `json:"tool_search,omitempty"`
 }
-
-// OpenClawConfigPatchBotType defines model for OpenClawConfigPatch.BotType.
-type OpenClawConfigPatchBotType string
 
 // OpenClawModelApi OpenClaw provider/model API adapter identifiers.
 type OpenClawModelApi string
@@ -8241,6 +9518,20 @@ type OrSkillFilterField_Filters_Item struct {
 
 // OrSkillFilterFieldKind defines model for OrSkillFilterField.Kind.
 type OrSkillFilterFieldKind string
+
+// OrToolFilterField defines model for Or_ToolFilterField_.
+type OrToolFilterField struct {
+	Filters []OrToolFilterField_Filters_Item `json:"filters"`
+	Kind    *OrToolFilterFieldKind           `json:"kind,omitempty"`
+}
+
+// OrToolFilterField_Filters_Item defines model for Or_ToolFilterField_.filters.Item.
+type OrToolFilterField_Filters_Item struct {
+	union json.RawMessage
+}
+
+// OrToolFilterFieldKind defines model for OrToolFilterField.Kind.
+type OrToolFilterFieldKind string
 
 // OrWorkforceTaskFilterField defines model for Or_WorkforceTaskFilterField_.
 type OrWorkforceTaskFilterField struct {
@@ -8366,6 +9657,17 @@ type OutcomeRouting struct {
 	Then    *OutcomeActions `json:"then"`
 	WakeBot *WakeBotAction  `json:"wake_bot"`
 }
+
+// OveragePolicy What a chargeable write does once the plan's included units are used.
+//
+// “allow“ is the historical behaviour and the default: past the included
+// units the unit is created and billed as overage, subject to the hard cap,
+// the payment-method check and, for bots, a human's grant. “refuse“ turns
+// "this unit would be billed" into a refusal, decided atomically with the
+// write under the org row lock. The iOS app sends it, because App Store rules
+// 3.1.1 and 3.1.3 forbid it from unlocking paid capacity, and a client-side
+// check cannot see a concurrent create by another member.
+type OveragePolicy string
 
 // PackAvatarChoice Whether an install onto an existing bot replaces its avatar (D16).
 type PackAvatarChoice string
@@ -9031,6 +10333,30 @@ type PaginatedResponseTaskResponse struct {
 	Total int `json:"total"`
 }
 
+// PaginatedResponseToolResponse defines model for PaginatedResponse_ToolResponse_.
+type PaginatedResponseToolResponse struct {
+	// HasMore Whether more items exist beyond this page
+	HasMore bool           `json:"has_more"`
+	Items   []ToolResponse `json:"items"`
+	Limit   int            `json:"limit"`
+	Offset  int            `json:"offset"`
+
+	// Total Total number of items matching the query
+	Total int `json:"total"`
+}
+
+// PaginatedResponseToolServabilityResponse defines model for PaginatedResponse_ToolServabilityResponse_.
+type PaginatedResponseToolServabilityResponse struct {
+	// HasMore Whether more items exist beyond this page
+	HasMore bool                      `json:"has_more"`
+	Items   []ToolServabilityResponse `json:"items"`
+	Limit   int                       `json:"limit"`
+	Offset  int                       `json:"offset"`
+
+	// Total Total number of items matching the query
+	Total int `json:"total"`
+}
+
 // PaginationParams Query parameters for offset-based paginated endpoints.
 type PaginationParams struct {
 	// Limit Items per page
@@ -9437,6 +10763,189 @@ type PolicedToolState struct {
 	Tool PolicedTool `json:"tool"`
 }
 
+// PricedToolPricesAvailable A complete price list for the integration.
+type PricedToolPricesAvailable struct {
+	// AsOf When the price list was read
+	AsOf time.Time `json:"as_of"`
+
+	// Markup This org's managed-credit multiplier, applied on top of every estimated price (the platform default when managed credits are not enabled yet)
+	Markup string `json:"markup"`
+
+	// Status Discriminator: the price list was read.
+	Status PricedToolPricesAvailableStatus `json:"status"`
+
+	// Tools Every tool of the integration, priced or not, in listing order
+	Tools []PricedToolResponse `json:"tools"`
+}
+
+// PricedToolPricesAvailableStatus Discriminator: the price list was read.
+type PricedToolPricesAvailableStatus string
+
+// PricedToolPricesUnavailable No complete price list could be read and none is cached.
+type PricedToolPricesUnavailable struct {
+	// Markup This org's managed-credit multiplier, applied on top of every estimated price (the platform default when managed credits are not enabled yet)
+	Markup string `json:"markup"`
+
+	// Status Discriminator: no price list could be read; try again later.
+	Status PricedToolPricesUnavailableStatus `json:"status"`
+}
+
+// PricedToolPricesUnavailableStatus Discriminator: no price list could be read; try again later.
+type PricedToolPricesUnavailableStatus string
+
+// PricedToolResponse defines model for PricedToolResponse.
+type PricedToolResponse struct {
+	// EstimatedPrice The estimated price per call, when one is published. Null for a tool that is not priced, and for a priced tool with no published price (which is not the same as free).
+	EstimatedPrice *EstimatedPriceResponse `json:"estimated_price"`
+
+	// Name The tool's display name
+	Name string `json:"name"`
+
+	// Priced Whether calls to this tool are charged to managed credits
+	Priced bool `json:"priced"`
+
+	// ToolId Stable identifier of the tool within this integration's price list: an uppercase tool slug, or an opaque id starting 'tool-'. Not the name bots call the tool by.
+	ToolId string `json:"tool_id"`
+}
+
+// PricedToolsAllowAll Every priced tool of the mount's integration.
+type PricedToolsAllowAll struct {
+	// Kind Discriminator: all of the mount's priced tools.
+	Kind PricedToolsAllowAllKind `json:"kind"`
+}
+
+// PricedToolsAllowAllKind Discriminator: all of the mount's priced tools.
+type PricedToolsAllowAllKind string
+
+// PricedToolsAllowSelected Only these tools of the mount's integration.
+type PricedToolsAllowSelected struct {
+	// Kind Discriminator: a named subset of tools.
+	Kind PricedToolsAllowSelectedKind `json:"kind"`
+
+	// Tools Tool ids, as the price list returns them, that may run as priced calls. An id named twice is refused, as is one the price list does not show as priced. Tools whose names differ only in letter case run as one tool, so they are chosen together or not at all.
+	Tools []string `json:"tools"`
+}
+
+// PricedToolsAllowSelectedKind Discriminator: a named subset of tools.
+type PricedToolsAllowSelectedKind string
+
+// PricedToolsConsent What the owner acknowledged on the consent screen, each as an explicit “true“.
+//
+// :data:`ExplicitTrue` rather than “bool“: a consent that can be sent as
+// “false“ is a field nobody has to read, and one sent as “1“ was not
+// stated. Recorded, with who and when, in the
+// “billing.priced_tools.switch_on_requested“ audit event before anything is
+// asked of the integration.
+type PricedToolsConsent struct {
+	// ChargedToManagedCredits Priced calls are charged to the organization's managed credits.
+	ChargedToManagedCredits PricedToolsConsentChargedToManagedCredits `json:"charged_to_managed_credits"`
+
+	// OrgMarkupApplies The organization's credit markup applies on top of the reported usage.
+	OrgMarkupApplies PricedToolsConsentOrgMarkupApplies `json:"org_markup_applies"`
+
+	// PricesAreEstimates The per-tool prices shown are estimates. A priced call is charged at the usage the integration reports for it, which can differ.
+	PricesAreEstimates PricedToolsConsentPricesAreEstimates `json:"prices_are_estimates"`
+}
+
+// PricedToolsConsentChargedToManagedCredits Priced calls are charged to the organization's managed credits.
+type PricedToolsConsentChargedToManagedCredits bool
+
+// PricedToolsConsentOrgMarkupApplies The organization's credit markup applies on top of the reported usage.
+type PricedToolsConsentOrgMarkupApplies bool
+
+// PricedToolsConsentPricesAreEstimates The per-tool prices shown are estimates. A priced call is charged at the usage the integration reports for it, which can differ.
+type PricedToolsConsentPricesAreEstimates bool
+
+// PricedToolsOff Priced tools are off: no priced call on this mount runs on the platform's account.
+//
+// A priced tool still runs on the organization's own connected account, when
+// the mount has one and is not blocked.
+type PricedToolsOff struct {
+	// BlockedSince Set while this mount is blocked: a charge was reported for a call that was not allowed. While blocked, a priced tool the switch does not allow is refused even on the organization's own connected account. Switching on clears it, as does switching off by someone who may manage the organization's credits.
+	BlockedSince *time.Time `json:"blocked_since"`
+
+	// Kind Discriminator: priced tools are off.
+	Kind PricedToolsOffKind `json:"kind"`
+}
+
+// PricedToolsOffKind Discriminator: priced tools are off.
+type PricedToolsOffKind string
+
+// PricedToolsOn Priced tools are on: allowed calls are charged to managed credits.
+type PricedToolsOn struct {
+	// Allowed Which of the mount's tools may run priced.
+	Allowed PricedToolsOn_Allowed `json:"allowed"`
+
+	// BlockedSince Set while this mount is blocked: a charge was reported for a call that was not allowed. While blocked, a priced tool the switch does not allow is refused even on the organization's own connected account. Switching on clears it, as does switching off by someone who may manage the organization's credits.
+	BlockedSince *time.Time `json:"blocked_since"`
+
+	// Kind Discriminator: priced tools are on.
+	Kind PricedToolsOnKind `json:"kind"`
+}
+
+// PricedToolsOn_Allowed Which of the mount's tools may run priced.
+type PricedToolsOn_Allowed struct {
+	union json.RawMessage
+}
+
+// PricedToolsOnKind Discriminator: priced tools are on.
+type PricedToolsOnKind string
+
+// PricedToolsSwitchOff Switch priced tools off for the mount in the path. Needs no consent.
+//
+// It stops priced calls on the platform's account. A priced tool still runs on
+// the organization's own connected account, when the mount has one.
+type PricedToolsSwitchOff struct {
+	// Kind Discriminator: switch priced tools off.
+	Kind PricedToolsSwitchOffKind `json:"kind"`
+}
+
+// PricedToolsSwitchOffKind Discriminator: switch priced tools off.
+type PricedToolsSwitchOffKind string
+
+// PricedToolsSwitchOn Switch priced tools on for the mount in the path, allowing “allowed“, with consent.
+//
+// Also the way to change what a mount allows: switching on a mount that is
+// already on replaces its allowed set, and is consented to again.
+type PricedToolsSwitchOn struct {
+	// Allowed Which of the mount's tools may run priced.
+	Allowed PricedToolsSwitchOn_Allowed `json:"allowed"`
+
+	// Consent What the owner acknowledged on the consent screen, each as an explicit ``true``.
+	//
+	// :data:`ExplicitTrue` rather than ``bool``: a consent that can be sent as
+	// ``false`` is a field nobody has to read, and one sent as ``1`` was not
+	// stated. Recorded, with who and when, in the
+	// ``billing.priced_tools.switch_on_requested`` audit event before anything is
+	// asked of the integration.
+	Consent PricedToolsConsent `json:"consent"`
+
+	// Kind Discriminator: switch priced tools on.
+	Kind PricedToolsSwitchOnKind `json:"kind"`
+}
+
+// PricedToolsSwitchOn_Allowed Which of the mount's tools may run priced.
+type PricedToolsSwitchOn_Allowed struct {
+	union json.RawMessage
+}
+
+// PricedToolsSwitchOnKind Discriminator: switch priced tools on.
+type PricedToolsSwitchOnKind string
+
+// PricedToolsSwitchResponse Where a switch left the mount.
+type PricedToolsSwitchResponse struct {
+	// Changed False when the mount was already in the requested state: nothing was changed and nothing was audited. A switch-off that leaves a block in place reports false when the mount was already off.
+	Changed bool `json:"changed"`
+
+	// PricedTools The mount's priced-tools state after the switch.
+	PricedTools PricedToolsSwitchResponse_PricedTools `json:"priced_tools"`
+}
+
+// PricedToolsSwitchResponse_PricedTools The mount's priced-tools state after the switch.
+type PricedToolsSwitchResponse_PricedTools struct {
+	union json.RawMessage
+}
+
 // ProblemDetails RFC 9457 Problem Details response body.
 //
 // Every Botyard error response is a “ProblemDetails“ serialized as
@@ -9679,6 +11188,41 @@ type RefusedNativeLink struct {
 	Reason NativeLaneRefusal `json:"reason"`
 }
 
+// ReportedLocalHostPolicy The host policy a self-hosted daemon last reported enforcing on its machine.
+//
+// Reported by the runtime, never verified, and never an input to a decision.
+type ReportedLocalHostPolicy struct {
+	// AllowSudo The operator's sudo opt-in on this machine.
+	AllowSudo bool `json:"allow_sudo"`
+
+	// BrowserConfigured Whether the operator configured the daemon-owned browser.
+	BrowserConfigured bool `json:"browser_configured"`
+
+	// EnabledOperations Host operations the daemon's own policy admits right now, as host_policy.enabled spells them. Effective, not as configured: sudo_exec is listed only with allow_sudo, nothing is listed without a file root, and service operations only with service_owner native. A call still needs the tool assigned in Botyard.
+	EnabledOperations []ReportedLocalHostPolicyEnabledOperations `json:"enabled_operations"`
+
+	// FileRoot The daemon's file API root. Null when none is configured, which admits nothing, or, when truncated is true, possibly a root too long to report: then it says nothing about what is admitted.
+	FileRoot *string `json:"file_root"`
+
+	// ReportedAt When runtime-gateway received this report (the daemon's connection time).
+	ReportedAt time.Time `json:"reported_at"`
+
+	// ServiceOwner Whether the daemon owns a native service namespace on its machine. 'disabled' means the service operations are never admitted.
+	ServiceOwner ReportedLocalHostPolicyServiceOwner `json:"service_owner"`
+
+	// SudoExecutables Absolute executables sudo_exec may run. Empty means unrestricted, unless truncated is true. Only meaningful with allow_sudo.
+	SudoExecutables []string `json:"sudo_executables"`
+
+	// Truncated The daemon left something out to fit the report's bounds: the file root, sudo executables, or both. It does not say which, so with it set neither a null file_root nor an empty or short sudo_executables is complete.
+	Truncated bool `json:"truncated"`
+}
+
+// ReportedLocalHostPolicyEnabledOperations defines model for ReportedLocalHostPolicy.EnabledOperations.
+type ReportedLocalHostPolicyEnabledOperations string
+
+// ReportedLocalHostPolicyServiceOwner Whether the daemon owns a native service namespace on its machine. 'disabled' means the service operations are never admitted.
+type ReportedLocalHostPolicyServiceOwner string
+
 // ReportedRuntimeVersion The build a self-hosted bot's daemon last reported, and how it compares.
 type ReportedRuntimeVersion struct {
 	// Behind True when the reported version is an older release than default_version. False when it is the same or newer, and also when either version is not a release version, so they cannot be compared.
@@ -9886,9 +11430,9 @@ type ScheduleNotifyMode string
 
 // ScheduleOverlapPolicy What a command fire does when its “concurrency_group“ lock is held.
 //
-// “SKIP“ resolves the fire as “skipped_overlap“. “QUEUE“ parks it in a
-// single pending slot per key (newest wins) that is promoted when the lock
-// frees.
+// “SKIP“ resolves the fire as “skipped_overlap“. “QUEUE“ parks it until
+// the lock frees. Each schedule keeps one pending fire (a newer one replaces
+// its older one); other schedules sharing the key wait in arrival order.
 type ScheduleOverlapPolicy string
 
 // ScheduleResponse A schedule as returned by the API (no delivery/await-reply surface in v1).
@@ -10195,6 +11739,42 @@ type SecretResolutionConfig struct {
 	MaxBatchBytes          *int `json:"max_batch_bytes,omitempty"`
 	MaxProviderConcurrency *int `json:"max_provider_concurrency,omitempty"`
 	MaxRefsPerProvider     *int `json:"max_refs_per_provider,omitempty"`
+}
+
+// ServableToolSearchRequest Request body for “POST /v1/orgs/{org_id}/tools/servable/search“.
+type ServableToolSearchRequest struct {
+	// Harness Which agent software the bot runs.
+	//
+	// Deliberately named *harness*, not *runtime*: ``runtime`` already carries
+	// five unrelated meanings in this codebase (``Bot.runtime_class``, the bot
+	// runtime image, ``ComponentName.RUNTIME``, Runtime Vault, and the
+	// ``bot_runtime`` audit domain), and *harness* is the vocabulary the native
+	// runtime design already uses.
+	//
+	// Distinct from :class:`BotType`, which discriminates the *shape of the
+	// stored config blob* rather than naming the agent software. See
+	// ``Bot.harness`` for the full note.
+	//
+	// Immutable once set, with one controlled exception: the audited, one-way
+	// OpenClaw → native harness switch (PlatDev #3823). See ``Bot.harness``.
+	Harness BotHarness `json:"harness"`
+
+	// HostingType Who runs the bot's runtime.
+	//
+	// Classical SaaS framing, with one caveat recorded so it does not drift:
+	// "self-hosted" classically means the customer runs the *whole product*;
+	// here they run only the **runtime**, while the control plane stays
+	// Botyard's. The term is correct at the *bot* level ("this bot is hosted by
+	// you") and must never be read as "self-hosted Botyard".
+	//
+	// Immutable once set — see ``Bot.hosting_type``.
+	HostingType BotHostingType `json:"hosting_type"`
+
+	// Pagination Query parameters for offset-based paginated endpoints.
+	Pagination *PaginationParams `json:"pagination,omitempty"`
+
+	// Where Filter DSL clause over ToolFilterField; omitted lists every visible tool.
+	Where *FilterNodeToolFilterField `json:"where"`
 }
 
 // ServedNativeLane Native owned mode serves this credential, on “lane“ (PlatDev #3822).
@@ -10797,6 +12377,15 @@ type SparseNativeConfigPatchModel = ModelRef
 // an omitted field is left unchanged.
 type SparseNativeConfigPatchToolImages = ToolImageConfigPatch
 
+// SparseNativeConfigPatchToolPinning Patchable pinned-tools settings (native bots only).
+//
+// Every target field is non-nullable, so “None“ (or an explicit “null“)
+// means "no change". A list replaces the stored list wholesale; send “[]“
+// to clear it. The rules that relate fields (owner pins within the limit,
+// no name in both lists) are checked on the result of the patch, so a patch
+// that lowers “limit“ below the stored owner pins is refused with a 422.
+type SparseNativeConfigPatchToolPinning = ToolPinningConfigPatch
+
 // SparseNativeConfigPatchToolSearch Patchable Tool Search fields.
 //
 // Both fields are non-nullable on the target config, so “None“ here means
@@ -10850,6 +12439,18 @@ type SparseToolImageConfigPatchEnabled = bool
 
 // SparseToolImageConfigPatchMaxDimensionPx Longest edge, in pixels, a tool image is downscaled to before the model sees it. At most 8000. Unset means the platform default (2000). Values above 2000 only take effect while a request holds 20 images or fewer; beyond that the provider limits every image to 2000 px and a larger one is replaced by a notice.
 type SparseToolImageConfigPatchMaxDimensionPx = int
+
+// SparseToolPinningConfigPatchLimit How many tools each conversation keeps loaded instead of deferring them behind tool search (0 to 50). 0 turns pinning off for this bot. Owner pins count toward it.
+type SparseToolPinningConfigPatchLimit = int
+
+// SparseToolPinningConfigPatchNeverPin Tools never kept loaded, whatever their usage (at most 200). They stay reachable through tool search. A name may not also be an owner pin. Duplicates are removed.
+type SparseToolPinningConfigPatchNeverPin = []string
+
+// SparseToolPinningConfigPatchOwnerPins Tools always kept loaded, ahead of the usage ranking. At most `limit` of them. A name this bot cannot call is ignored until such a tool is assigned. Duplicates are removed.
+type SparseToolPinningConfigPatchOwnerPins = []string
+
+// SparseToolPinningConfigPatchTokenBudget Most tokens the kept-loaded tools' schemas may take together (1000 to 100000), or 0 for no budget (count only). Owner pins are always kept and use the budget first; usage-ranked tools fill the rest, best first, skipping any that do not fit, never more than `limit` tools in all. Sizes are an o200k_base estimate. Send 0 to clear it.
+type SparseToolPinningConfigPatchTokenBudget = int
 
 // SparseToolSearchConfigPatchAutoThresholdPercent Percentage of the context window the tool schemas must exceed before “auto“ mode defers them. Ignored unless mode is auto, and read only on the claude-cli runtime — OpenClaw's embedded Tool Search has no threshold knob, so auto behaves like always there.
 type SparseToolSearchConfigPatchAutoThresholdPercent = int
@@ -10983,7 +12584,9 @@ type SuggestionsResponse struct {
 //
 // Manual suspension is an owner's explicit availability decision and never
 // wakes from traffic. Inactivity suspension is platform policy and may be
-// reversed by the next human-authored message.
+// reversed by the next human-authored message. An evaluation copy is
+// suspended as “eval_retired“ when its attempt or run ends: it keeps its
+// chats readable until the platform deletes it, and it can never be resumed.
 type SuspensionReason string
 
 // SyncStatus Async config-apply status for a bot tool assignment.
@@ -11306,6 +12909,9 @@ type TaskUpdate struct {
 // TemplateIcon Lucide icon name for bot templates.
 type TemplateIcon string
 
+// ToolFilterField Filterable fields on tool catalogue search.
+type ToolFilterField string
+
 // ToolImageConfig How a native bot treats images its MCP tools return.
 //
 // Every field is optional and “None“ means "the platform default", so a
@@ -11356,6 +12962,46 @@ type ToolPermissionCheckResponse struct {
 	CatalogUnmappedToolIds []string                    `json:"catalog_unmapped_tool_ids"`
 	MissingPermissions     []MissingPermissionResponse `json:"missing_permissions"`
 	Requirements           []ToolRequirementResponse   `json:"requirements"`
+}
+
+// ToolPinningConfig Which tools a native bot keeps loaded instead of deferring them behind tool search.
+//
+// The defaults are exactly the behaviour before this setting existed: 20
+// tools chosen by usage, none forced in or out. A stored config without
+// this key reads as the defaults.
+type ToolPinningConfig struct {
+	// Limit How many tools each conversation keeps loaded instead of deferring them behind tool search (0 to 50). 0 turns pinning off for this bot. Owner pins count toward it.
+	Limit *int `json:"limit,omitempty"`
+
+	// NeverPin Tools never kept loaded, whatever their usage (at most 200). They stay reachable through tool search. A name may not also be an owner pin. Duplicates are removed.
+	NeverPin *[]string `json:"never_pin,omitempty"`
+
+	// OwnerPins Tools always kept loaded, ahead of the usage ranking. At most `limit` of them. A name this bot cannot call is ignored until such a tool is assigned. Duplicates are removed.
+	OwnerPins *[]string `json:"owner_pins,omitempty"`
+
+	// TokenBudget Most tokens the kept-loaded tools' schemas may take together (1000 to 100000), or 0 for no budget (count only). Owner pins are always kept and use the budget first; usage-ranked tools fill the rest, best first, skipping any that do not fit, never more than `limit` tools in all. Sizes are an o200k_base estimate. Send 0 to clear it.
+	TokenBudget *int `json:"token_budget,omitempty"`
+}
+
+// ToolPinningConfigPatch Patchable pinned-tools settings (native bots only).
+//
+// Every target field is non-nullable, so “None“ (or an explicit “null“)
+// means "no change". A list replaces the stored list wholesale; send “[]“
+// to clear it. The rules that relate fields (owner pins within the limit,
+// no name in both lists) are checked on the result of the patch, so a patch
+// that lowers “limit“ below the stored owner pins is refused with a 422.
+type ToolPinningConfigPatch struct {
+	// Limit How many tools each conversation keeps loaded instead of deferring them behind tool search (0 to 50). 0 turns pinning off for this bot. Owner pins count toward it.
+	Limit nullable.Nullable[SparseToolPinningConfigPatchLimit] `json:"limit,omitempty"`
+
+	// NeverPin Tools never kept loaded, whatever their usage (at most 200). They stay reachable through tool search. A name may not also be an owner pin. Duplicates are removed.
+	NeverPin nullable.Nullable[SparseToolPinningConfigPatchNeverPin] `json:"never_pin,omitempty"`
+
+	// OwnerPins Tools always kept loaded, ahead of the usage ranking. At most `limit` of them. A name this bot cannot call is ignored until such a tool is assigned. Duplicates are removed.
+	OwnerPins nullable.Nullable[SparseToolPinningConfigPatchOwnerPins] `json:"owner_pins,omitempty"`
+
+	// TokenBudget Most tokens the kept-loaded tools' schemas may take together (1000 to 100000), or 0 for no budget (count only). Owner pins are always kept and use the budget first; usage-ranked tools fill the rest, best first, skipping any that do not fit, never more than `limit` tools in all. Sizes are an o200k_base estimate. Send 0 to clear it.
+	TokenBudget nullable.Nullable[SparseToolPinningConfigPatchTokenBudget] `json:"token_budget,omitempty"`
 }
 
 // ToolPolicyDecisionCounts How many calls one policy decided from “window_start“ to now, by verdict.
@@ -11719,6 +13365,15 @@ type ToolSearchConfigPatch struct {
 	Mode nullable.Nullable[SparseToolSearchConfigPatchMode] `json:"mode,omitempty"`
 }
 
+// ToolSearchRequest Request body for “POST /v1/orgs/{org_id}/tools/search“.
+type ToolSearchRequest struct {
+	// Pagination Query parameters for offset-based paginated endpoints.
+	Pagination *PaginationParams `json:"pagination,omitempty"`
+
+	// Where Filter DSL clause over ToolFilterField; omitted lists every visible tool.
+	Where *FilterNodeToolFilterField `json:"where"`
+}
+
 // ToolServabilityResponse One catalog tool annotated with servability for a hosting profile.
 //
 // The pre-creation companion to the plain catalog listing: a picker for a
@@ -11914,46 +13569,6 @@ type UserClaudeLinkRefusedProblemErrorCode string
 
 // UserClaudeLinkRefusedProblemReason Why the link is refused
 type UserClaudeLinkRefusedProblemReason string
-
-// UserClaudeSchedulesRefusedProblem 422 “user_claude_chain_refused“: the bot has enabled schedules.
-type UserClaudeSchedulesRefusedProblem struct {
-	// ActiveSchedules Enabled schedules on the bot
-	ActiveSchedules int `json:"active_schedules"`
-
-	// Detail Human-readable explanation specific to this occurrence. Safe to surface to end users — never contains debugging information.
-	Detail string `json:"detail"`
-
-	// ErrorCode Always ``user_claude_chain_refused``; switch on it to narrow the 422
-	ErrorCode UserClaudeSchedulesRefusedProblemErrorCode `json:"error_code"`
-
-	// Errors Field-level failures (present on 422 responses from validation)
-	Errors *[]ProblemErrorItem `json:"errors"`
-
-	// Instance Request path that produced the error
-	Instance string `json:"instance"`
-
-	// Reason Always ``has_active_schedules``
-	Reason UserClaudeSchedulesRefusedProblemReason `json:"reason"`
-
-	// Status HTTP status code for this occurrence
-	Status int `json:"status"`
-
-	// Title Short human summary of the problem type; stable across occurrences. Fallback for humans that don't recognise the type URI.
-	Title string `json:"title"`
-
-	// TraceId OpenTelemetry trace ID (32 hex chars) when tracing is active. Lets support pivot from a failure the caller reports straight to the Tempo trace.
-	TraceId *string `json:"trace_id"`
-
-	// Type URI identifier for the problem type; primary machine identifier. Clients should switch on this (or ``error_code``), not on ``title`` or ``detail``.
-	Type                 string                 `json:"type"`
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
-
-// UserClaudeSchedulesRefusedProblemErrorCode Always “user_claude_chain_refused“; switch on it to narrow the 422
-type UserClaudeSchedulesRefusedProblemErrorCode string
-
-// UserClaudeSchedulesRefusedProblemReason Always “has_active_schedules“
-type UserClaudeSchedulesRefusedProblemReason string
 
 // VerbatimHeaderScheme Send the secret exactly as stored — the pre-existing behaviour.
 //
@@ -12179,6 +13794,9 @@ type WorkforceMemberSet struct {
 // Every principal must be on the list, or nothing is removed and the 404 names
 // the ones that are not.
 type WorkforceMembersRemove struct {
+	// ExpectedWorkforceId Optional immutable board ID precondition. A mismatch returns 409 without changes. Older APIs reject this field instead of silently ignoring it; declarative writers should send this body field, not rely solely on the query parameter.
+	ExpectedWorkforceId *string `json:"expected_workforce_id"`
+
 	// Members Principals to remove from the board. Each at most once.
 	Members []WorkforceMemberRef `json:"members"`
 }
@@ -12189,6 +13807,9 @@ type WorkforceMembersRemove struct {
 // not named are left as they are. A principal already holding the role it is
 // sent with is a no-op and writes no audit event.
 type WorkforceMembersSet struct {
+	// ExpectedWorkforceId Optional immutable board ID precondition. A mismatch returns 409 without changes. Older APIs reject this field instead of silently ignoring it; declarative writers should send this body field, not rely solely on the query parameter.
+	ExpectedWorkforceId *string `json:"expected_workforce_id"`
+
 	// Members Principals to put on the board with their roles. Each at most once.
 	Members []WorkforceMemberSet `json:"members"`
 }
@@ -12404,6 +14025,18 @@ type WorkspaceStorageMetrics struct {
 	UsedBytes  *int    `json:"used_bytes"`
 }
 
+// GetBotDetailsV1OrgsOrgIdBotDetailsGetParams defines parameters for GetBotDetailsV1OrgsOrgIdBotDetailsGet.
+type GetBotDetailsV1OrgsOrgIdBotDetailsGetParams struct {
+	// BotSlugs Bots to read (repeatable): slugs, or bot ids. A bot named twice by the same string is rejected with 422; a slug and its id are two names and each gets its own result.
+	BotSlugs []string `form:"bot_slugs" json:"bot_slugs"`
+}
+
+// ListBotToolUsageV1OrgsOrgIdBotToolUsageGetParams defines parameters for ListBotToolUsageV1OrgsOrgIdBotToolUsageGet.
+type ListBotToolUsageV1OrgsOrgIdBotToolUsageGetParams struct {
+	// BotSlugs Bots to rank tools for (repeatable): slugs, or bot ids. A bot named twice is rejected with 422. All-or-nothing: a bot that does not exist, or that the caller may not see, fails the whole read with the same 404.
+	BotSlugs []string `form:"bot_slugs" json:"bot_slugs"`
+}
+
 // ListBotsV1OrgsOrgIdBotsGetParams defines parameters for ListBotsV1OrgsOrgIdBotsGet.
 type ListBotsV1OrgsOrgIdBotsGetParams struct {
 	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
@@ -12411,6 +14044,9 @@ type ListBotsV1OrgsOrgIdBotsGetParams struct {
 
 	// IncludePendingDeletion Include bots whose infrastructure teardown is still pending.
 	IncludePendingDeletion *bool `form:"include_pending_deletion,omitempty" json:"include_pending_deletion,omitempty"`
+
+	// IncludeEvalBots Include eval templates and attempt copies (bots with a `purpose`). Excluded by default: eval bots live in Evals.
+	IncludeEvalBots *bool `form:"include_eval_bots,omitempty" json:"include_eval_bots,omitempty"`
 }
 
 // ListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGetParams defines parameters for ListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGet.
@@ -12450,6 +14086,14 @@ type CreateMcpServerV1OrgsOrgIdMcpServersPostParams struct {
 	// McpConnectRequestId The in-chat ask (request_mcp_connection) this create answers, sent by the chat install card for a template-form or confirm tile. Binds the new server to the ask, adds the asking bot as a member (never owner, and no tools) and tells it the tile landed. 404 when the ask is not this org's or is for another tile; 409 mcp_connect_request_answered when it already has a live server.
 	McpConnectRequestId *string `form:"mcp_connect_request_id,omitempty" json:"mcp_connect_request_id,omitempty"`
 }
+
+// SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutJSONBody defines parameters for SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPut.
+type SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutJSONBody struct {
+	union json.RawMessage
+}
+
+// RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostJSONBody defines parameters for RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPost.
+type RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostJSONBody = McpServerRestartRequest
 
 // ListPacksV1OrgsOrgIdPacksGetParams defines parameters for ListPacksV1OrgsOrgIdPacksGet.
 type ListPacksV1OrgsOrgIdPacksGetParams struct {
@@ -12524,6 +14168,30 @@ type ListServableToolsV1OrgsOrgIdToolsServableGetParams struct {
 	McpServer *string `form:"mcp_server,omitempty" json:"mcp_server,omitempty"`
 }
 
+// ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetParams defines parameters for ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGet.
+type ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetParams struct {
+	// ExpectedWorkforceId Optional immutable workforce ID expected at this slug. A mismatch returns 409 before reading or changing members. Omit for existing slug-only behavior.
+	ExpectedWorkforceId *string `form:"expected_workforce_id,omitempty" json:"expected_workforce_id,omitempty"`
+}
+
+// AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostParams defines parameters for AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPost.
+type AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostParams struct {
+	// ExpectedWorkforceId Optional immutable workforce ID expected at this slug. A mismatch returns 409 before reading or changing members. Omit for existing slug-only behavior.
+	ExpectedWorkforceId *string `form:"expected_workforce_id,omitempty" json:"expected_workforce_id,omitempty"`
+}
+
+// SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutParams defines parameters for SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPut.
+type SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutParams struct {
+	// ExpectedWorkforceId Optional immutable workforce ID expected at this slug. A mismatch returns 409 before reading or changing members. Omit for existing slug-only behavior.
+	ExpectedWorkforceId *string `form:"expected_workforce_id,omitempty" json:"expected_workforce_id,omitempty"`
+}
+
+// RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostParams defines parameters for RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePost.
+type RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostParams struct {
+	// ExpectedWorkforceId Optional immutable workforce ID expected at this slug. A mismatch returns 409 before reading or changing members. Omit for existing slug-only behavior.
+	ExpectedWorkforceId *string `form:"expected_workforce_id,omitempty" json:"expected_workforce_id,omitempty"`
+}
+
 // ListTasksV1OrgsOrgIdWorkforcesWorkforceSlugTasksGetParams defines parameters for ListTasksV1OrgsOrgIdWorkforcesWorkforceSlugTasksGet.
 type ListTasksV1OrgsOrgIdWorkforcesWorkforceSlugTasksGetParams struct {
 	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
@@ -12533,8 +14201,14 @@ type ListTasksV1OrgsOrgIdWorkforcesWorkforceSlugTasksGetParams struct {
 // CreateBotV1OrgsOrgIdBotsPostJSONRequestBody defines body for CreateBotV1OrgsOrgIdBotsPost for application/json ContentType.
 type CreateBotV1OrgsOrgIdBotsPostJSONRequestBody = BotCreate
 
+// GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostJSONRequestBody defines body for GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPost for application/json ContentType.
+type GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostJSONRequestBody = BotDevicePresenceBatchRequest
+
 // CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostJSONRequestBody defines body for CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPost for application/json ContentType.
 type CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostJSONRequestBody = BotsFromPacksBody
+
+// GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostJSONRequestBody defines body for GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPost for application/json ContentType.
+type GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostJSONRequestBody = BotResourcesBatchRequest
 
 // SearchBotsV1OrgsOrgIdBotsSearchPostJSONRequestBody defines body for SearchBotsV1OrgsOrgIdBotsSearchPost for application/json ContentType.
 type SearchBotsV1OrgsOrgIdBotsSearchPostJSONRequestBody = BotSearchRequest
@@ -12550,6 +14224,9 @@ type CopyBotV1OrgsOrgIdBotsBotSlugCopyPostJSONRequestBody = BotCopyRequest
 
 // AssignCredentialsV1OrgsOrgIdBotsBotSlugCredentialsPutJSONRequestBody defines body for AssignCredentialsV1OrgsOrgIdBotsBotSlugCredentialsPut for application/json ContentType.
 type AssignCredentialsV1OrgsOrgIdBotsBotSlugCredentialsPutJSONRequestBody = BotCredentialAssign
+
+// CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostJSONRequestBody defines body for CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPost for application/json ContentType.
+type CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostJSONRequestBody = EvalCopiesCreate
 
 // UpdateBotFilesV1OrgsOrgIdBotsBotSlugFilesPutJSONRequestBody defines body for UpdateBotFilesV1OrgsOrgIdBotsBotSlugFilesPut for application/json ContentType.
 type UpdateBotFilesV1OrgsOrgIdBotsBotSlugFilesPutJSONRequestBody = BotFileUpdateRequest
@@ -12605,6 +14282,9 @@ type CheckToolPermissionsV1OrgsOrgIdBotsBotSlugToolsPermissionCheckPostJSONReque
 // RetryToolSyncV1OrgsOrgIdBotsBotSlugToolsRetrySyncPostJSONRequestBody defines body for RetryToolSyncV1OrgsOrgIdBotsBotSlugToolsRetrySyncPost for application/json ContentType.
 type RetryToolSyncV1OrgsOrgIdBotsBotSlugToolsRetrySyncPostJSONRequestBody = BotToolRetrySyncRequest
 
+// TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostJSONRequestBody defines body for TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPost for application/json ContentType.
+type TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostJSONRequestBody = CredentialKeyTestRequest
+
 // PutCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksPutJSONRequestBody defines body for PutCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksPut for application/json ContentType.
 type PutCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksPutJSONRequestBody = CredentialBotLinksRequest
 
@@ -12631,6 +14311,12 @@ type UpdateComposioCredentialsV1OrgsOrgIdMcpServersMcpServerIdComposioCredential
 
 // AddMcpServerMemberV1OrgsOrgIdMcpServersMcpServerIdMembersPutJSONRequestBody defines body for AddMcpServerMemberV1OrgsOrgIdMcpServersMcpServerIdMembersPut for application/json ContentType.
 type AddMcpServerMemberV1OrgsOrgIdMcpServersMcpServerIdMembersPutJSONRequestBody = McpServerMemberAdd
+
+// SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutJSONRequestBody defines body for SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPut for application/json ContentType.
+type SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutJSONRequestBody SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutJSONBody
+
+// RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostJSONRequestBody defines body for RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPost for application/json ContentType.
+type RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostJSONRequestBody = RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostJSONBody
 
 // PreviewPackConnectionsV1OrgsOrgIdPacksConnectionsPreviewPostJSONRequestBody defines body for PreviewPackConnectionsV1OrgsOrgIdPacksConnectionsPreviewPost for application/json ContentType.
 type PreviewPackConnectionsV1OrgsOrgIdPacksConnectionsPreviewPostJSONRequestBody = PackConnectionPreviewBody
@@ -12685,6 +14371,12 @@ type UpdateSkillV1OrgsOrgIdSkillsSkillSlugPatchJSONRequestBody = SkillUpdate
 
 // RefreshSkillV1OrgsOrgIdSkillsSkillSlugRefreshPostJSONRequestBody defines body for RefreshSkillV1OrgsOrgIdSkillsSkillSlugRefreshPost for application/json ContentType.
 type RefreshSkillV1OrgsOrgIdSkillsSkillSlugRefreshPostJSONRequestBody = SkillRefreshRequest
+
+// SearchToolsV1OrgsOrgIdToolsSearchPostJSONRequestBody defines body for SearchToolsV1OrgsOrgIdToolsSearchPost for application/json ContentType.
+type SearchToolsV1OrgsOrgIdToolsSearchPostJSONRequestBody = ToolSearchRequest
+
+// SearchServableToolsV1OrgsOrgIdToolsServableSearchPostJSONRequestBody defines body for SearchServableToolsV1OrgsOrgIdToolsServableSearchPost for application/json ContentType.
+type SearchServableToolsV1OrgsOrgIdToolsServableSearchPostJSONRequestBody = ServableToolSearchRequest
 
 // CreateWorkforceV1OrgsOrgIdWorkforcesPostJSONRequestBody defines body for CreateWorkforceV1OrgsOrgIdWorkforcesPost for application/json ContentType.
 type CreateWorkforceV1OrgsOrgIdWorkforcesPostJSONRequestBody = WorkforceCreate
@@ -13424,193 +15116,6 @@ func (a UserClaudeLinkRefusedProblem) MarshalJSON() ([]byte, error) {
 	return json.Marshal(object)
 }
 
-// Getter for additional properties for UserClaudeSchedulesRefusedProblem. Returns the specified
-// element and whether it was found
-func (a UserClaudeSchedulesRefusedProblem) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for UserClaudeSchedulesRefusedProblem
-func (a *UserClaudeSchedulesRefusedProblem) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for UserClaudeSchedulesRefusedProblem to handle AdditionalProperties
-func (a *UserClaudeSchedulesRefusedProblem) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["active_schedules"]; found {
-		err = json.Unmarshal(raw, &a.ActiveSchedules)
-		if err != nil {
-			return fmt.Errorf("error reading 'active_schedules': %w", err)
-		}
-		delete(object, "active_schedules")
-	}
-
-	if raw, found := object["detail"]; found {
-		err = json.Unmarshal(raw, &a.Detail)
-		if err != nil {
-			return fmt.Errorf("error reading 'detail': %w", err)
-		}
-		delete(object, "detail")
-	}
-
-	if raw, found := object["error_code"]; found {
-		err = json.Unmarshal(raw, &a.ErrorCode)
-		if err != nil {
-			return fmt.Errorf("error reading 'error_code': %w", err)
-		}
-		delete(object, "error_code")
-	}
-
-	if raw, found := object["errors"]; found {
-		err = json.Unmarshal(raw, &a.Errors)
-		if err != nil {
-			return fmt.Errorf("error reading 'errors': %w", err)
-		}
-		delete(object, "errors")
-	}
-
-	if raw, found := object["instance"]; found {
-		err = json.Unmarshal(raw, &a.Instance)
-		if err != nil {
-			return fmt.Errorf("error reading 'instance': %w", err)
-		}
-		delete(object, "instance")
-	}
-
-	if raw, found := object["reason"]; found {
-		err = json.Unmarshal(raw, &a.Reason)
-		if err != nil {
-			return fmt.Errorf("error reading 'reason': %w", err)
-		}
-		delete(object, "reason")
-	}
-
-	if raw, found := object["status"]; found {
-		err = json.Unmarshal(raw, &a.Status)
-		if err != nil {
-			return fmt.Errorf("error reading 'status': %w", err)
-		}
-		delete(object, "status")
-	}
-
-	if raw, found := object["title"]; found {
-		err = json.Unmarshal(raw, &a.Title)
-		if err != nil {
-			return fmt.Errorf("error reading 'title': %w", err)
-		}
-		delete(object, "title")
-	}
-
-	if raw, found := object["trace_id"]; found {
-		err = json.Unmarshal(raw, &a.TraceId)
-		if err != nil {
-			return fmt.Errorf("error reading 'trace_id': %w", err)
-		}
-		delete(object, "trace_id")
-	}
-
-	if raw, found := object["type"]; found {
-		err = json.Unmarshal(raw, &a.Type)
-		if err != nil {
-			return fmt.Errorf("error reading 'type': %w", err)
-		}
-		delete(object, "type")
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for UserClaudeSchedulesRefusedProblem to handle AdditionalProperties
-func (a UserClaudeSchedulesRefusedProblem) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	object["active_schedules"], err = json.Marshal(a.ActiveSchedules)
-	if err != nil {
-		return nil, fmt.Errorf("error marshaling 'active_schedules': %w", err)
-	}
-
-	object["detail"], err = json.Marshal(a.Detail)
-	if err != nil {
-		return nil, fmt.Errorf("error marshaling 'detail': %w", err)
-	}
-
-	object["error_code"], err = json.Marshal(a.ErrorCode)
-	if err != nil {
-		return nil, fmt.Errorf("error marshaling 'error_code': %w", err)
-	}
-
-	if a.Errors != nil {
-		object["errors"], err = json.Marshal(a.Errors)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'errors': %w", err)
-		}
-	}
-
-	object["instance"], err = json.Marshal(a.Instance)
-	if err != nil {
-		return nil, fmt.Errorf("error marshaling 'instance': %w", err)
-	}
-
-	object["reason"], err = json.Marshal(a.Reason)
-	if err != nil {
-		return nil, fmt.Errorf("error marshaling 'reason': %w", err)
-	}
-
-	object["status"], err = json.Marshal(a.Status)
-	if err != nil {
-		return nil, fmt.Errorf("error marshaling 'status': %w", err)
-	}
-
-	object["title"], err = json.Marshal(a.Title)
-	if err != nil {
-		return nil, fmt.Errorf("error marshaling 'title': %w", err)
-	}
-
-	if a.TraceId != nil {
-		object["trace_id"], err = json.Marshal(a.TraceId)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'trace_id': %w", err)
-		}
-	}
-
-	object["type"], err = json.Marshal(a.Type)
-	if err != nil {
-		return nil, fmt.Errorf("error marshaling 'type': %w", err)
-	}
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
-
 // AsAndBotFilterField returns the union data inside the AndBotFilterField_Filters_Item as a AndBotFilterField
 func (t AndBotFilterField_Filters_Item) AsAndBotFilterField() (AndBotFilterField, error) {
 	var body AndBotFilterField
@@ -13875,6 +15380,94 @@ func (t *AndSkillFilterField_Filters_Item) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsAndToolFilterField returns the union data inside the AndToolFilterField_Filters_Item as a AndToolFilterField
+func (t AndToolFilterField_Filters_Item) AsAndToolFilterField() (AndToolFilterField, error) {
+	var body AndToolFilterField
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAndToolFilterField overwrites any union data inside the AndToolFilterField_Filters_Item as the provided AndToolFilterField
+func (t *AndToolFilterField_Filters_Item) FromAndToolFilterField(v AndToolFilterField) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAndToolFilterField performs a merge with any union data inside the AndToolFilterField_Filters_Item, using the provided AndToolFilterField
+func (t *AndToolFilterField_Filters_Item) MergeAndToolFilterField(v AndToolFilterField) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsOrToolFilterField returns the union data inside the AndToolFilterField_Filters_Item as a OrToolFilterField
+func (t AndToolFilterField_Filters_Item) AsOrToolFilterField() (OrToolFilterField, error) {
+	var body OrToolFilterField
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromOrToolFilterField overwrites any union data inside the AndToolFilterField_Filters_Item as the provided OrToolFilterField
+func (t *AndToolFilterField_Filters_Item) FromOrToolFilterField(v OrToolFilterField) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeOrToolFilterField performs a merge with any union data inside the AndToolFilterField_Filters_Item, using the provided OrToolFilterField
+func (t *AndToolFilterField_Filters_Item) MergeOrToolFilterField(v OrToolFilterField) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsConditionToolFilterField returns the union data inside the AndToolFilterField_Filters_Item as a ConditionToolFilterField
+func (t AndToolFilterField_Filters_Item) AsConditionToolFilterField() (ConditionToolFilterField, error) {
+	var body ConditionToolFilterField
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConditionToolFilterField overwrites any union data inside the AndToolFilterField_Filters_Item as the provided ConditionToolFilterField
+func (t *AndToolFilterField_Filters_Item) FromConditionToolFilterField(v ConditionToolFilterField) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConditionToolFilterField performs a merge with any union data inside the AndToolFilterField_Filters_Item, using the provided ConditionToolFilterField
+func (t *AndToolFilterField_Filters_Item) MergeConditionToolFilterField(v ConditionToolFilterField) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t AndToolFilterField_Filters_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *AndToolFilterField_Filters_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsAndWorkforceTaskFilterField returns the union data inside the AndWorkforceTaskFilterField_Filters_Item as a AndWorkforceTaskFilterField
 func (t AndWorkforceTaskFilterField_Filters_Item) AsAndWorkforceTaskFilterField() (AndWorkforceTaskFilterField, error) {
 	var body AndWorkforceTaskFilterField
@@ -14021,6 +15614,125 @@ func (t BotConfigUpdate_Config) MarshalJSON() ([]byte, error) {
 }
 
 func (t *BotConfigUpdate_Config) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsOpenClawBotResponse returns the union data inside the BotCopyResponse_Bot as a OpenClawBotResponse
+func (t BotCopyResponse_Bot) AsOpenClawBotResponse() (OpenClawBotResponse, error) {
+	var body OpenClawBotResponse
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromOpenClawBotResponse overwrites any union data inside the BotCopyResponse_Bot as the provided OpenClawBotResponse
+func (t *BotCopyResponse_Bot) FromOpenClawBotResponse(v OpenClawBotResponse) error {
+	v.Harness = "openclaw"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeOpenClawBotResponse performs a merge with any union data inside the BotCopyResponse_Bot, using the provided OpenClawBotResponse
+func (t *BotCopyResponse_Bot) MergeOpenClawBotResponse(v OpenClawBotResponse) error {
+	v.Harness = "openclaw"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNativeBotResponse returns the union data inside the BotCopyResponse_Bot as a NativeBotResponse
+func (t BotCopyResponse_Bot) AsNativeBotResponse() (NativeBotResponse, error) {
+	var body NativeBotResponse
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNativeBotResponse overwrites any union data inside the BotCopyResponse_Bot as the provided NativeBotResponse
+func (t *BotCopyResponse_Bot) FromNativeBotResponse(v NativeBotResponse) error {
+	v.Harness = "botyard_native"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNativeBotResponse performs a merge with any union data inside the BotCopyResponse_Bot, using the provided NativeBotResponse
+func (t *BotCopyResponse_Bot) MergeNativeBotResponse(v NativeBotResponse) error {
+	v.Harness = "botyard_native"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsClaudeCodeBotResponse returns the union data inside the BotCopyResponse_Bot as a ClaudeCodeBotResponse
+func (t BotCopyResponse_Bot) AsClaudeCodeBotResponse() (ClaudeCodeBotResponse, error) {
+	var body ClaudeCodeBotResponse
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromClaudeCodeBotResponse overwrites any union data inside the BotCopyResponse_Bot as the provided ClaudeCodeBotResponse
+func (t *BotCopyResponse_Bot) FromClaudeCodeBotResponse(v ClaudeCodeBotResponse) error {
+	v.Harness = "claude_code"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeClaudeCodeBotResponse performs a merge with any union data inside the BotCopyResponse_Bot, using the provided ClaudeCodeBotResponse
+func (t *BotCopyResponse_Bot) MergeClaudeCodeBotResponse(v ClaudeCodeBotResponse) error {
+	v.Harness = "claude_code"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t BotCopyResponse_Bot) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"harness"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t BotCopyResponse_Bot) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "botyard_native":
+		return t.AsNativeBotResponse()
+	case "claude_code":
+		return t.AsClaudeCodeBotResponse()
+	case "openclaw":
+		return t.AsOpenClawBotResponse()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t BotCopyResponse_Bot) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *BotCopyResponse_Bot) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -14172,6 +15884,452 @@ func (t BotCredentialAssignmentResponse_NativeLane) MarshalJSON() ([]byte, error
 }
 
 func (t *BotCredentialAssignmentResponse_NativeLane) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsOpenClawBotResponse returns the union data inside the BotDetailsOk_Bot as a OpenClawBotResponse
+func (t BotDetailsOk_Bot) AsOpenClawBotResponse() (OpenClawBotResponse, error) {
+	var body OpenClawBotResponse
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromOpenClawBotResponse overwrites any union data inside the BotDetailsOk_Bot as the provided OpenClawBotResponse
+func (t *BotDetailsOk_Bot) FromOpenClawBotResponse(v OpenClawBotResponse) error {
+	v.Harness = "openclaw"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeOpenClawBotResponse performs a merge with any union data inside the BotDetailsOk_Bot, using the provided OpenClawBotResponse
+func (t *BotDetailsOk_Bot) MergeOpenClawBotResponse(v OpenClawBotResponse) error {
+	v.Harness = "openclaw"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNativeBotResponse returns the union data inside the BotDetailsOk_Bot as a NativeBotResponse
+func (t BotDetailsOk_Bot) AsNativeBotResponse() (NativeBotResponse, error) {
+	var body NativeBotResponse
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNativeBotResponse overwrites any union data inside the BotDetailsOk_Bot as the provided NativeBotResponse
+func (t *BotDetailsOk_Bot) FromNativeBotResponse(v NativeBotResponse) error {
+	v.Harness = "botyard_native"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNativeBotResponse performs a merge with any union data inside the BotDetailsOk_Bot, using the provided NativeBotResponse
+func (t *BotDetailsOk_Bot) MergeNativeBotResponse(v NativeBotResponse) error {
+	v.Harness = "botyard_native"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsClaudeCodeBotResponse returns the union data inside the BotDetailsOk_Bot as a ClaudeCodeBotResponse
+func (t BotDetailsOk_Bot) AsClaudeCodeBotResponse() (ClaudeCodeBotResponse, error) {
+	var body ClaudeCodeBotResponse
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromClaudeCodeBotResponse overwrites any union data inside the BotDetailsOk_Bot as the provided ClaudeCodeBotResponse
+func (t *BotDetailsOk_Bot) FromClaudeCodeBotResponse(v ClaudeCodeBotResponse) error {
+	v.Harness = "claude_code"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeClaudeCodeBotResponse performs a merge with any union data inside the BotDetailsOk_Bot, using the provided ClaudeCodeBotResponse
+func (t *BotDetailsOk_Bot) MergeClaudeCodeBotResponse(v ClaudeCodeBotResponse) error {
+	v.Harness = "claude_code"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t BotDetailsOk_Bot) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"harness"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t BotDetailsOk_Bot) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "botyard_native":
+		return t.AsNativeBotResponse()
+	case "claude_code":
+		return t.AsClaudeCodeBotResponse()
+	case "openclaw":
+		return t.AsOpenClawBotResponse()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t BotDetailsOk_Bot) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *BotDetailsOk_Bot) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsBotDetailsOk returns the union data inside the BotDetailsResponse_Results_Item as a BotDetailsOk
+func (t BotDetailsResponse_Results_Item) AsBotDetailsOk() (BotDetailsOk, error) {
+	var body BotDetailsOk
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBotDetailsOk overwrites any union data inside the BotDetailsResponse_Results_Item as the provided BotDetailsOk
+func (t *BotDetailsResponse_Results_Item) FromBotDetailsOk(v BotDetailsOk) error {
+	v.Status = "ok"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBotDetailsOk performs a merge with any union data inside the BotDetailsResponse_Results_Item, using the provided BotDetailsOk
+func (t *BotDetailsResponse_Results_Item) MergeBotDetailsOk(v BotDetailsOk) error {
+	v.Status = "ok"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBotDetailsNotFound returns the union data inside the BotDetailsResponse_Results_Item as a BotDetailsNotFound
+func (t BotDetailsResponse_Results_Item) AsBotDetailsNotFound() (BotDetailsNotFound, error) {
+	var body BotDetailsNotFound
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBotDetailsNotFound overwrites any union data inside the BotDetailsResponse_Results_Item as the provided BotDetailsNotFound
+func (t *BotDetailsResponse_Results_Item) FromBotDetailsNotFound(v BotDetailsNotFound) error {
+	v.Status = "not_found"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBotDetailsNotFound performs a merge with any union data inside the BotDetailsResponse_Results_Item, using the provided BotDetailsNotFound
+func (t *BotDetailsResponse_Results_Item) MergeBotDetailsNotFound(v BotDetailsNotFound) error {
+	v.Status = "not_found"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t BotDetailsResponse_Results_Item) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"status"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t BotDetailsResponse_Results_Item) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "not_found":
+		return t.AsBotDetailsNotFound()
+	case "ok":
+		return t.AsBotDetailsOk()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t BotDetailsResponse_Results_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *BotDetailsResponse_Results_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsBotDevicePresenceRead returns the union data inside the BotDevicePresenceBatchResponse_Results_Item as a BotDevicePresenceRead
+func (t BotDevicePresenceBatchResponse_Results_Item) AsBotDevicePresenceRead() (BotDevicePresenceRead, error) {
+	var body BotDevicePresenceRead
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBotDevicePresenceRead overwrites any union data inside the BotDevicePresenceBatchResponse_Results_Item as the provided BotDevicePresenceRead
+func (t *BotDevicePresenceBatchResponse_Results_Item) FromBotDevicePresenceRead(v BotDevicePresenceRead) error {
+	v.Status = "read"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBotDevicePresenceRead performs a merge with any union data inside the BotDevicePresenceBatchResponse_Results_Item, using the provided BotDevicePresenceRead
+func (t *BotDevicePresenceBatchResponse_Results_Item) MergeBotDevicePresenceRead(v BotDevicePresenceRead) error {
+	v.Status = "read"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBotDevicePresenceNotApplicable returns the union data inside the BotDevicePresenceBatchResponse_Results_Item as a BotDevicePresenceNotApplicable
+func (t BotDevicePresenceBatchResponse_Results_Item) AsBotDevicePresenceNotApplicable() (BotDevicePresenceNotApplicable, error) {
+	var body BotDevicePresenceNotApplicable
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBotDevicePresenceNotApplicable overwrites any union data inside the BotDevicePresenceBatchResponse_Results_Item as the provided BotDevicePresenceNotApplicable
+func (t *BotDevicePresenceBatchResponse_Results_Item) FromBotDevicePresenceNotApplicable(v BotDevicePresenceNotApplicable) error {
+	v.Status = "not_applicable"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBotDevicePresenceNotApplicable performs a merge with any union data inside the BotDevicePresenceBatchResponse_Results_Item, using the provided BotDevicePresenceNotApplicable
+func (t *BotDevicePresenceBatchResponse_Results_Item) MergeBotDevicePresenceNotApplicable(v BotDevicePresenceNotApplicable) error {
+	v.Status = "not_applicable"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBotDevicePresenceNotFound returns the union data inside the BotDevicePresenceBatchResponse_Results_Item as a BotDevicePresenceNotFound
+func (t BotDevicePresenceBatchResponse_Results_Item) AsBotDevicePresenceNotFound() (BotDevicePresenceNotFound, error) {
+	var body BotDevicePresenceNotFound
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBotDevicePresenceNotFound overwrites any union data inside the BotDevicePresenceBatchResponse_Results_Item as the provided BotDevicePresenceNotFound
+func (t *BotDevicePresenceBatchResponse_Results_Item) FromBotDevicePresenceNotFound(v BotDevicePresenceNotFound) error {
+	v.Status = "not_found"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBotDevicePresenceNotFound performs a merge with any union data inside the BotDevicePresenceBatchResponse_Results_Item, using the provided BotDevicePresenceNotFound
+func (t *BotDevicePresenceBatchResponse_Results_Item) MergeBotDevicePresenceNotFound(v BotDevicePresenceNotFound) error {
+	v.Status = "not_found"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t BotDevicePresenceBatchResponse_Results_Item) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"status"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t BotDevicePresenceBatchResponse_Results_Item) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "not_applicable":
+		return t.AsBotDevicePresenceNotApplicable()
+	case "not_found":
+		return t.AsBotDevicePresenceNotFound()
+	case "read":
+		return t.AsBotDevicePresenceRead()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t BotDevicePresenceBatchResponse_Results_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *BotDevicePresenceBatchResponse_Results_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsOpenClawBotResponse returns the union data inside the BotFromPack_Bot as a OpenClawBotResponse
+func (t BotFromPack_Bot) AsOpenClawBotResponse() (OpenClawBotResponse, error) {
+	var body OpenClawBotResponse
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromOpenClawBotResponse overwrites any union data inside the BotFromPack_Bot as the provided OpenClawBotResponse
+func (t *BotFromPack_Bot) FromOpenClawBotResponse(v OpenClawBotResponse) error {
+	v.Harness = "openclaw"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeOpenClawBotResponse performs a merge with any union data inside the BotFromPack_Bot, using the provided OpenClawBotResponse
+func (t *BotFromPack_Bot) MergeOpenClawBotResponse(v OpenClawBotResponse) error {
+	v.Harness = "openclaw"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNativeBotResponse returns the union data inside the BotFromPack_Bot as a NativeBotResponse
+func (t BotFromPack_Bot) AsNativeBotResponse() (NativeBotResponse, error) {
+	var body NativeBotResponse
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNativeBotResponse overwrites any union data inside the BotFromPack_Bot as the provided NativeBotResponse
+func (t *BotFromPack_Bot) FromNativeBotResponse(v NativeBotResponse) error {
+	v.Harness = "botyard_native"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNativeBotResponse performs a merge with any union data inside the BotFromPack_Bot, using the provided NativeBotResponse
+func (t *BotFromPack_Bot) MergeNativeBotResponse(v NativeBotResponse) error {
+	v.Harness = "botyard_native"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsClaudeCodeBotResponse returns the union data inside the BotFromPack_Bot as a ClaudeCodeBotResponse
+func (t BotFromPack_Bot) AsClaudeCodeBotResponse() (ClaudeCodeBotResponse, error) {
+	var body ClaudeCodeBotResponse
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromClaudeCodeBotResponse overwrites any union data inside the BotFromPack_Bot as the provided ClaudeCodeBotResponse
+func (t *BotFromPack_Bot) FromClaudeCodeBotResponse(v ClaudeCodeBotResponse) error {
+	v.Harness = "claude_code"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeClaudeCodeBotResponse performs a merge with any union data inside the BotFromPack_Bot, using the provided ClaudeCodeBotResponse
+func (t *BotFromPack_Bot) MergeClaudeCodeBotResponse(v ClaudeCodeBotResponse) error {
+	v.Harness = "claude_code"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t BotFromPack_Bot) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"harness"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t BotFromPack_Bot) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "botyard_native":
+		return t.AsNativeBotResponse()
+	case "claude_code":
+		return t.AsClaudeCodeBotResponse()
+	case "openclaw":
+		return t.AsOpenClawBotResponse()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t BotFromPack_Bot) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *BotFromPack_Bot) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -14437,34 +16595,6 @@ func (t *BotModelSourceResponse_Result) MergeModelAccessProfileRefused(v ModelAc
 	return err
 }
 
-// AsModelAccessSchedulesRefused returns the union data inside the BotModelSourceResponse_Result as a ModelAccessSchedulesRefused
-func (t BotModelSourceResponse_Result) AsModelAccessSchedulesRefused() (ModelAccessSchedulesRefused, error) {
-	var body ModelAccessSchedulesRefused
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromModelAccessSchedulesRefused overwrites any union data inside the BotModelSourceResponse_Result as the provided ModelAccessSchedulesRefused
-func (t *BotModelSourceResponse_Result) FromModelAccessSchedulesRefused(v ModelAccessSchedulesRefused) error {
-	v.Outcome = "has_active_schedules"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeModelAccessSchedulesRefused performs a merge with any union data inside the BotModelSourceResponse_Result, using the provided ModelAccessSchedulesRefused
-func (t *BotModelSourceResponse_Result) MergeModelAccessSchedulesRefused(v ModelAccessSchedulesRefused) error {
-	v.Outcome = "has_active_schedules"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
 // AsModelAccessModelNotOffered returns the union data inside the BotModelSourceResponse_Result as a ModelAccessModelNotOffered
 func (t BotModelSourceResponse_Result) AsModelAccessModelNotOffered() (ModelAccessModelNotOffered, error) {
 	var body ModelAccessModelNotOffered
@@ -14507,8 +16637,6 @@ func (t BotModelSourceResponse_Result) ValueByDiscriminator() (interface{}, erro
 		return nil, err
 	}
 	switch discriminator {
-	case "has_active_schedules":
-		return t.AsModelAccessSchedulesRefused()
 	case "model_not_offered":
 		return t.AsModelAccessModelNotOffered()
 	case "profile_refused":
@@ -14938,24 +17066,24 @@ func (t *BotPackInstallView_Items_Item) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// AsOpenClawBotConfig returns the union data inside the BotResponse_DesiredConfig as a OpenClawBotConfig
-func (t BotResponse_DesiredConfig) AsOpenClawBotConfig() (OpenClawBotConfig, error) {
-	var body OpenClawBotConfig
+// AsBotResourcesOk returns the union data inside the BotResourcesBatchResponse_Results_Item as a BotResourcesOk
+func (t BotResourcesBatchResponse_Results_Item) AsBotResourcesOk() (BotResourcesOk, error) {
+	var body BotResourcesOk
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromOpenClawBotConfig overwrites any union data inside the BotResponse_DesiredConfig as the provided OpenClawBotConfig
-func (t *BotResponse_DesiredConfig) FromOpenClawBotConfig(v OpenClawBotConfig) error {
-	v.BotType = "openclaw"
+// FromBotResourcesOk overwrites any union data inside the BotResourcesBatchResponse_Results_Item as the provided BotResourcesOk
+func (t *BotResourcesBatchResponse_Results_Item) FromBotResourcesOk(v BotResourcesOk) error {
+	v.Status = "ok"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeOpenClawBotConfig performs a merge with any union data inside the BotResponse_DesiredConfig, using the provided OpenClawBotConfig
-func (t *BotResponse_DesiredConfig) MergeOpenClawBotConfig(v OpenClawBotConfig) error {
-	v.BotType = "openclaw"
+// MergeBotResourcesOk performs a merge with any union data inside the BotResourcesBatchResponse_Results_Item, using the provided BotResourcesOk
+func (t *BotResourcesBatchResponse_Results_Item) MergeBotResourcesOk(v BotResourcesOk) error {
+	v.Status = "ok"
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -14966,24 +17094,24 @@ func (t *BotResponse_DesiredConfig) MergeOpenClawBotConfig(v OpenClawBotConfig) 
 	return err
 }
 
-// AsNativeBotConfig returns the union data inside the BotResponse_DesiredConfig as a NativeBotConfig
-func (t BotResponse_DesiredConfig) AsNativeBotConfig() (NativeBotConfig, error) {
-	var body NativeBotConfig
+// AsBotResourcesNotFound returns the union data inside the BotResourcesBatchResponse_Results_Item as a BotResourcesNotFound
+func (t BotResourcesBatchResponse_Results_Item) AsBotResourcesNotFound() (BotResourcesNotFound, error) {
+	var body BotResourcesNotFound
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromNativeBotConfig overwrites any union data inside the BotResponse_DesiredConfig as the provided NativeBotConfig
-func (t *BotResponse_DesiredConfig) FromNativeBotConfig(v NativeBotConfig) error {
-	v.BotType = "native"
+// FromBotResourcesNotFound overwrites any union data inside the BotResourcesBatchResponse_Results_Item as the provided BotResourcesNotFound
+func (t *BotResourcesBatchResponse_Results_Item) FromBotResourcesNotFound(v BotResourcesNotFound) error {
+	v.Status = "not_found"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeNativeBotConfig performs a merge with any union data inside the BotResponse_DesiredConfig, using the provided NativeBotConfig
-func (t *BotResponse_DesiredConfig) MergeNativeBotConfig(v NativeBotConfig) error {
-	v.BotType = "native"
+// MergeBotResourcesNotFound performs a merge with any union data inside the BotResourcesBatchResponse_Results_Item, using the provided BotResourcesNotFound
+func (t *BotResourcesBatchResponse_Results_Item) MergeBotResourcesNotFound(v BotResourcesNotFound) error {
+	v.Status = "not_found"
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -14994,97 +17122,65 @@ func (t *BotResponse_DesiredConfig) MergeNativeBotConfig(v NativeBotConfig) erro
 	return err
 }
 
-func (t BotResponse_DesiredConfig) Discriminator() (string, error) {
+// AsBotResourcesError returns the union data inside the BotResourcesBatchResponse_Results_Item as a BotResourcesError
+func (t BotResourcesBatchResponse_Results_Item) AsBotResourcesError() (BotResourcesError, error) {
+	var body BotResourcesError
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBotResourcesError overwrites any union data inside the BotResourcesBatchResponse_Results_Item as the provided BotResourcesError
+func (t *BotResourcesBatchResponse_Results_Item) FromBotResourcesError(v BotResourcesError) error {
+	v.Status = "error"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBotResourcesError performs a merge with any union data inside the BotResourcesBatchResponse_Results_Item, using the provided BotResourcesError
+func (t *BotResourcesBatchResponse_Results_Item) MergeBotResourcesError(v BotResourcesError) error {
+	v.Status = "error"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t BotResourcesBatchResponse_Results_Item) Discriminator() (string, error) {
 	var discriminator struct {
-		Discriminator string `json:"bot_type"`
+		Discriminator string `json:"status"`
 	}
 	err := json.Unmarshal(t.union, &discriminator)
 	return discriminator.Discriminator, err
 }
 
-func (t BotResponse_DesiredConfig) ValueByDiscriminator() (interface{}, error) {
+func (t BotResourcesBatchResponse_Results_Item) ValueByDiscriminator() (interface{}, error) {
 	discriminator, err := t.Discriminator()
 	if err != nil {
 		return nil, err
 	}
 	switch discriminator {
-	case "native":
-		return t.AsNativeBotConfig()
-	case "openclaw":
-		return t.AsOpenClawBotConfig()
+	case "error":
+		return t.AsBotResourcesError()
+	case "not_found":
+		return t.AsBotResourcesNotFound()
+	case "ok":
+		return t.AsBotResourcesOk()
 	default:
 		return nil, errors.New("unknown discriminator value: " + discriminator)
 	}
 }
 
-func (t BotResponse_DesiredConfig) MarshalJSON() ([]byte, error) {
+func (t BotResourcesBatchResponse_Results_Item) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
 }
 
-func (t *BotResponse_DesiredConfig) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsOpenClawConfigPatch returns the union data inside the BotTemplateResponse_Config as a OpenClawConfigPatch
-func (t BotTemplateResponse_Config) AsOpenClawConfigPatch() (OpenClawConfigPatch, error) {
-	var body OpenClawConfigPatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromOpenClawConfigPatch overwrites any union data inside the BotTemplateResponse_Config as the provided OpenClawConfigPatch
-func (t *BotTemplateResponse_Config) FromOpenClawConfigPatch(v OpenClawConfigPatch) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeOpenClawConfigPatch performs a merge with any union data inside the BotTemplateResponse_Config, using the provided OpenClawConfigPatch
-func (t *BotTemplateResponse_Config) MergeOpenClawConfigPatch(v OpenClawConfigPatch) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsNativeConfigPatch returns the union data inside the BotTemplateResponse_Config as a NativeConfigPatch
-func (t BotTemplateResponse_Config) AsNativeConfigPatch() (NativeConfigPatch, error) {
-	var body NativeConfigPatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromNativeConfigPatch overwrites any union data inside the BotTemplateResponse_Config as the provided NativeConfigPatch
-func (t *BotTemplateResponse_Config) FromNativeConfigPatch(v NativeConfigPatch) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeNativeConfigPatch performs a merge with any union data inside the BotTemplateResponse_Config, using the provided NativeConfigPatch
-func (t *BotTemplateResponse_Config) MergeNativeConfigPatch(v NativeConfigPatch) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t BotTemplateResponse_Config) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *BotTemplateResponse_Config) UnmarshalJSON(b []byte) error {
+func (t *BotResourcesBatchResponse_Results_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -15525,6 +17621,244 @@ func (t *CreateCompletion_Setup) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsNewKeyTest returns the union data inside the CredentialKeyTestRequest_Keys_Item as a NewKeyTest
+func (t CredentialKeyTestRequest_Keys_Item) AsNewKeyTest() (NewKeyTest, error) {
+	var body NewKeyTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNewKeyTest overwrites any union data inside the CredentialKeyTestRequest_Keys_Item as the provided NewKeyTest
+func (t *CredentialKeyTestRequest_Keys_Item) FromNewKeyTest(v NewKeyTest) error {
+	v.Kind = "new"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNewKeyTest performs a merge with any union data inside the CredentialKeyTestRequest_Keys_Item, using the provided NewKeyTest
+func (t *CredentialKeyTestRequest_Keys_Item) MergeNewKeyTest(v NewKeyTest) error {
+	v.Kind = "new"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsExistingKeyTest returns the union data inside the CredentialKeyTestRequest_Keys_Item as a ExistingKeyTest
+func (t CredentialKeyTestRequest_Keys_Item) AsExistingKeyTest() (ExistingKeyTest, error) {
+	var body ExistingKeyTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromExistingKeyTest overwrites any union data inside the CredentialKeyTestRequest_Keys_Item as the provided ExistingKeyTest
+func (t *CredentialKeyTestRequest_Keys_Item) FromExistingKeyTest(v ExistingKeyTest) error {
+	v.Kind = "existing"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeExistingKeyTest performs a merge with any union data inside the CredentialKeyTestRequest_Keys_Item, using the provided ExistingKeyTest
+func (t *CredentialKeyTestRequest_Keys_Item) MergeExistingKeyTest(v ExistingKeyTest) error {
+	v.Kind = "existing"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t CredentialKeyTestRequest_Keys_Item) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t CredentialKeyTestRequest_Keys_Item) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "existing":
+		return t.AsExistingKeyTest()
+	case "new":
+		return t.AsNewKeyTest()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t CredentialKeyTestRequest_Keys_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *CredentialKeyTestRequest_Keys_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKeyTestAccepted returns the union data inside the CredentialKeyTestResponse_Results_Item as a KeyTestAccepted
+func (t CredentialKeyTestResponse_Results_Item) AsKeyTestAccepted() (KeyTestAccepted, error) {
+	var body KeyTestAccepted
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyTestAccepted overwrites any union data inside the CredentialKeyTestResponse_Results_Item as the provided KeyTestAccepted
+func (t *CredentialKeyTestResponse_Results_Item) FromKeyTestAccepted(v KeyTestAccepted) error {
+	v.Outcome = "accepted"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyTestAccepted performs a merge with any union data inside the CredentialKeyTestResponse_Results_Item, using the provided KeyTestAccepted
+func (t *CredentialKeyTestResponse_Results_Item) MergeKeyTestAccepted(v KeyTestAccepted) error {
+	v.Outcome = "accepted"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyTestRejected returns the union data inside the CredentialKeyTestResponse_Results_Item as a KeyTestRejected
+func (t CredentialKeyTestResponse_Results_Item) AsKeyTestRejected() (KeyTestRejected, error) {
+	var body KeyTestRejected
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyTestRejected overwrites any union data inside the CredentialKeyTestResponse_Results_Item as the provided KeyTestRejected
+func (t *CredentialKeyTestResponse_Results_Item) FromKeyTestRejected(v KeyTestRejected) error {
+	v.Outcome = "rejected"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyTestRejected performs a merge with any union data inside the CredentialKeyTestResponse_Results_Item, using the provided KeyTestRejected
+func (t *CredentialKeyTestResponse_Results_Item) MergeKeyTestRejected(v KeyTestRejected) error {
+	v.Outcome = "rejected"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyTestInconclusive returns the union data inside the CredentialKeyTestResponse_Results_Item as a KeyTestInconclusive
+func (t CredentialKeyTestResponse_Results_Item) AsKeyTestInconclusive() (KeyTestInconclusive, error) {
+	var body KeyTestInconclusive
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyTestInconclusive overwrites any union data inside the CredentialKeyTestResponse_Results_Item as the provided KeyTestInconclusive
+func (t *CredentialKeyTestResponse_Results_Item) FromKeyTestInconclusive(v KeyTestInconclusive) error {
+	v.Outcome = "inconclusive"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyTestInconclusive performs a merge with any union data inside the CredentialKeyTestResponse_Results_Item, using the provided KeyTestInconclusive
+func (t *CredentialKeyTestResponse_Results_Item) MergeKeyTestInconclusive(v KeyTestInconclusive) error {
+	v.Outcome = "inconclusive"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyTestUnsupported returns the union data inside the CredentialKeyTestResponse_Results_Item as a KeyTestUnsupported
+func (t CredentialKeyTestResponse_Results_Item) AsKeyTestUnsupported() (KeyTestUnsupported, error) {
+	var body KeyTestUnsupported
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyTestUnsupported overwrites any union data inside the CredentialKeyTestResponse_Results_Item as the provided KeyTestUnsupported
+func (t *CredentialKeyTestResponse_Results_Item) FromKeyTestUnsupported(v KeyTestUnsupported) error {
+	v.Outcome = "unsupported"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyTestUnsupported performs a merge with any union data inside the CredentialKeyTestResponse_Results_Item, using the provided KeyTestUnsupported
+func (t *CredentialKeyTestResponse_Results_Item) MergeKeyTestUnsupported(v KeyTestUnsupported) error {
+	v.Outcome = "unsupported"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t CredentialKeyTestResponse_Results_Item) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"outcome"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t CredentialKeyTestResponse_Results_Item) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "accepted":
+		return t.AsKeyTestAccepted()
+	case "inconclusive":
+		return t.AsKeyTestInconclusive()
+	case "rejected":
+		return t.AsKeyTestRejected()
+	case "unsupported":
+		return t.AsKeyTestUnsupported()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t CredentialKeyTestResponse_Results_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *CredentialKeyTestResponse_Results_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsEmailAddressRule returns the union data inside the EmailRecipientPolicy_Rules_Item as a EmailAddressRule
 func (t EmailRecipientPolicy_Rules_Item) AsEmailAddressRule() (EmailAddressRule, error) {
 	var body EmailAddressRule
@@ -15934,6 +18268,94 @@ func (t FilterNodeSkillFilterField) MarshalJSON() ([]byte, error) {
 }
 
 func (t *FilterNodeSkillFilterField) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsAndToolFilterField returns the union data inside the FilterNodeToolFilterField as a AndToolFilterField
+func (t FilterNodeToolFilterField) AsAndToolFilterField() (AndToolFilterField, error) {
+	var body AndToolFilterField
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAndToolFilterField overwrites any union data inside the FilterNodeToolFilterField as the provided AndToolFilterField
+func (t *FilterNodeToolFilterField) FromAndToolFilterField(v AndToolFilterField) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAndToolFilterField performs a merge with any union data inside the FilterNodeToolFilterField, using the provided AndToolFilterField
+func (t *FilterNodeToolFilterField) MergeAndToolFilterField(v AndToolFilterField) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsOrToolFilterField returns the union data inside the FilterNodeToolFilterField as a OrToolFilterField
+func (t FilterNodeToolFilterField) AsOrToolFilterField() (OrToolFilterField, error) {
+	var body OrToolFilterField
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromOrToolFilterField overwrites any union data inside the FilterNodeToolFilterField as the provided OrToolFilterField
+func (t *FilterNodeToolFilterField) FromOrToolFilterField(v OrToolFilterField) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeOrToolFilterField performs a merge with any union data inside the FilterNodeToolFilterField, using the provided OrToolFilterField
+func (t *FilterNodeToolFilterField) MergeOrToolFilterField(v OrToolFilterField) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsConditionToolFilterField returns the union data inside the FilterNodeToolFilterField as a ConditionToolFilterField
+func (t FilterNodeToolFilterField) AsConditionToolFilterField() (ConditionToolFilterField, error) {
+	var body ConditionToolFilterField
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConditionToolFilterField overwrites any union data inside the FilterNodeToolFilterField as the provided ConditionToolFilterField
+func (t *FilterNodeToolFilterField) FromConditionToolFilterField(v ConditionToolFilterField) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConditionToolFilterField performs a merge with any union data inside the FilterNodeToolFilterField, using the provided ConditionToolFilterField
+func (t *FilterNodeToolFilterField) MergeConditionToolFilterField(v ConditionToolFilterField) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t FilterNodeToolFilterField) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *FilterNodeToolFilterField) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -16864,6 +19286,95 @@ func (t *ManagedRemoteMcpServerCreate_SecretHeaderSchemes_AdditionalProperties) 
 	return err
 }
 
+// AsPricedToolsOff returns the union data inside the ManagedRemoteMcpServerDetail_PricedTools as a PricedToolsOff
+func (t ManagedRemoteMcpServerDetail_PricedTools) AsPricedToolsOff() (PricedToolsOff, error) {
+	var body PricedToolsOff
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPricedToolsOff overwrites any union data inside the ManagedRemoteMcpServerDetail_PricedTools as the provided PricedToolsOff
+func (t *ManagedRemoteMcpServerDetail_PricedTools) FromPricedToolsOff(v PricedToolsOff) error {
+	v.Kind = "off"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePricedToolsOff performs a merge with any union data inside the ManagedRemoteMcpServerDetail_PricedTools, using the provided PricedToolsOff
+func (t *ManagedRemoteMcpServerDetail_PricedTools) MergePricedToolsOff(v PricedToolsOff) error {
+	v.Kind = "off"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPricedToolsOn returns the union data inside the ManagedRemoteMcpServerDetail_PricedTools as a PricedToolsOn
+func (t ManagedRemoteMcpServerDetail_PricedTools) AsPricedToolsOn() (PricedToolsOn, error) {
+	var body PricedToolsOn
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPricedToolsOn overwrites any union data inside the ManagedRemoteMcpServerDetail_PricedTools as the provided PricedToolsOn
+func (t *ManagedRemoteMcpServerDetail_PricedTools) FromPricedToolsOn(v PricedToolsOn) error {
+	v.Kind = "on"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePricedToolsOn performs a merge with any union data inside the ManagedRemoteMcpServerDetail_PricedTools, using the provided PricedToolsOn
+func (t *ManagedRemoteMcpServerDetail_PricedTools) MergePricedToolsOn(v PricedToolsOn) error {
+	v.Kind = "on"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ManagedRemoteMcpServerDetail_PricedTools) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t ManagedRemoteMcpServerDetail_PricedTools) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "off":
+		return t.AsPricedToolsOff()
+	case "on":
+		return t.AsPricedToolsOn()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t ManagedRemoteMcpServerDetail_PricedTools) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ManagedRemoteMcpServerDetail_PricedTools) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsVerbatimHeaderScheme returns the union data inside the ManagedRemoteMcpServerDetail_SecretHeaderSchemes_AdditionalProperties as a VerbatimHeaderScheme
 func (t ManagedRemoteMcpServerDetail_SecretHeaderSchemes_AdditionalProperties) AsVerbatimHeaderScheme() (VerbatimHeaderScheme, error) {
 	var body VerbatimHeaderScheme
@@ -16979,6 +19490,95 @@ func (t ManagedRemoteMcpServerDetail_SecretHeaderSchemes_AdditionalProperties) M
 }
 
 func (t *ManagedRemoteMcpServerDetail_SecretHeaderSchemes_AdditionalProperties) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsPricedToolsOff returns the union data inside the ManagedRemoteMcpServerSummary_PricedTools as a PricedToolsOff
+func (t ManagedRemoteMcpServerSummary_PricedTools) AsPricedToolsOff() (PricedToolsOff, error) {
+	var body PricedToolsOff
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPricedToolsOff overwrites any union data inside the ManagedRemoteMcpServerSummary_PricedTools as the provided PricedToolsOff
+func (t *ManagedRemoteMcpServerSummary_PricedTools) FromPricedToolsOff(v PricedToolsOff) error {
+	v.Kind = "off"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePricedToolsOff performs a merge with any union data inside the ManagedRemoteMcpServerSummary_PricedTools, using the provided PricedToolsOff
+func (t *ManagedRemoteMcpServerSummary_PricedTools) MergePricedToolsOff(v PricedToolsOff) error {
+	v.Kind = "off"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPricedToolsOn returns the union data inside the ManagedRemoteMcpServerSummary_PricedTools as a PricedToolsOn
+func (t ManagedRemoteMcpServerSummary_PricedTools) AsPricedToolsOn() (PricedToolsOn, error) {
+	var body PricedToolsOn
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPricedToolsOn overwrites any union data inside the ManagedRemoteMcpServerSummary_PricedTools as the provided PricedToolsOn
+func (t *ManagedRemoteMcpServerSummary_PricedTools) FromPricedToolsOn(v PricedToolsOn) error {
+	v.Kind = "on"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePricedToolsOn performs a merge with any union data inside the ManagedRemoteMcpServerSummary_PricedTools, using the provided PricedToolsOn
+func (t *ManagedRemoteMcpServerSummary_PricedTools) MergePricedToolsOn(v PricedToolsOn) error {
+	v.Kind = "on"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ManagedRemoteMcpServerSummary_PricedTools) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t ManagedRemoteMcpServerSummary_PricedTools) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "off":
+		return t.AsPricedToolsOff()
+	case "on":
+		return t.AsPricedToolsOn()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t ManagedRemoteMcpServerSummary_PricedTools) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ManagedRemoteMcpServerSummary_PricedTools) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -17810,6 +20410,94 @@ func (t OrSkillFilterField_Filters_Item) MarshalJSON() ([]byte, error) {
 }
 
 func (t *OrSkillFilterField_Filters_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsAndToolFilterField returns the union data inside the OrToolFilterField_Filters_Item as a AndToolFilterField
+func (t OrToolFilterField_Filters_Item) AsAndToolFilterField() (AndToolFilterField, error) {
+	var body AndToolFilterField
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAndToolFilterField overwrites any union data inside the OrToolFilterField_Filters_Item as the provided AndToolFilterField
+func (t *OrToolFilterField_Filters_Item) FromAndToolFilterField(v AndToolFilterField) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAndToolFilterField performs a merge with any union data inside the OrToolFilterField_Filters_Item, using the provided AndToolFilterField
+func (t *OrToolFilterField_Filters_Item) MergeAndToolFilterField(v AndToolFilterField) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsOrToolFilterField returns the union data inside the OrToolFilterField_Filters_Item as a OrToolFilterField
+func (t OrToolFilterField_Filters_Item) AsOrToolFilterField() (OrToolFilterField, error) {
+	var body OrToolFilterField
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromOrToolFilterField overwrites any union data inside the OrToolFilterField_Filters_Item as the provided OrToolFilterField
+func (t *OrToolFilterField_Filters_Item) FromOrToolFilterField(v OrToolFilterField) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeOrToolFilterField performs a merge with any union data inside the OrToolFilterField_Filters_Item, using the provided OrToolFilterField
+func (t *OrToolFilterField_Filters_Item) MergeOrToolFilterField(v OrToolFilterField) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsConditionToolFilterField returns the union data inside the OrToolFilterField_Filters_Item as a ConditionToolFilterField
+func (t OrToolFilterField_Filters_Item) AsConditionToolFilterField() (ConditionToolFilterField, error) {
+	var body ConditionToolFilterField
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConditionToolFilterField overwrites any union data inside the OrToolFilterField_Filters_Item as the provided ConditionToolFilterField
+func (t *OrToolFilterField_Filters_Item) FromConditionToolFilterField(v ConditionToolFilterField) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConditionToolFilterField performs a merge with any union data inside the OrToolFilterField_Filters_Item, using the provided ConditionToolFilterField
+func (t *OrToolFilterField_Filters_Item) MergeConditionToolFilterField(v ConditionToolFilterField) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t OrToolFilterField_Filters_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *OrToolFilterField_Filters_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -20286,6 +22974,273 @@ func (t *PlannedUninstall_Items_Item) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsPricedToolsAllowAll returns the union data inside the PricedToolsOn_Allowed as a PricedToolsAllowAll
+func (t PricedToolsOn_Allowed) AsPricedToolsAllowAll() (PricedToolsAllowAll, error) {
+	var body PricedToolsAllowAll
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPricedToolsAllowAll overwrites any union data inside the PricedToolsOn_Allowed as the provided PricedToolsAllowAll
+func (t *PricedToolsOn_Allowed) FromPricedToolsAllowAll(v PricedToolsAllowAll) error {
+	v.Kind = "all"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePricedToolsAllowAll performs a merge with any union data inside the PricedToolsOn_Allowed, using the provided PricedToolsAllowAll
+func (t *PricedToolsOn_Allowed) MergePricedToolsAllowAll(v PricedToolsAllowAll) error {
+	v.Kind = "all"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPricedToolsAllowSelected returns the union data inside the PricedToolsOn_Allowed as a PricedToolsAllowSelected
+func (t PricedToolsOn_Allowed) AsPricedToolsAllowSelected() (PricedToolsAllowSelected, error) {
+	var body PricedToolsAllowSelected
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPricedToolsAllowSelected overwrites any union data inside the PricedToolsOn_Allowed as the provided PricedToolsAllowSelected
+func (t *PricedToolsOn_Allowed) FromPricedToolsAllowSelected(v PricedToolsAllowSelected) error {
+	v.Kind = "tools"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePricedToolsAllowSelected performs a merge with any union data inside the PricedToolsOn_Allowed, using the provided PricedToolsAllowSelected
+func (t *PricedToolsOn_Allowed) MergePricedToolsAllowSelected(v PricedToolsAllowSelected) error {
+	v.Kind = "tools"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PricedToolsOn_Allowed) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t PricedToolsOn_Allowed) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "all":
+		return t.AsPricedToolsAllowAll()
+	case "tools":
+		return t.AsPricedToolsAllowSelected()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t PricedToolsOn_Allowed) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PricedToolsOn_Allowed) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsPricedToolsAllowAll returns the union data inside the PricedToolsSwitchOn_Allowed as a PricedToolsAllowAll
+func (t PricedToolsSwitchOn_Allowed) AsPricedToolsAllowAll() (PricedToolsAllowAll, error) {
+	var body PricedToolsAllowAll
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPricedToolsAllowAll overwrites any union data inside the PricedToolsSwitchOn_Allowed as the provided PricedToolsAllowAll
+func (t *PricedToolsSwitchOn_Allowed) FromPricedToolsAllowAll(v PricedToolsAllowAll) error {
+	v.Kind = "all"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePricedToolsAllowAll performs a merge with any union data inside the PricedToolsSwitchOn_Allowed, using the provided PricedToolsAllowAll
+func (t *PricedToolsSwitchOn_Allowed) MergePricedToolsAllowAll(v PricedToolsAllowAll) error {
+	v.Kind = "all"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPricedToolsAllowSelected returns the union data inside the PricedToolsSwitchOn_Allowed as a PricedToolsAllowSelected
+func (t PricedToolsSwitchOn_Allowed) AsPricedToolsAllowSelected() (PricedToolsAllowSelected, error) {
+	var body PricedToolsAllowSelected
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPricedToolsAllowSelected overwrites any union data inside the PricedToolsSwitchOn_Allowed as the provided PricedToolsAllowSelected
+func (t *PricedToolsSwitchOn_Allowed) FromPricedToolsAllowSelected(v PricedToolsAllowSelected) error {
+	v.Kind = "tools"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePricedToolsAllowSelected performs a merge with any union data inside the PricedToolsSwitchOn_Allowed, using the provided PricedToolsAllowSelected
+func (t *PricedToolsSwitchOn_Allowed) MergePricedToolsAllowSelected(v PricedToolsAllowSelected) error {
+	v.Kind = "tools"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PricedToolsSwitchOn_Allowed) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t PricedToolsSwitchOn_Allowed) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "all":
+		return t.AsPricedToolsAllowAll()
+	case "tools":
+		return t.AsPricedToolsAllowSelected()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t PricedToolsSwitchOn_Allowed) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PricedToolsSwitchOn_Allowed) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsPricedToolsOff returns the union data inside the PricedToolsSwitchResponse_PricedTools as a PricedToolsOff
+func (t PricedToolsSwitchResponse_PricedTools) AsPricedToolsOff() (PricedToolsOff, error) {
+	var body PricedToolsOff
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPricedToolsOff overwrites any union data inside the PricedToolsSwitchResponse_PricedTools as the provided PricedToolsOff
+func (t *PricedToolsSwitchResponse_PricedTools) FromPricedToolsOff(v PricedToolsOff) error {
+	v.Kind = "off"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePricedToolsOff performs a merge with any union data inside the PricedToolsSwitchResponse_PricedTools, using the provided PricedToolsOff
+func (t *PricedToolsSwitchResponse_PricedTools) MergePricedToolsOff(v PricedToolsOff) error {
+	v.Kind = "off"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPricedToolsOn returns the union data inside the PricedToolsSwitchResponse_PricedTools as a PricedToolsOn
+func (t PricedToolsSwitchResponse_PricedTools) AsPricedToolsOn() (PricedToolsOn, error) {
+	var body PricedToolsOn
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPricedToolsOn overwrites any union data inside the PricedToolsSwitchResponse_PricedTools as the provided PricedToolsOn
+func (t *PricedToolsSwitchResponse_PricedTools) FromPricedToolsOn(v PricedToolsOn) error {
+	v.Kind = "on"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePricedToolsOn performs a merge with any union data inside the PricedToolsSwitchResponse_PricedTools, using the provided PricedToolsOn
+func (t *PricedToolsSwitchResponse_PricedTools) MergePricedToolsOn(v PricedToolsOn) error {
+	v.Kind = "on"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PricedToolsSwitchResponse_PricedTools) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t PricedToolsSwitchResponse_PricedTools) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "off":
+		return t.AsPricedToolsOff()
+	case "on":
+		return t.AsPricedToolsOn()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t PricedToolsSwitchResponse_PricedTools) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PricedToolsSwitchResponse_PricedTools) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsUnsupportedSoulItem returns the union data inside the ProfilePackSupport_Unsupported_Item as a UnsupportedSoulItem
 func (t ProfilePackSupport_Unsupported_Item) AsUnsupportedSoulItem() (UnsupportedSoulItem, error) {
 	var body UnsupportedSoulItem
@@ -21405,8 +24360,14 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 
 // The interface specification for the client above.
 type ClientInterface interface {
+	// GetBotDetailsV1OrgsOrgIdBotDetailsGet request
+	GetBotDetailsV1OrgsOrgIdBotDetailsGet(ctx context.Context, orgId string, params *GetBotDetailsV1OrgsOrgIdBotDetailsGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListBotTemplatesV1OrgsOrgIdBotTemplatesGet request
 	ListBotTemplatesV1OrgsOrgIdBotTemplatesGet(ctx context.Context, orgId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListBotToolUsageV1OrgsOrgIdBotToolUsageGet request
+	ListBotToolUsageV1OrgsOrgIdBotToolUsageGet(ctx context.Context, orgId string, params *ListBotToolUsageV1OrgsOrgIdBotToolUsageGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListBotsV1OrgsOrgIdBotsGet request
 	ListBotsV1OrgsOrgIdBotsGet(ctx context.Context, orgId string, params *ListBotsV1OrgsOrgIdBotsGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -21419,6 +24380,11 @@ type ClientInterface interface {
 	// ListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGet request
 	ListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGet(ctx context.Context, orgId string, params *ListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostWithBody request with any body
+	GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPost(ctx context.Context, orgId string, body GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostWithBody request with any body
 	CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -21426,6 +24392,11 @@ type ClientInterface interface {
 
 	// GetBotHostingOptionsV1OrgsOrgIdBotsHostingOptionsGet request
 	GetBotHostingOptionsV1OrgsOrgIdBotsHostingOptionsGet(ctx context.Context, orgId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostWithBody request with any body
+	GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPost(ctx context.Context, orgId string, body GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SearchBotsV1OrgsOrgIdBotsSearchPostWithBody request with any body
 	SearchBotsV1OrgsOrgIdBotsSearchPostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -21469,6 +24440,14 @@ type ClientInterface interface {
 
 	// UnassignCredentialV1OrgsOrgIdBotsBotSlugCredentialsCredentialIdDelete request
 	UnassignCredentialV1OrgsOrgIdBotsBotSlugCredentialsCredentialIdDelete(ctx context.Context, orgId string, botSlug string, credentialId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGet request
+	ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGet(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostWithBody request with any body
+	CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPost(ctx context.Context, orgId string, botSlug string, body CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListBotFilesV1OrgsOrgIdBotsBotSlugFilesGet request
 	ListBotFilesV1OrgsOrgIdBotsBotSlugFilesGet(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -21605,6 +24584,14 @@ type ClientInterface interface {
 	// ListCredentialsV1OrgsOrgIdCredentialsGet request
 	ListCredentialsV1OrgsOrgIdCredentialsGet(ctx context.Context, orgId string, params *ListCredentialsV1OrgsOrgIdCredentialsGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGet request
+	ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGet(ctx context.Context, orgId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostWithBody request with any body
+	TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPost(ctx context.Context, orgId string, body TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksGet request
 	GetCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksGet(ctx context.Context, orgId string, credentialId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -21695,11 +24682,21 @@ type ClientInterface interface {
 	// RemoveMcpServerMemberV1OrgsOrgIdMcpServersMcpServerIdMembersActorTypeActorIdDelete request
 	RemoveMcpServerMemberV1OrgsOrgIdMcpServersMcpServerIdMembersActorTypeActorIdDelete(ctx context.Context, orgId string, mcpServerId string, actorType ActorType, actorId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutWithBody request with any body
+	SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutWithBody(ctx context.Context, orgId string, mcpServerId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPut(ctx context.Context, orgId string, mcpServerId string, body SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGet request
+	GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGet(ctx context.Context, orgId string, mcpServerId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// RefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPost request
 	RefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPost(ctx context.Context, orgId string, mcpServerId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPost request
-	RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPost(ctx context.Context, orgId string, mcpServerId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostWithBody request with any body
+	RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostWithBody(ctx context.Context, orgId string, mcpServerId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPost(ctx context.Context, orgId string, mcpServerId string, body RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListPacksV1OrgsOrgIdPacksGet request
 	ListPacksV1OrgsOrgIdPacksGet(ctx context.Context, orgId string, params *ListPacksV1OrgsOrgIdPacksGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -21827,8 +24824,18 @@ type ClientInterface interface {
 	// ListToolsV1OrgsOrgIdToolsGet request
 	ListToolsV1OrgsOrgIdToolsGet(ctx context.Context, orgId string, params *ListToolsV1OrgsOrgIdToolsGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SearchToolsV1OrgsOrgIdToolsSearchPostWithBody request with any body
+	SearchToolsV1OrgsOrgIdToolsSearchPostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SearchToolsV1OrgsOrgIdToolsSearchPost(ctx context.Context, orgId string, body SearchToolsV1OrgsOrgIdToolsSearchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListServableToolsV1OrgsOrgIdToolsServableGet request
 	ListServableToolsV1OrgsOrgIdToolsServableGet(ctx context.Context, orgId string, params *ListServableToolsV1OrgsOrgIdToolsServableGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SearchServableToolsV1OrgsOrgIdToolsServableSearchPostWithBody request with any body
+	SearchServableToolsV1OrgsOrgIdToolsServableSearchPostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SearchServableToolsV1OrgsOrgIdToolsServableSearchPost(ctx context.Context, orgId string, body SearchServableToolsV1OrgsOrgIdToolsServableSearchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetToolV1OrgsOrgIdToolsToolIdGet request
 	GetToolV1OrgsOrgIdToolsToolIdGet(ctx context.Context, orgId string, toolId string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -21875,22 +24882,22 @@ type ClientInterface interface {
 	ReassignColumnTasksV1OrgsOrgIdWorkforcesWorkforceSlugColumnsColumnIdReassignTasksPost(ctx context.Context, orgId string, workforceSlug string, columnId string, body ReassignColumnTasksV1OrgsOrgIdWorkforcesWorkforceSlugColumnsColumnIdReassignTasksPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGet request
-	ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGet(ctx context.Context, orgId string, workforceSlug string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGet(ctx context.Context, orgId string, workforceSlug string, params *ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithBody request with any body
-	AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithBody(ctx context.Context, orgId string, workforceSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithBody(ctx context.Context, orgId string, workforceSlug string, params *AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPost(ctx context.Context, orgId string, workforceSlug string, body AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPost(ctx context.Context, orgId string, workforceSlug string, params *AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostParams, body AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithBody request with any body
-	SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithBody(ctx context.Context, orgId string, workforceSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithBody(ctx context.Context, orgId string, workforceSlug string, params *SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPut(ctx context.Context, orgId string, workforceSlug string, body SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPut(ctx context.Context, orgId string, workforceSlug string, params *SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutParams, body SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithBody request with any body
-	RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithBody(ctx context.Context, orgId string, workforceSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithBody(ctx context.Context, orgId string, workforceSlug string, params *RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePost(ctx context.Context, orgId string, workforceSlug string, body RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePost(ctx context.Context, orgId string, workforceSlug string, params *RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostParams, body RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListTasksV1OrgsOrgIdWorkforcesWorkforceSlugTasksGet request
 	ListTasksV1OrgsOrgIdWorkforcesWorkforceSlugTasksGet(ctx context.Context, orgId string, workforceSlug string, params *ListTasksV1OrgsOrgIdWorkforcesWorkforceSlugTasksGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -21949,8 +24956,32 @@ type ClientInterface interface {
 	UpdateWorkforceViewV1OrgsOrgIdWorkforcesWorkforceSlugViewsViewIdPatch(ctx context.Context, orgId string, workforceSlug string, viewId string, body UpdateWorkforceViewV1OrgsOrgIdWorkforcesWorkforceSlugViewsViewIdPatchJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
+func (c *Client) GetBotDetailsV1OrgsOrgIdBotDetailsGet(ctx context.Context, orgId string, params *GetBotDetailsV1OrgsOrgIdBotDetailsGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetBotDetailsV1OrgsOrgIdBotDetailsGetRequest(c.Server, orgId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ListBotTemplatesV1OrgsOrgIdBotTemplatesGet(ctx context.Context, orgId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListBotTemplatesV1OrgsOrgIdBotTemplatesGetRequest(c.Server, orgId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListBotToolUsageV1OrgsOrgIdBotToolUsageGet(ctx context.Context, orgId string, params *ListBotToolUsageV1OrgsOrgIdBotToolUsageGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListBotToolUsageV1OrgsOrgIdBotToolUsageGetRequest(c.Server, orgId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -22009,6 +25040,30 @@ func (c *Client) ListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGet(ctx context.C
 	return c.Client.Do(req)
 }
 
+func (c *Client) GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostRequestWithBody(c.Server, orgId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPost(ctx context.Context, orgId string, body GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostRequest(c.Server, orgId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostRequestWithBody(c.Server, orgId, contentType, body)
 	if err != nil {
@@ -22035,6 +25090,30 @@ func (c *Client) CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPost(ctx context.Cont
 
 func (c *Client) GetBotHostingOptionsV1OrgsOrgIdBotsHostingOptionsGet(ctx context.Context, orgId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetBotHostingOptionsV1OrgsOrgIdBotsHostingOptionsGetRequest(c.Server, orgId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostRequestWithBody(c.Server, orgId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPost(ctx context.Context, orgId string, body GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostRequest(c.Server, orgId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -22227,6 +25306,42 @@ func (c *Client) AssignCredentialsV1OrgsOrgIdBotsBotSlugCredentialsPut(ctx conte
 
 func (c *Client) UnassignCredentialV1OrgsOrgIdBotsBotSlugCredentialsCredentialIdDelete(ctx context.Context, orgId string, botSlug string, credentialId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUnassignCredentialV1OrgsOrgIdBotsBotSlugCredentialsCredentialIdDeleteRequest(c.Server, orgId, botSlug, credentialId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGet(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetRequest(c.Server, orgId, botSlug)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostRequestWithBody(c.Server, orgId, botSlug, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPost(ctx context.Context, orgId string, botSlug string, body CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostRequest(c.Server, orgId, botSlug, body)
 	if err != nil {
 		return nil, err
 	}
@@ -22849,6 +25964,42 @@ func (c *Client) ListCredentialsV1OrgsOrgIdCredentialsGet(ctx context.Context, o
 	return c.Client.Do(req)
 }
 
+func (c *Client) ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGet(ctx context.Context, orgId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetRequest(c.Server, orgId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostRequestWithBody(c.Server, orgId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPost(ctx context.Context, orgId string, body TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostRequest(c.Server, orgId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) GetCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksGet(ctx context.Context, orgId string, credentialId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksGetRequest(c.Server, orgId, credentialId)
 	if err != nil {
@@ -23245,6 +26396,42 @@ func (c *Client) RemoveMcpServerMemberV1OrgsOrgIdMcpServersMcpServerIdMembersAct
 	return c.Client.Do(req)
 }
 
+func (c *Client) SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutWithBody(ctx context.Context, orgId string, mcpServerId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutRequestWithBody(c.Server, orgId, mcpServerId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPut(ctx context.Context, orgId string, mcpServerId string, body SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutRequest(c.Server, orgId, mcpServerId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGet(ctx context.Context, orgId string, mcpServerId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetRequest(c.Server, orgId, mcpServerId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) RefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPost(ctx context.Context, orgId string, mcpServerId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPostRequest(c.Server, orgId, mcpServerId)
 	if err != nil {
@@ -23257,8 +26444,20 @@ func (c *Client) RefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToo
 	return c.Client.Do(req)
 }
 
-func (c *Client) RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPost(ctx context.Context, orgId string, mcpServerId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewRestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostRequest(c.Server, orgId, mcpServerId)
+func (c *Client) RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostWithBody(ctx context.Context, orgId string, mcpServerId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostRequestWithBody(c.Server, orgId, mcpServerId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPost(ctx context.Context, orgId string, mcpServerId string, body RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostRequest(c.Server, orgId, mcpServerId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -23845,8 +27044,56 @@ func (c *Client) ListToolsV1OrgsOrgIdToolsGet(ctx context.Context, orgId string,
 	return c.Client.Do(req)
 }
 
+func (c *Client) SearchToolsV1OrgsOrgIdToolsSearchPostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSearchToolsV1OrgsOrgIdToolsSearchPostRequestWithBody(c.Server, orgId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SearchToolsV1OrgsOrgIdToolsSearchPost(ctx context.Context, orgId string, body SearchToolsV1OrgsOrgIdToolsSearchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSearchToolsV1OrgsOrgIdToolsSearchPostRequest(c.Server, orgId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ListServableToolsV1OrgsOrgIdToolsServableGet(ctx context.Context, orgId string, params *ListServableToolsV1OrgsOrgIdToolsServableGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListServableToolsV1OrgsOrgIdToolsServableGetRequest(c.Server, orgId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SearchServableToolsV1OrgsOrgIdToolsServableSearchPostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSearchServableToolsV1OrgsOrgIdToolsServableSearchPostRequestWithBody(c.Server, orgId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SearchServableToolsV1OrgsOrgIdToolsServableSearchPost(ctx context.Context, orgId string, body SearchServableToolsV1OrgsOrgIdToolsServableSearchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSearchServableToolsV1OrgsOrgIdToolsServableSearchPostRequest(c.Server, orgId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -24049,8 +27296,8 @@ func (c *Client) ReassignColumnTasksV1OrgsOrgIdWorkforcesWorkforceSlugColumnsCol
 	return c.Client.Do(req)
 }
 
-func (c *Client) ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGet(ctx context.Context, orgId string, workforceSlug string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetRequest(c.Server, orgId, workforceSlug)
+func (c *Client) ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGet(ctx context.Context, orgId string, workforceSlug string, params *ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetRequest(c.Server, orgId, workforceSlug, params)
 	if err != nil {
 		return nil, err
 	}
@@ -24061,8 +27308,8 @@ func (c *Client) ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGe
 	return c.Client.Do(req)
 }
 
-func (c *Client) AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithBody(ctx context.Context, orgId string, workforceSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewAddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostRequestWithBody(c.Server, orgId, workforceSlug, contentType, body)
+func (c *Client) AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithBody(ctx context.Context, orgId string, workforceSlug string, params *AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostRequestWithBody(c.Server, orgId, workforceSlug, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -24073,8 +27320,8 @@ func (c *Client) AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPos
 	return c.Client.Do(req)
 }
 
-func (c *Client) AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPost(ctx context.Context, orgId string, workforceSlug string, body AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewAddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostRequest(c.Server, orgId, workforceSlug, body)
+func (c *Client) AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPost(ctx context.Context, orgId string, workforceSlug string, params *AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostParams, body AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostRequest(c.Server, orgId, workforceSlug, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -24085,8 +27332,8 @@ func (c *Client) AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPos
 	return c.Client.Do(req)
 }
 
-func (c *Client) SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithBody(ctx context.Context, orgId string, workforceSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewSetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutRequestWithBody(c.Server, orgId, workforceSlug, contentType, body)
+func (c *Client) SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithBody(ctx context.Context, orgId string, workforceSlug string, params *SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutRequestWithBody(c.Server, orgId, workforceSlug, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -24097,8 +27344,8 @@ func (c *Client) SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPut
 	return c.Client.Do(req)
 }
 
-func (c *Client) SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPut(ctx context.Context, orgId string, workforceSlug string, body SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewSetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutRequest(c.Server, orgId, workforceSlug, body)
+func (c *Client) SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPut(ctx context.Context, orgId string, workforceSlug string, params *SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutParams, body SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutRequest(c.Server, orgId, workforceSlug, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -24109,8 +27356,8 @@ func (c *Client) SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPut
 	return c.Client.Do(req)
 }
 
-func (c *Client) RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithBody(ctx context.Context, orgId string, workforceSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewRemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostRequestWithBody(c.Server, orgId, workforceSlug, contentType, body)
+func (c *Client) RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithBody(ctx context.Context, orgId string, workforceSlug string, params *RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostRequestWithBody(c.Server, orgId, workforceSlug, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -24121,8 +27368,8 @@ func (c *Client) RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembers
 	return c.Client.Do(req)
 }
 
-func (c *Client) RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePost(ctx context.Context, orgId string, workforceSlug string, body RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewRemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostRequest(c.Server, orgId, workforceSlug, body)
+func (c *Client) RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePost(ctx context.Context, orgId string, workforceSlug string, params *RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostParams, body RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostRequest(c.Server, orgId, workforceSlug, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -24385,6 +27632,58 @@ func (c *Client) UpdateWorkforceViewV1OrgsOrgIdWorkforcesWorkforceSlugViewsViewI
 	return c.Client.Do(req)
 }
 
+// NewGetBotDetailsV1OrgsOrgIdBotDetailsGetRequest generates requests for GetBotDetailsV1OrgsOrgIdBotDetailsGet
+func NewGetBotDetailsV1OrgsOrgIdBotDetailsGetRequest(server string, orgId string, params *GetBotDetailsV1OrgsOrgIdBotDetailsGetParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bot-details", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "bot_slugs", runtime.ParamLocationQuery, params.BotSlugs); err != nil {
+			return nil, err
+		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+			return nil, err
+		} else {
+			for k, v := range parsed {
+				for _, v2 := range v {
+					queryValues.Add(k, v2)
+				}
+			}
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListBotTemplatesV1OrgsOrgIdBotTemplatesGetRequest generates requests for ListBotTemplatesV1OrgsOrgIdBotTemplatesGet
 func NewListBotTemplatesV1OrgsOrgIdBotTemplatesGetRequest(server string, orgId string) (*http.Request, error) {
 	var err error
@@ -24409,6 +27708,58 @@ func NewListBotTemplatesV1OrgsOrgIdBotTemplatesGetRequest(server string, orgId s
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListBotToolUsageV1OrgsOrgIdBotToolUsageGetRequest generates requests for ListBotToolUsageV1OrgsOrgIdBotToolUsageGet
+func NewListBotToolUsageV1OrgsOrgIdBotToolUsageGetRequest(server string, orgId string, params *ListBotToolUsageV1OrgsOrgIdBotToolUsageGetParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bot-tool-usage", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "bot_slugs", runtime.ParamLocationQuery, params.BotSlugs); err != nil {
+			return nil, err
+		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+			return nil, err
+		} else {
+			for k, v := range parsed {
+				for _, v2 := range v {
+					queryValues.Add(k, v2)
+				}
+			}
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
 	}
 
 	req, err := http.NewRequest("GET", queryURL.String(), nil)
@@ -24483,6 +27834,22 @@ func NewListBotsV1OrgsOrgIdBotsGetRequest(server string, orgId string, params *L
 		if params.IncludePendingDeletion != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "include_pending_deletion", runtime.ParamLocationQuery, *params.IncludePendingDeletion); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.IncludeEvalBots != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "include_eval_bots", runtime.ParamLocationQuery, *params.IncludeEvalBots); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -24606,6 +27973,53 @@ func NewListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGetRequest(server string, 
 	return req, nil
 }
 
+// NewGetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostRequest calls the generic GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPost builder with application/json body
+func NewGetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostRequest(server string, orgId string, body GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostRequestWithBody(server, orgId, "application/json", bodyReader)
+}
+
+// NewGetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostRequestWithBody generates requests for GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPost with any type of body
+func NewGetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostRequestWithBody(server string, orgId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bots/device-presence/batch", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewCreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostRequest calls the generic CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPost builder with application/json body
 func NewCreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostRequest(server string, orgId string, body CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -24683,6 +28097,53 @@ func NewGetBotHostingOptionsV1OrgsOrgIdBotsHostingOptionsGetRequest(server strin
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewGetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostRequest calls the generic GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPost builder with application/json body
+func NewGetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostRequest(server string, orgId string, body GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostRequestWithBody(server, orgId, "application/json", bodyReader)
+}
+
+// NewGetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostRequestWithBody generates requests for GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPost with any type of body
+func NewGetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostRequestWithBody(server string, orgId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bots/resources/batch", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -25221,6 +28682,101 @@ func NewUnassignCredentialV1OrgsOrgIdBotsBotSlugCredentialsCredentialIdDeleteReq
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetRequest generates requests for ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGet
+func NewListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetRequest(server string, orgId string, botSlug string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "bot_slug", runtime.ParamLocationPath, botSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bots/%s/devices", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostRequest calls the generic CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPost builder with application/json body
+func NewCreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostRequest(server string, orgId string, botSlug string, body CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostRequestWithBody(server, orgId, botSlug, "application/json", bodyReader)
+}
+
+// NewCreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostRequestWithBody generates requests for CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPost with any type of body
+func NewCreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostRequestWithBody(server string, orgId string, botSlug string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "bot_slug", runtime.ParamLocationPath, botSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bots/%s/eval-copies", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -26871,6 +30427,87 @@ func NewListCredentialsV1OrgsOrgIdCredentialsGetRequest(server string, orgId str
 	return req, nil
 }
 
+// NewListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetRequest generates requests for ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGet
+func NewListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetRequest(server string, orgId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/credentials/model-efforts", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostRequest calls the generic TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPost builder with application/json body
+func NewTestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostRequest(server string, orgId string, body TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewTestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostRequestWithBody(server, orgId, "application/json", bodyReader)
+}
+
+// NewTestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostRequestWithBody generates requests for TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPost with any type of body
+func NewTestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostRequestWithBody(server string, orgId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/credentials/test-keys", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksGetRequest generates requests for GetCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksGet
 func NewGetCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksGetRequest(server string, orgId string, credentialId string) (*http.Request, error) {
 	var err error
@@ -27995,6 +31632,101 @@ func NewRemoveMcpServerMemberV1OrgsOrgIdMcpServersMcpServerIdMembersActorTypeAct
 	return req, nil
 }
 
+// NewSwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutRequest calls the generic SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPut builder with application/json body
+func NewSwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutRequest(server string, orgId string, mcpServerId string, body SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutRequestWithBody(server, orgId, mcpServerId, "application/json", bodyReader)
+}
+
+// NewSwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutRequestWithBody generates requests for SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPut with any type of body
+func NewSwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutRequestWithBody(server string, orgId string, mcpServerId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "mcp_server_id", runtime.ParamLocationPath, mcpServerId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/mcp-servers/%s/priced-tools", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetRequest generates requests for GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGet
+func NewGetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetRequest(server string, orgId string, mcpServerId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "mcp_server_id", runtime.ParamLocationPath, mcpServerId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/mcp-servers/%s/priced-tools/prices", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewRefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPostRequest generates requests for RefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPost
 func NewRefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPostRequest(server string, orgId string, mcpServerId string) (*http.Request, error) {
 	var err error
@@ -28036,8 +31768,19 @@ func NewRefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPostReq
 	return req, nil
 }
 
-// NewRestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostRequest generates requests for RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPost
-func NewRestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostRequest(server string, orgId string, mcpServerId string) (*http.Request, error) {
+// NewRestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostRequest calls the generic RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPost builder with application/json body
+func NewRestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostRequest(server string, orgId string, mcpServerId string, body RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostRequestWithBody(server, orgId, mcpServerId, "application/json", bodyReader)
+}
+
+// NewRestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostRequestWithBody generates requests for RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPost with any type of body
+func NewRestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostRequestWithBody(server string, orgId string, mcpServerId string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -28069,10 +31812,12 @@ func NewRestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostRequest(serve
 		return nil, err
 	}
 
-	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	req, err := http.NewRequest("POST", queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -29632,6 +33377,53 @@ func NewListToolsV1OrgsOrgIdToolsGetRequest(server string, orgId string, params 
 	return req, nil
 }
 
+// NewSearchToolsV1OrgsOrgIdToolsSearchPostRequest calls the generic SearchToolsV1OrgsOrgIdToolsSearchPost builder with application/json body
+func NewSearchToolsV1OrgsOrgIdToolsSearchPostRequest(server string, orgId string, body SearchToolsV1OrgsOrgIdToolsSearchPostJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSearchToolsV1OrgsOrgIdToolsSearchPostRequestWithBody(server, orgId, "application/json", bodyReader)
+}
+
+// NewSearchToolsV1OrgsOrgIdToolsSearchPostRequestWithBody generates requests for SearchToolsV1OrgsOrgIdToolsSearchPost with any type of body
+func NewSearchToolsV1OrgsOrgIdToolsSearchPostRequestWithBody(server string, orgId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/tools/search", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListServableToolsV1OrgsOrgIdToolsServableGetRequest generates requests for ListServableToolsV1OrgsOrgIdToolsServableGet
 func NewListServableToolsV1OrgsOrgIdToolsServableGetRequest(server string, orgId string, params *ListServableToolsV1OrgsOrgIdToolsServableGetParams) (*http.Request, error) {
 	var err error
@@ -29740,6 +33532,53 @@ func NewListServableToolsV1OrgsOrgIdToolsServableGetRequest(server string, orgId
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewSearchServableToolsV1OrgsOrgIdToolsServableSearchPostRequest calls the generic SearchServableToolsV1OrgsOrgIdToolsServableSearchPost builder with application/json body
+func NewSearchServableToolsV1OrgsOrgIdToolsServableSearchPostRequest(server string, orgId string, body SearchServableToolsV1OrgsOrgIdToolsServableSearchPostJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSearchServableToolsV1OrgsOrgIdToolsServableSearchPostRequestWithBody(server, orgId, "application/json", bodyReader)
+}
+
+// NewSearchServableToolsV1OrgsOrgIdToolsServableSearchPostRequestWithBody generates requests for SearchServableToolsV1OrgsOrgIdToolsServableSearchPost with any type of body
+func NewSearchServableToolsV1OrgsOrgIdToolsServableSearchPostRequestWithBody(server string, orgId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/tools/servable/search", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -30289,7 +34128,7 @@ func NewReassignColumnTasksV1OrgsOrgIdWorkforcesWorkforceSlugColumnsColumnIdReas
 }
 
 // NewListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetRequest generates requests for ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGet
-func NewListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetRequest(server string, orgId string, workforceSlug string) (*http.Request, error) {
+func NewListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetRequest(server string, orgId string, workforceSlug string, params *ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -30319,6 +34158,28 @@ func NewListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetRequest(
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.ExpectedWorkforceId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "expected_workforce_id", runtime.ParamLocationQuery, *params.ExpectedWorkforceId); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
 	}
 
 	req, err := http.NewRequest("GET", queryURL.String(), nil)
@@ -30330,18 +34191,18 @@ func NewListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetRequest(
 }
 
 // NewAddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostRequest calls the generic AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPost builder with application/json body
-func NewAddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostRequest(server string, orgId string, workforceSlug string, body AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostJSONRequestBody) (*http.Request, error) {
+func NewAddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostRequest(server string, orgId string, workforceSlug string, params *AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostParams, body AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewAddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostRequestWithBody(server, orgId, workforceSlug, "application/json", bodyReader)
+	return NewAddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostRequestWithBody(server, orgId, workforceSlug, params, "application/json", bodyReader)
 }
 
 // NewAddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostRequestWithBody generates requests for AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPost with any type of body
-func NewAddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostRequestWithBody(server string, orgId string, workforceSlug string, contentType string, body io.Reader) (*http.Request, error) {
+func NewAddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostRequestWithBody(server string, orgId string, workforceSlug string, params *AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -30371,6 +34232,28 @@ func NewAddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostRequestW
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.ExpectedWorkforceId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "expected_workforce_id", runtime.ParamLocationQuery, *params.ExpectedWorkforceId); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
 	}
 
 	req, err := http.NewRequest("POST", queryURL.String(), body)
@@ -30384,18 +34267,18 @@ func NewAddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostRequestW
 }
 
 // NewSetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutRequest calls the generic SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPut builder with application/json body
-func NewSetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutRequest(server string, orgId string, workforceSlug string, body SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutJSONRequestBody) (*http.Request, error) {
+func NewSetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutRequest(server string, orgId string, workforceSlug string, params *SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutParams, body SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewSetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutRequestWithBody(server, orgId, workforceSlug, "application/json", bodyReader)
+	return NewSetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutRequestWithBody(server, orgId, workforceSlug, params, "application/json", bodyReader)
 }
 
 // NewSetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutRequestWithBody generates requests for SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPut with any type of body
-func NewSetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutRequestWithBody(server string, orgId string, workforceSlug string, contentType string, body io.Reader) (*http.Request, error) {
+func NewSetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutRequestWithBody(server string, orgId string, workforceSlug string, params *SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -30427,6 +34310,28 @@ func NewSetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutRequestWi
 		return nil, err
 	}
 
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.ExpectedWorkforceId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "expected_workforce_id", runtime.ParamLocationQuery, *params.ExpectedWorkforceId); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
 	req, err := http.NewRequest("PUT", queryURL.String(), body)
 	if err != nil {
 		return nil, err
@@ -30438,18 +34343,18 @@ func NewSetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutRequestWi
 }
 
 // NewRemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostRequest calls the generic RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePost builder with application/json body
-func NewRemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostRequest(server string, orgId string, workforceSlug string, body RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostJSONRequestBody) (*http.Request, error) {
+func NewRemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostRequest(server string, orgId string, workforceSlug string, params *RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostParams, body RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewRemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostRequestWithBody(server, orgId, workforceSlug, "application/json", bodyReader)
+	return NewRemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostRequestWithBody(server, orgId, workforceSlug, params, "application/json", bodyReader)
 }
 
 // NewRemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostRequestWithBody generates requests for RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePost with any type of body
-func NewRemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostRequestWithBody(server string, orgId string, workforceSlug string, contentType string, body io.Reader) (*http.Request, error) {
+func NewRemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostRequestWithBody(server string, orgId string, workforceSlug string, params *RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -30479,6 +34384,28 @@ func NewRemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePos
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.ExpectedWorkforceId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "expected_workforce_id", runtime.ParamLocationQuery, *params.ExpectedWorkforceId); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
 	}
 
 	req, err := http.NewRequest("POST", queryURL.String(), body)
@@ -31293,8 +35220,14 @@ func WithBaseURL(baseURL string) ClientOption {
 
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
+	// GetBotDetailsV1OrgsOrgIdBotDetailsGetWithResponse request
+	GetBotDetailsV1OrgsOrgIdBotDetailsGetWithResponse(ctx context.Context, orgId string, params *GetBotDetailsV1OrgsOrgIdBotDetailsGetParams, reqEditors ...RequestEditorFn) (*GetBotDetailsV1OrgsOrgIdBotDetailsGetResponse, error)
+
 	// ListBotTemplatesV1OrgsOrgIdBotTemplatesGetWithResponse request
 	ListBotTemplatesV1OrgsOrgIdBotTemplatesGetWithResponse(ctx context.Context, orgId string, reqEditors ...RequestEditorFn) (*ListBotTemplatesV1OrgsOrgIdBotTemplatesGetResponse, error)
+
+	// ListBotToolUsageV1OrgsOrgIdBotToolUsageGetWithResponse request
+	ListBotToolUsageV1OrgsOrgIdBotToolUsageGetWithResponse(ctx context.Context, orgId string, params *ListBotToolUsageV1OrgsOrgIdBotToolUsageGetParams, reqEditors ...RequestEditorFn) (*ListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse, error)
 
 	// ListBotsV1OrgsOrgIdBotsGetWithResponse request
 	ListBotsV1OrgsOrgIdBotsGetWithResponse(ctx context.Context, orgId string, params *ListBotsV1OrgsOrgIdBotsGetParams, reqEditors ...RequestEditorFn) (*ListBotsV1OrgsOrgIdBotsGetResponse, error)
@@ -31307,6 +35240,11 @@ type ClientWithResponsesInterface interface {
 	// ListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGetWithResponse request
 	ListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGetWithResponse(ctx context.Context, orgId string, params *ListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGetParams, reqEditors ...RequestEditorFn) (*ListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGetResponse, error)
 
+	// GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostWithBodyWithResponse request with any body
+	GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostResponse, error)
+
+	GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostWithResponse(ctx context.Context, orgId string, body GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostResponse, error)
+
 	// CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostWithBodyWithResponse request with any body
 	CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostResponse, error)
 
@@ -31314,6 +35252,11 @@ type ClientWithResponsesInterface interface {
 
 	// GetBotHostingOptionsV1OrgsOrgIdBotsHostingOptionsGetWithResponse request
 	GetBotHostingOptionsV1OrgsOrgIdBotsHostingOptionsGetWithResponse(ctx context.Context, orgId string, reqEditors ...RequestEditorFn) (*GetBotHostingOptionsV1OrgsOrgIdBotsHostingOptionsGetResponse, error)
+
+	// GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostWithBodyWithResponse request with any body
+	GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostResponse, error)
+
+	GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostWithResponse(ctx context.Context, orgId string, body GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostResponse, error)
 
 	// SearchBotsV1OrgsOrgIdBotsSearchPostWithBodyWithResponse request with any body
 	SearchBotsV1OrgsOrgIdBotsSearchPostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SearchBotsV1OrgsOrgIdBotsSearchPostResponse, error)
@@ -31357,6 +35300,14 @@ type ClientWithResponsesInterface interface {
 
 	// UnassignCredentialV1OrgsOrgIdBotsBotSlugCredentialsCredentialIdDeleteWithResponse request
 	UnassignCredentialV1OrgsOrgIdBotsBotSlugCredentialsCredentialIdDeleteWithResponse(ctx context.Context, orgId string, botSlug string, credentialId string, reqEditors ...RequestEditorFn) (*UnassignCredentialV1OrgsOrgIdBotsBotSlugCredentialsCredentialIdDeleteResponse, error)
+
+	// ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetWithResponse request
+	ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetResponse, error)
+
+	// CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostWithBodyWithResponse request with any body
+	CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostResponse, error)
+
+	CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostWithResponse(ctx context.Context, orgId string, botSlug string, body CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostResponse, error)
 
 	// ListBotFilesV1OrgsOrgIdBotsBotSlugFilesGetWithResponse request
 	ListBotFilesV1OrgsOrgIdBotsBotSlugFilesGetWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*ListBotFilesV1OrgsOrgIdBotsBotSlugFilesGetResponse, error)
@@ -31493,6 +35444,14 @@ type ClientWithResponsesInterface interface {
 	// ListCredentialsV1OrgsOrgIdCredentialsGetWithResponse request
 	ListCredentialsV1OrgsOrgIdCredentialsGetWithResponse(ctx context.Context, orgId string, params *ListCredentialsV1OrgsOrgIdCredentialsGetParams, reqEditors ...RequestEditorFn) (*ListCredentialsV1OrgsOrgIdCredentialsGetResponse, error)
 
+	// ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetWithResponse request
+	ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetWithResponse(ctx context.Context, orgId string, reqEditors ...RequestEditorFn) (*ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetResponse, error)
+
+	// TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostWithBodyWithResponse request with any body
+	TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostResponse, error)
+
+	TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostWithResponse(ctx context.Context, orgId string, body TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostJSONRequestBody, reqEditors ...RequestEditorFn) (*TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostResponse, error)
+
 	// GetCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksGetWithResponse request
 	GetCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksGetWithResponse(ctx context.Context, orgId string, credentialId string, reqEditors ...RequestEditorFn) (*GetCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksGetResponse, error)
 
@@ -31583,11 +35542,21 @@ type ClientWithResponsesInterface interface {
 	// RemoveMcpServerMemberV1OrgsOrgIdMcpServersMcpServerIdMembersActorTypeActorIdDeleteWithResponse request
 	RemoveMcpServerMemberV1OrgsOrgIdMcpServersMcpServerIdMembersActorTypeActorIdDeleteWithResponse(ctx context.Context, orgId string, mcpServerId string, actorType ActorType, actorId string, reqEditors ...RequestEditorFn) (*RemoveMcpServerMemberV1OrgsOrgIdMcpServersMcpServerIdMembersActorTypeActorIdDeleteResponse, error)
 
+	// SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutWithBodyWithResponse request with any body
+	SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutWithBodyWithResponse(ctx context.Context, orgId string, mcpServerId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutResponse, error)
+
+	SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutWithResponse(ctx context.Context, orgId string, mcpServerId string, body SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutResponse, error)
+
+	// GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetWithResponse request
+	GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetWithResponse(ctx context.Context, orgId string, mcpServerId string, reqEditors ...RequestEditorFn) (*GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetResponse, error)
+
 	// RefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPostWithResponse request
 	RefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPostWithResponse(ctx context.Context, orgId string, mcpServerId string, reqEditors ...RequestEditorFn) (*RefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPostResponse, error)
 
-	// RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostWithResponse request
-	RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostWithResponse(ctx context.Context, orgId string, mcpServerId string, reqEditors ...RequestEditorFn) (*RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostResponse, error)
+	// RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostWithBodyWithResponse request with any body
+	RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostWithBodyWithResponse(ctx context.Context, orgId string, mcpServerId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostResponse, error)
+
+	RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostWithResponse(ctx context.Context, orgId string, mcpServerId string, body RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostJSONRequestBody, reqEditors ...RequestEditorFn) (*RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostResponse, error)
 
 	// ListPacksV1OrgsOrgIdPacksGetWithResponse request
 	ListPacksV1OrgsOrgIdPacksGetWithResponse(ctx context.Context, orgId string, params *ListPacksV1OrgsOrgIdPacksGetParams, reqEditors ...RequestEditorFn) (*ListPacksV1OrgsOrgIdPacksGetResponse, error)
@@ -31715,8 +35684,18 @@ type ClientWithResponsesInterface interface {
 	// ListToolsV1OrgsOrgIdToolsGetWithResponse request
 	ListToolsV1OrgsOrgIdToolsGetWithResponse(ctx context.Context, orgId string, params *ListToolsV1OrgsOrgIdToolsGetParams, reqEditors ...RequestEditorFn) (*ListToolsV1OrgsOrgIdToolsGetResponse, error)
 
+	// SearchToolsV1OrgsOrgIdToolsSearchPostWithBodyWithResponse request with any body
+	SearchToolsV1OrgsOrgIdToolsSearchPostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SearchToolsV1OrgsOrgIdToolsSearchPostResponse, error)
+
+	SearchToolsV1OrgsOrgIdToolsSearchPostWithResponse(ctx context.Context, orgId string, body SearchToolsV1OrgsOrgIdToolsSearchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*SearchToolsV1OrgsOrgIdToolsSearchPostResponse, error)
+
 	// ListServableToolsV1OrgsOrgIdToolsServableGetWithResponse request
 	ListServableToolsV1OrgsOrgIdToolsServableGetWithResponse(ctx context.Context, orgId string, params *ListServableToolsV1OrgsOrgIdToolsServableGetParams, reqEditors ...RequestEditorFn) (*ListServableToolsV1OrgsOrgIdToolsServableGetResponse, error)
+
+	// SearchServableToolsV1OrgsOrgIdToolsServableSearchPostWithBodyWithResponse request with any body
+	SearchServableToolsV1OrgsOrgIdToolsServableSearchPostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SearchServableToolsV1OrgsOrgIdToolsServableSearchPostResponse, error)
+
+	SearchServableToolsV1OrgsOrgIdToolsServableSearchPostWithResponse(ctx context.Context, orgId string, body SearchServableToolsV1OrgsOrgIdToolsServableSearchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*SearchServableToolsV1OrgsOrgIdToolsServableSearchPostResponse, error)
 
 	// GetToolV1OrgsOrgIdToolsToolIdGetWithResponse request
 	GetToolV1OrgsOrgIdToolsToolIdGetWithResponse(ctx context.Context, orgId string, toolId string, reqEditors ...RequestEditorFn) (*GetToolV1OrgsOrgIdToolsToolIdGetResponse, error)
@@ -31763,22 +35742,22 @@ type ClientWithResponsesInterface interface {
 	ReassignColumnTasksV1OrgsOrgIdWorkforcesWorkforceSlugColumnsColumnIdReassignTasksPostWithResponse(ctx context.Context, orgId string, workforceSlug string, columnId string, body ReassignColumnTasksV1OrgsOrgIdWorkforcesWorkforceSlugColumnsColumnIdReassignTasksPostJSONRequestBody, reqEditors ...RequestEditorFn) (*ReassignColumnTasksV1OrgsOrgIdWorkforcesWorkforceSlugColumnsColumnIdReassignTasksPostResponse, error)
 
 	// ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetWithResponse request
-	ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetWithResponse(ctx context.Context, orgId string, workforceSlug string, reqEditors ...RequestEditorFn) (*ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetResponse, error)
+	ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetWithResponse(ctx context.Context, orgId string, workforceSlug string, params *ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetParams, reqEditors ...RequestEditorFn) (*ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetResponse, error)
 
 	// AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithBodyWithResponse request with any body
-	AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithBodyWithResponse(ctx context.Context, orgId string, workforceSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostResponse, error)
+	AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithBodyWithResponse(ctx context.Context, orgId string, workforceSlug string, params *AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostResponse, error)
 
-	AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithResponse(ctx context.Context, orgId string, workforceSlug string, body AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostResponse, error)
+	AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithResponse(ctx context.Context, orgId string, workforceSlug string, params *AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostParams, body AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostResponse, error)
 
 	// SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithBodyWithResponse request with any body
-	SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithBodyWithResponse(ctx context.Context, orgId string, workforceSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutResponse, error)
+	SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithBodyWithResponse(ctx context.Context, orgId string, workforceSlug string, params *SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutResponse, error)
 
-	SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithResponse(ctx context.Context, orgId string, workforceSlug string, body SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutJSONRequestBody, reqEditors ...RequestEditorFn) (*SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutResponse, error)
+	SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithResponse(ctx context.Context, orgId string, workforceSlug string, params *SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutParams, body SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutJSONRequestBody, reqEditors ...RequestEditorFn) (*SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutResponse, error)
 
 	// RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithBodyWithResponse request with any body
-	RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithBodyWithResponse(ctx context.Context, orgId string, workforceSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostResponse, error)
+	RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithBodyWithResponse(ctx context.Context, orgId string, workforceSlug string, params *RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostResponse, error)
 
-	RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithResponse(ctx context.Context, orgId string, workforceSlug string, body RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostJSONRequestBody, reqEditors ...RequestEditorFn) (*RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostResponse, error)
+	RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithResponse(ctx context.Context, orgId string, workforceSlug string, params *RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostParams, body RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostJSONRequestBody, reqEditors ...RequestEditorFn) (*RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostResponse, error)
 
 	// ListTasksV1OrgsOrgIdWorkforcesWorkforceSlugTasksGetWithResponse request
 	ListTasksV1OrgsOrgIdWorkforcesWorkforceSlugTasksGetWithResponse(ctx context.Context, orgId string, workforceSlug string, params *ListTasksV1OrgsOrgIdWorkforcesWorkforceSlugTasksGetParams, reqEditors ...RequestEditorFn) (*ListTasksV1OrgsOrgIdWorkforcesWorkforceSlugTasksGetResponse, error)
@@ -31837,6 +35816,29 @@ type ClientWithResponsesInterface interface {
 	UpdateWorkforceViewV1OrgsOrgIdWorkforcesWorkforceSlugViewsViewIdPatchWithResponse(ctx context.Context, orgId string, workforceSlug string, viewId string, body UpdateWorkforceViewV1OrgsOrgIdWorkforcesWorkforceSlugViewsViewIdPatchJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateWorkforceViewV1OrgsOrgIdWorkforcesWorkforceSlugViewsViewIdPatchResponse, error)
 }
 
+type GetBotDetailsV1OrgsOrgIdBotDetailsGetResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *BotDetailsResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r GetBotDetailsV1OrgsOrgIdBotDetailsGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetBotDetailsV1OrgsOrgIdBotDetailsGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type ListBotTemplatesV1OrgsOrgIdBotTemplatesGetResponse struct {
 	Body                          []byte
 	HTTPResponse                  *http.Response
@@ -31854,6 +35856,29 @@ func (r ListBotTemplatesV1OrgsOrgIdBotTemplatesGetResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ListBotTemplatesV1OrgsOrgIdBotTemplatesGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *BotToolUsageResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r ListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -31886,8 +35911,10 @@ func (r ListBotsV1OrgsOrgIdBotsGetResponse) StatusCode() int {
 type CreateBotV1OrgsOrgIdBotsPostResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON201      *BotResponse
-	JSON422      *struct {
+	JSON201      *struct {
+		union json.RawMessage
+	}
+	JSON422 *struct {
 		union json.RawMessage
 	}
 	ApplicationproblemJSON422 *struct {
@@ -31935,6 +35962,29 @@ func (r ListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGetResponse) StatusCode() 
 	return 0
 }
 
+type GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *BotDevicePresenceBatchResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostResponse struct {
 	Body                          []byte
 	HTTPResponse                  *http.Response
@@ -31975,6 +36025,29 @@ func (r GetBotHostingOptionsV1OrgsOrgIdBotsHostingOptionsGetResponse) Status() s
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GetBotHostingOptionsV1OrgsOrgIdBotsHostingOptionsGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *BotResourcesBatchResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -32028,9 +36101,11 @@ func (r ListBotWorkforcesV1OrgsOrgIdBotsBotIdWorkforcesGetResponse) StatusCode()
 }
 
 type DeleteBotV1OrgsOrgIdBotsBotSlugDeleteResponse struct {
-	Body                          []byte
-	HTTPResponse                  *http.Response
-	JSON200                       *BotResponse
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		union json.RawMessage
+	}
 	ApplicationproblemJSONDefault *ProblemDetails
 }
 
@@ -32051,9 +36126,11 @@ func (r DeleteBotV1OrgsOrgIdBotsBotSlugDeleteResponse) StatusCode() int {
 }
 
 type GetBotV1OrgsOrgIdBotsBotSlugGetResponse struct {
-	Body                          []byte
-	HTTPResponse                  *http.Response
-	JSON200                       *BotResponse
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		union json.RawMessage
+	}
 	ApplicationproblemJSONDefault *ProblemDetails
 }
 
@@ -32074,9 +36151,11 @@ func (r GetBotV1OrgsOrgIdBotsBotSlugGetResponse) StatusCode() int {
 }
 
 type UpdateBotV1OrgsOrgIdBotsBotSlugPatchResponse struct {
-	Body                          []byte
-	HTTPResponse                  *http.Response
-	JSON200                       *BotResponse
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		union json.RawMessage
+	}
 	ApplicationproblemJSONDefault *ProblemDetails
 }
 
@@ -32120,9 +36199,11 @@ func (r GetBotChatReadinessV1OrgsOrgIdBotsBotSlugChatReadinessGetResponse) Statu
 }
 
 type UpdateBotConfigV1OrgsOrgIdBotsBotSlugConfigPatchResponse struct {
-	Body                          []byte
-	HTTPResponse                  *http.Response
-	JSON200                       *BotResponse
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		union json.RawMessage
+	}
 	ApplicationproblemJSONDefault *ProblemDetails
 }
 
@@ -32251,6 +36332,58 @@ func (r UnassignCredentialV1OrgsOrgIdBotsBotSlugCredentialsCredentialIdDeleteRes
 	return 0
 }
 
+type ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *[]BotDeviceResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *EvalCopiesResponse
+	JSON422      *struct {
+		union json.RawMessage
+	}
+	ApplicationproblemJSON422 *struct {
+		union json.RawMessage
+	}
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type ListBotFilesV1OrgsOrgIdBotsBotSlugFilesGetResponse struct {
 	Body                          []byte
 	HTTPResponse                  *http.Response
@@ -32298,9 +36431,11 @@ func (r UpdateBotFilesV1OrgsOrgIdBotsBotSlugFilesPutResponse) StatusCode() int {
 }
 
 type FinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFinishOnboardingPostResponse struct {
-	Body                          []byte
-	HTTPResponse                  *http.Response
-	JSON200                       *BotResponse
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		union json.RawMessage
+	}
 	ApplicationproblemJSONDefault *ProblemDetails
 }
 
@@ -32390,9 +36525,11 @@ func (r RestartBotV1OrgsOrgIdBotsBotSlugRestartPostResponse) StatusCode() int {
 }
 
 type ResumeBotV1OrgsOrgIdBotsBotSlugResumePostResponse struct {
-	Body                          []byte
-	HTTPResponse                  *http.Response
-	JSON200                       *BotResponse
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		union json.RawMessage
+	}
 	ApplicationproblemJSONDefault *ProblemDetails
 }
 
@@ -32754,9 +36891,11 @@ func (r SetOptOutV1OrgsOrgIdBotsBotSlugSuggestionsOptOutPutResponse) StatusCode(
 }
 
 type SuspendBotV1OrgsOrgIdBotsBotSlugSuspendPostResponse struct {
-	Body                          []byte
-	HTTPResponse                  *http.Response
-	JSON200                       *BotResponse
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		union json.RawMessage
+	}
 	ApplicationproblemJSONDefault *ProblemDetails
 }
 
@@ -32999,6 +37138,52 @@ func (r ListCredentialsV1OrgsOrgIdCredentialsGetResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ListCredentialsV1OrgsOrgIdCredentialsGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *CredentialModelEffortsResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *CredentialKeyTestResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -33562,6 +37747,54 @@ func (r RemoveMcpServerMemberV1OrgsOrgIdMcpServersMcpServerIdMembersActorTypeAct
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r RemoveMcpServerMemberV1OrgsOrgIdMcpServersMcpServerIdMembersActorTypeActorIdDeleteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *PricedToolsSwitchResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		union json.RawMessage
+	}
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -34306,6 +38539,29 @@ func (r ListToolsV1OrgsOrgIdToolsGetResponse) StatusCode() int {
 	return 0
 }
 
+type SearchToolsV1OrgsOrgIdToolsSearchPostResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *PaginatedResponseToolResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r SearchToolsV1OrgsOrgIdToolsSearchPostResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SearchToolsV1OrgsOrgIdToolsSearchPostResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type ListServableToolsV1OrgsOrgIdToolsServableGetResponse struct {
 	Body                          []byte
 	HTTPResponse                  *http.Response
@@ -34323,6 +38579,29 @@ func (r ListServableToolsV1OrgsOrgIdToolsServableGetResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ListServableToolsV1OrgsOrgIdToolsServableGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SearchServableToolsV1OrgsOrgIdToolsServableSearchPostResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *PaginatedResponseToolServabilityResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r SearchServableToolsV1OrgsOrgIdToolsServableSearchPostResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SearchServableToolsV1OrgsOrgIdToolsServableSearchPostResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -35014,6 +39293,15 @@ func (r UpdateWorkforceViewV1OrgsOrgIdWorkforcesWorkforceSlugViewsViewIdPatchRes
 	return 0
 }
 
+// GetBotDetailsV1OrgsOrgIdBotDetailsGetWithResponse request returning *GetBotDetailsV1OrgsOrgIdBotDetailsGetResponse
+func (c *ClientWithResponses) GetBotDetailsV1OrgsOrgIdBotDetailsGetWithResponse(ctx context.Context, orgId string, params *GetBotDetailsV1OrgsOrgIdBotDetailsGetParams, reqEditors ...RequestEditorFn) (*GetBotDetailsV1OrgsOrgIdBotDetailsGetResponse, error) {
+	rsp, err := c.GetBotDetailsV1OrgsOrgIdBotDetailsGet(ctx, orgId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetBotDetailsV1OrgsOrgIdBotDetailsGetResponse(rsp)
+}
+
 // ListBotTemplatesV1OrgsOrgIdBotTemplatesGetWithResponse request returning *ListBotTemplatesV1OrgsOrgIdBotTemplatesGetResponse
 func (c *ClientWithResponses) ListBotTemplatesV1OrgsOrgIdBotTemplatesGetWithResponse(ctx context.Context, orgId string, reqEditors ...RequestEditorFn) (*ListBotTemplatesV1OrgsOrgIdBotTemplatesGetResponse, error) {
 	rsp, err := c.ListBotTemplatesV1OrgsOrgIdBotTemplatesGet(ctx, orgId, reqEditors...)
@@ -35021,6 +39309,15 @@ func (c *ClientWithResponses) ListBotTemplatesV1OrgsOrgIdBotTemplatesGetWithResp
 		return nil, err
 	}
 	return ParseListBotTemplatesV1OrgsOrgIdBotTemplatesGetResponse(rsp)
+}
+
+// ListBotToolUsageV1OrgsOrgIdBotToolUsageGetWithResponse request returning *ListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse
+func (c *ClientWithResponses) ListBotToolUsageV1OrgsOrgIdBotToolUsageGetWithResponse(ctx context.Context, orgId string, params *ListBotToolUsageV1OrgsOrgIdBotToolUsageGetParams, reqEditors ...RequestEditorFn) (*ListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse, error) {
+	rsp, err := c.ListBotToolUsageV1OrgsOrgIdBotToolUsageGet(ctx, orgId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse(rsp)
 }
 
 // ListBotsV1OrgsOrgIdBotsGetWithResponse request returning *ListBotsV1OrgsOrgIdBotsGetResponse
@@ -35058,6 +39355,23 @@ func (c *ClientWithResponses) ListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGetW
 	return ParseListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGetResponse(rsp)
 }
 
+// GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostWithBodyWithResponse request with arbitrary body returning *GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostResponse
+func (c *ClientWithResponses) GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostResponse, error) {
+	rsp, err := c.GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostWithBody(ctx, orgId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostResponse(rsp)
+}
+
+func (c *ClientWithResponses) GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostWithResponse(ctx context.Context, orgId string, body GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostResponse, error) {
+	rsp, err := c.GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPost(ctx, orgId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostResponse(rsp)
+}
+
 // CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostWithBodyWithResponse request with arbitrary body returning *CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostResponse
 func (c *ClientWithResponses) CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostResponse, error) {
 	rsp, err := c.CreateBotsFromPacksV1OrgsOrgIdBotsFromPackPostWithBody(ctx, orgId, contentType, body, reqEditors...)
@@ -35082,6 +39396,23 @@ func (c *ClientWithResponses) GetBotHostingOptionsV1OrgsOrgIdBotsHostingOptionsG
 		return nil, err
 	}
 	return ParseGetBotHostingOptionsV1OrgsOrgIdBotsHostingOptionsGetResponse(rsp)
+}
+
+// GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostWithBodyWithResponse request with arbitrary body returning *GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostResponse
+func (c *ClientWithResponses) GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostResponse, error) {
+	rsp, err := c.GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostWithBody(ctx, orgId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostResponse(rsp)
+}
+
+func (c *ClientWithResponses) GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostWithResponse(ctx context.Context, orgId string, body GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostResponse, error) {
+	rsp, err := c.GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPost(ctx, orgId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostResponse(rsp)
 }
 
 // SearchBotsV1OrgsOrgIdBotsSearchPostWithBodyWithResponse request with arbitrary body returning *SearchBotsV1OrgsOrgIdBotsSearchPostResponse
@@ -35221,6 +39552,32 @@ func (c *ClientWithResponses) UnassignCredentialV1OrgsOrgIdBotsBotSlugCredential
 		return nil, err
 	}
 	return ParseUnassignCredentialV1OrgsOrgIdBotsBotSlugCredentialsCredentialIdDeleteResponse(rsp)
+}
+
+// ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetWithResponse request returning *ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetResponse
+func (c *ClientWithResponses) ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetResponse, error) {
+	rsp, err := c.ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGet(ctx, orgId, botSlug, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetResponse(rsp)
+}
+
+// CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostWithBodyWithResponse request with arbitrary body returning *CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostResponse
+func (c *ClientWithResponses) CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostResponse, error) {
+	rsp, err := c.CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostResponse(rsp)
+}
+
+func (c *ClientWithResponses) CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostWithResponse(ctx context.Context, orgId string, botSlug string, body CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostResponse, error) {
+	rsp, err := c.CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPost(ctx, orgId, botSlug, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostResponse(rsp)
 }
 
 // ListBotFilesV1OrgsOrgIdBotsBotSlugFilesGetWithResponse request returning *ListBotFilesV1OrgsOrgIdBotsBotSlugFilesGetResponse
@@ -35664,6 +40021,32 @@ func (c *ClientWithResponses) ListCredentialsV1OrgsOrgIdCredentialsGetWithRespon
 	return ParseListCredentialsV1OrgsOrgIdCredentialsGetResponse(rsp)
 }
 
+// ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetWithResponse request returning *ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetResponse
+func (c *ClientWithResponses) ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetWithResponse(ctx context.Context, orgId string, reqEditors ...RequestEditorFn) (*ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetResponse, error) {
+	rsp, err := c.ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGet(ctx, orgId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetResponse(rsp)
+}
+
+// TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostWithBodyWithResponse request with arbitrary body returning *TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostResponse
+func (c *ClientWithResponses) TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostResponse, error) {
+	rsp, err := c.TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostWithBody(ctx, orgId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostResponse(rsp)
+}
+
+func (c *ClientWithResponses) TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostWithResponse(ctx context.Context, orgId string, body TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostJSONRequestBody, reqEditors ...RequestEditorFn) (*TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostResponse, error) {
+	rsp, err := c.TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPost(ctx, orgId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostResponse(rsp)
+}
+
 // GetCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksGetWithResponse request returning *GetCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksGetResponse
 func (c *ClientWithResponses) GetCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksGetWithResponse(ctx context.Context, orgId string, credentialId string, reqEditors ...RequestEditorFn) (*GetCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksGetResponse, error) {
 	rsp, err := c.GetCredentialBotLinksV1OrgsOrgIdCredentialsCredentialIdBotLinksGet(ctx, orgId, credentialId, reqEditors...)
@@ -35952,6 +40335,32 @@ func (c *ClientWithResponses) RemoveMcpServerMemberV1OrgsOrgIdMcpServersMcpServe
 	return ParseRemoveMcpServerMemberV1OrgsOrgIdMcpServersMcpServerIdMembersActorTypeActorIdDeleteResponse(rsp)
 }
 
+// SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutWithBodyWithResponse request with arbitrary body returning *SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutResponse
+func (c *ClientWithResponses) SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutWithBodyWithResponse(ctx context.Context, orgId string, mcpServerId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutResponse, error) {
+	rsp, err := c.SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutWithBody(ctx, orgId, mcpServerId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutResponse(rsp)
+}
+
+func (c *ClientWithResponses) SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutWithResponse(ctx context.Context, orgId string, mcpServerId string, body SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutResponse, error) {
+	rsp, err := c.SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPut(ctx, orgId, mcpServerId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutResponse(rsp)
+}
+
+// GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetWithResponse request returning *GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetResponse
+func (c *ClientWithResponses) GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetWithResponse(ctx context.Context, orgId string, mcpServerId string, reqEditors ...RequestEditorFn) (*GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetResponse, error) {
+	rsp, err := c.GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGet(ctx, orgId, mcpServerId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetResponse(rsp)
+}
+
 // RefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPostWithResponse request returning *RefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPostResponse
 func (c *ClientWithResponses) RefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPostWithResponse(ctx context.Context, orgId string, mcpServerId string, reqEditors ...RequestEditorFn) (*RefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPostResponse, error) {
 	rsp, err := c.RefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPost(ctx, orgId, mcpServerId, reqEditors...)
@@ -35961,9 +40370,17 @@ func (c *ClientWithResponses) RefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServe
 	return ParseRefreshMcpServerToolsV1OrgsOrgIdMcpServersMcpServerIdRefreshToolsPostResponse(rsp)
 }
 
-// RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostWithResponse request returning *RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostResponse
-func (c *ClientWithResponses) RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostWithResponse(ctx context.Context, orgId string, mcpServerId string, reqEditors ...RequestEditorFn) (*RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostResponse, error) {
-	rsp, err := c.RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPost(ctx, orgId, mcpServerId, reqEditors...)
+// RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostWithBodyWithResponse request with arbitrary body returning *RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostResponse
+func (c *ClientWithResponses) RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostWithBodyWithResponse(ctx context.Context, orgId string, mcpServerId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostResponse, error) {
+	rsp, err := c.RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostWithBody(ctx, orgId, mcpServerId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostResponse(rsp)
+}
+
+func (c *ClientWithResponses) RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostWithResponse(ctx context.Context, orgId string, mcpServerId string, body RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostJSONRequestBody, reqEditors ...RequestEditorFn) (*RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPostResponse, error) {
+	rsp, err := c.RestartMcpServerV1OrgsOrgIdMcpServersMcpServerIdRestartPost(ctx, orgId, mcpServerId, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -36384,6 +40801,23 @@ func (c *ClientWithResponses) ListToolsV1OrgsOrgIdToolsGetWithResponse(ctx conte
 	return ParseListToolsV1OrgsOrgIdToolsGetResponse(rsp)
 }
 
+// SearchToolsV1OrgsOrgIdToolsSearchPostWithBodyWithResponse request with arbitrary body returning *SearchToolsV1OrgsOrgIdToolsSearchPostResponse
+func (c *ClientWithResponses) SearchToolsV1OrgsOrgIdToolsSearchPostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SearchToolsV1OrgsOrgIdToolsSearchPostResponse, error) {
+	rsp, err := c.SearchToolsV1OrgsOrgIdToolsSearchPostWithBody(ctx, orgId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSearchToolsV1OrgsOrgIdToolsSearchPostResponse(rsp)
+}
+
+func (c *ClientWithResponses) SearchToolsV1OrgsOrgIdToolsSearchPostWithResponse(ctx context.Context, orgId string, body SearchToolsV1OrgsOrgIdToolsSearchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*SearchToolsV1OrgsOrgIdToolsSearchPostResponse, error) {
+	rsp, err := c.SearchToolsV1OrgsOrgIdToolsSearchPost(ctx, orgId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSearchToolsV1OrgsOrgIdToolsSearchPostResponse(rsp)
+}
+
 // ListServableToolsV1OrgsOrgIdToolsServableGetWithResponse request returning *ListServableToolsV1OrgsOrgIdToolsServableGetResponse
 func (c *ClientWithResponses) ListServableToolsV1OrgsOrgIdToolsServableGetWithResponse(ctx context.Context, orgId string, params *ListServableToolsV1OrgsOrgIdToolsServableGetParams, reqEditors ...RequestEditorFn) (*ListServableToolsV1OrgsOrgIdToolsServableGetResponse, error) {
 	rsp, err := c.ListServableToolsV1OrgsOrgIdToolsServableGet(ctx, orgId, params, reqEditors...)
@@ -36391,6 +40825,23 @@ func (c *ClientWithResponses) ListServableToolsV1OrgsOrgIdToolsServableGetWithRe
 		return nil, err
 	}
 	return ParseListServableToolsV1OrgsOrgIdToolsServableGetResponse(rsp)
+}
+
+// SearchServableToolsV1OrgsOrgIdToolsServableSearchPostWithBodyWithResponse request with arbitrary body returning *SearchServableToolsV1OrgsOrgIdToolsServableSearchPostResponse
+func (c *ClientWithResponses) SearchServableToolsV1OrgsOrgIdToolsServableSearchPostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SearchServableToolsV1OrgsOrgIdToolsServableSearchPostResponse, error) {
+	rsp, err := c.SearchServableToolsV1OrgsOrgIdToolsServableSearchPostWithBody(ctx, orgId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSearchServableToolsV1OrgsOrgIdToolsServableSearchPostResponse(rsp)
+}
+
+func (c *ClientWithResponses) SearchServableToolsV1OrgsOrgIdToolsServableSearchPostWithResponse(ctx context.Context, orgId string, body SearchServableToolsV1OrgsOrgIdToolsServableSearchPostJSONRequestBody, reqEditors ...RequestEditorFn) (*SearchServableToolsV1OrgsOrgIdToolsServableSearchPostResponse, error) {
+	rsp, err := c.SearchServableToolsV1OrgsOrgIdToolsServableSearchPost(ctx, orgId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSearchServableToolsV1OrgsOrgIdToolsServableSearchPostResponse(rsp)
 }
 
 // GetToolV1OrgsOrgIdToolsToolIdGetWithResponse request returning *GetToolV1OrgsOrgIdToolsToolIdGetResponse
@@ -36534,8 +40985,8 @@ func (c *ClientWithResponses) ReassignColumnTasksV1OrgsOrgIdWorkforcesWorkforceS
 }
 
 // ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetWithResponse request returning *ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetResponse
-func (c *ClientWithResponses) ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetWithResponse(ctx context.Context, orgId string, workforceSlug string, reqEditors ...RequestEditorFn) (*ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetResponse, error) {
-	rsp, err := c.ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGet(ctx, orgId, workforceSlug, reqEditors...)
+func (c *ClientWithResponses) ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetWithResponse(ctx context.Context, orgId string, workforceSlug string, params *ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetParams, reqEditors ...RequestEditorFn) (*ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGetResponse, error) {
+	rsp, err := c.ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersGet(ctx, orgId, workforceSlug, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -36543,16 +40994,16 @@ func (c *ClientWithResponses) ListWorkforceMembersV1OrgsOrgIdWorkforcesWorkforce
 }
 
 // AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithBodyWithResponse request with arbitrary body returning *AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostResponse
-func (c *ClientWithResponses) AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithBodyWithResponse(ctx context.Context, orgId string, workforceSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostResponse, error) {
-	rsp, err := c.AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithBody(ctx, orgId, workforceSlug, contentType, body, reqEditors...)
+func (c *ClientWithResponses) AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithBodyWithResponse(ctx context.Context, orgId string, workforceSlug string, params *AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostResponse, error) {
+	rsp, err := c.AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithBody(ctx, orgId, workforceSlug, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
 	return ParseAddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostResponse(rsp)
 }
 
-func (c *ClientWithResponses) AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithResponse(ctx context.Context, orgId string, workforceSlug string, body AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostResponse, error) {
-	rsp, err := c.AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPost(ctx, orgId, workforceSlug, body, reqEditors...)
+func (c *ClientWithResponses) AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostWithResponse(ctx context.Context, orgId string, workforceSlug string, params *AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostParams, body AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPostResponse, error) {
+	rsp, err := c.AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPost(ctx, orgId, workforceSlug, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -36560,16 +41011,16 @@ func (c *ClientWithResponses) AddWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceS
 }
 
 // SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithBodyWithResponse request with arbitrary body returning *SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutResponse
-func (c *ClientWithResponses) SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithBodyWithResponse(ctx context.Context, orgId string, workforceSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutResponse, error) {
-	rsp, err := c.SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithBody(ctx, orgId, workforceSlug, contentType, body, reqEditors...)
+func (c *ClientWithResponses) SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithBodyWithResponse(ctx context.Context, orgId string, workforceSlug string, params *SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutResponse, error) {
+	rsp, err := c.SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithBody(ctx, orgId, workforceSlug, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
 	return ParseSetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutResponse(rsp)
 }
 
-func (c *ClientWithResponses) SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithResponse(ctx context.Context, orgId string, workforceSlug string, body SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutJSONRequestBody, reqEditors ...RequestEditorFn) (*SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutResponse, error) {
-	rsp, err := c.SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPut(ctx, orgId, workforceSlug, body, reqEditors...)
+func (c *ClientWithResponses) SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutWithResponse(ctx context.Context, orgId string, workforceSlug string, params *SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutParams, body SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutJSONRequestBody, reqEditors ...RequestEditorFn) (*SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPutResponse, error) {
+	rsp, err := c.SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersPut(ctx, orgId, workforceSlug, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -36577,16 +41028,16 @@ func (c *ClientWithResponses) SetWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceS
 }
 
 // RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithBodyWithResponse request with arbitrary body returning *RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostResponse
-func (c *ClientWithResponses) RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithBodyWithResponse(ctx context.Context, orgId string, workforceSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostResponse, error) {
-	rsp, err := c.RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithBody(ctx, orgId, workforceSlug, contentType, body, reqEditors...)
+func (c *ClientWithResponses) RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithBodyWithResponse(ctx context.Context, orgId string, workforceSlug string, params *RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostResponse, error) {
+	rsp, err := c.RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithBody(ctx, orgId, workforceSlug, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
 	return ParseRemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostResponse(rsp)
 }
 
-func (c *ClientWithResponses) RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithResponse(ctx context.Context, orgId string, workforceSlug string, body RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostJSONRequestBody, reqEditors ...RequestEditorFn) (*RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostResponse, error) {
-	rsp, err := c.RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePost(ctx, orgId, workforceSlug, body, reqEditors...)
+func (c *ClientWithResponses) RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostWithResponse(ctx context.Context, orgId string, workforceSlug string, params *RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostParams, body RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostJSONRequestBody, reqEditors ...RequestEditorFn) (*RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePostResponse, error) {
+	rsp, err := c.RemoveWorkforceMembersV1OrgsOrgIdWorkforcesWorkforceSlugMembersDeletePost(ctx, orgId, workforceSlug, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -36775,6 +41226,39 @@ func (c *ClientWithResponses) UpdateWorkforceViewV1OrgsOrgIdWorkforcesWorkforceS
 	return ParseUpdateWorkforceViewV1OrgsOrgIdWorkforcesWorkforceSlugViewsViewIdPatchResponse(rsp)
 }
 
+// ParseGetBotDetailsV1OrgsOrgIdBotDetailsGetResponse parses an HTTP response from a GetBotDetailsV1OrgsOrgIdBotDetailsGetWithResponse call
+func ParseGetBotDetailsV1OrgsOrgIdBotDetailsGetResponse(rsp *http.Response) (*GetBotDetailsV1OrgsOrgIdBotDetailsGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetBotDetailsV1OrgsOrgIdBotDetailsGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BotDetailsResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListBotTemplatesV1OrgsOrgIdBotTemplatesGetResponse parses an HTTP response from a ListBotTemplatesV1OrgsOrgIdBotTemplatesGetWithResponse call
 func ParseListBotTemplatesV1OrgsOrgIdBotTemplatesGetResponse(rsp *http.Response) (*ListBotTemplatesV1OrgsOrgIdBotTemplatesGetResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -36791,6 +41275,39 @@ func ParseListBotTemplatesV1OrgsOrgIdBotTemplatesGetResponse(rsp *http.Response)
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest []BotTemplateResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse parses an HTTP response from a ListBotToolUsageV1OrgsOrgIdBotToolUsageGetWithResponse call
+func ParseListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse(rsp *http.Response) (*ListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BotToolUsageResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -36874,7 +41391,9 @@ func ParseCreateBotV1OrgsOrgIdBotsPostResponse(rsp *http.Response) (*CreateBotV1
 		response.ApplicationproblemJSON422 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest BotResponse
+		var dest struct {
+			union json.RawMessage
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -36908,6 +41427,39 @@ func ParseListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGetResponse(rsp *http.Re
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest BotChatCommandsLookup
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostResponse parses an HTTP response from a GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostWithResponse call
+func ParseGetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostResponse(rsp *http.Response) (*GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetBotsDevicePresenceV1OrgsOrgIdBotsDevicePresenceBatchPostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BotDevicePresenceBatchResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -36974,6 +41526,39 @@ func ParseGetBotHostingOptionsV1OrgsOrgIdBotsHostingOptionsGetResponse(rsp *http
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest BotHostingOptions
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostResponse parses an HTTP response from a GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostWithResponse call
+func ParseGetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostResponse(rsp *http.Response) (*GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetBotsResourcesV1OrgsOrgIdBotsResourcesBatchPostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BotResourcesBatchResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -37072,7 +41657,9 @@ func ParseDeleteBotV1OrgsOrgIdBotsBotSlugDeleteResponse(rsp *http.Response) (*De
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest BotResponse
+		var dest struct {
+			union json.RawMessage
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -37105,7 +41692,9 @@ func ParseGetBotV1OrgsOrgIdBotsBotSlugGetResponse(rsp *http.Response) (*GetBotV1
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest BotResponse
+		var dest struct {
+			union json.RawMessage
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -37138,7 +41727,9 @@ func ParseUpdateBotV1OrgsOrgIdBotsBotSlugPatchResponse(rsp *http.Response) (*Upd
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest BotResponse
+		var dest struct {
+			union json.RawMessage
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -37204,7 +41795,9 @@ func ParseUpdateBotConfigV1OrgsOrgIdBotsBotSlugConfigPatchResponse(rsp *http.Res
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest BotResponse
+		var dest struct {
+			union json.RawMessage
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -37401,6 +41994,90 @@ func ParseUnassignCredentialV1OrgsOrgIdBotsBotSlugCredentialsCredentialIdDeleteR
 	return response, nil
 }
 
+// ParseListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetResponse parses an HTTP response from a ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetWithResponse call
+func ParseListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetResponse(rsp *http.Response) (*ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListBotDevicesV1OrgsOrgIdBotsBotSlugDevicesGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []BotDeviceResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostResponse parses an HTTP response from a CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostWithResponse call
+func ParseCreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostResponse(rsp *http.Response) (*CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.Header.Get("Content-Type") == "application/json" && rsp.StatusCode == 422:
+		var dest struct {
+			union json.RawMessage
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case rsp.Header.Get("Content-Type") == "application/problem+json" && rsp.StatusCode == 422:
+		var dest struct {
+			union json.RawMessage
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest EvalCopiesResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListBotFilesV1OrgsOrgIdBotsBotSlugFilesGetResponse parses an HTTP response from a ListBotFilesV1OrgsOrgIdBotsBotSlugFilesGetWithResponse call
 func ParseListBotFilesV1OrgsOrgIdBotsBotSlugFilesGetResponse(rsp *http.Response) (*ListBotFilesV1OrgsOrgIdBotsBotSlugFilesGetResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -37482,7 +42159,9 @@ func ParseFinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFinishOnboardingPostResp
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest BotResponse
+		var dest struct {
+			union json.RawMessage
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -37614,7 +42293,9 @@ func ParseResumeBotV1OrgsOrgIdBotsBotSlugResumePostResponse(rsp *http.Response) 
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest BotResponse
+		var dest struct {
+			union json.RawMessage
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -38114,7 +42795,9 @@ func ParseSuspendBotV1OrgsOrgIdBotsBotSlugSuspendPostResponse(rsp *http.Response
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest BotResponse
+		var dest struct {
+			union json.RawMessage
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -38438,6 +43121,72 @@ func ParseListCredentialsV1OrgsOrgIdCredentialsGetResponse(rsp *http.Response) (
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest []CredentialResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetResponse parses an HTTP response from a ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetWithResponse call
+func ParseListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetResponse(rsp *http.Response) (*ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListCredentialModelEffortsV1OrgsOrgIdCredentialsModelEffortsGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CredentialModelEffortsResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostResponse parses an HTTP response from a TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostWithResponse call
+func ParseTestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostResponse(rsp *http.Response) (*TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TestCredentialKeysV1OrgsOrgIdCredentialsTestKeysPostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CredentialKeyTestResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -39231,6 +43980,74 @@ func ParseRemoveMcpServerMemberV1OrgsOrgIdMcpServersMcpServerIdMembersActorTypeA
 	}
 
 	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutResponse parses an HTTP response from a SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutWithResponse call
+func ParseSwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutResponse(rsp *http.Response) (*SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SwitchPricedToolsV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPutResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PricedToolsSwitchResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetResponse parses an HTTP response from a GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetWithResponse call
+func ParseGetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetResponse(rsp *http.Response) (*GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetPricedToolPricesV1OrgsOrgIdMcpServersMcpServerIdPricedToolsPricesGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			union json.RawMessage
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
 		var dest ProblemDetails
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -40289,6 +45106,39 @@ func ParseListToolsV1OrgsOrgIdToolsGetResponse(rsp *http.Response) (*ListToolsV1
 	return response, nil
 }
 
+// ParseSearchToolsV1OrgsOrgIdToolsSearchPostResponse parses an HTTP response from a SearchToolsV1OrgsOrgIdToolsSearchPostWithResponse call
+func ParseSearchToolsV1OrgsOrgIdToolsSearchPostResponse(rsp *http.Response) (*SearchToolsV1OrgsOrgIdToolsSearchPostResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SearchToolsV1OrgsOrgIdToolsSearchPostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PaginatedResponseToolResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListServableToolsV1OrgsOrgIdToolsServableGetResponse parses an HTTP response from a ListServableToolsV1OrgsOrgIdToolsServableGetWithResponse call
 func ParseListServableToolsV1OrgsOrgIdToolsServableGetResponse(rsp *http.Response) (*ListServableToolsV1OrgsOrgIdToolsServableGetResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -40305,6 +45155,39 @@ func ParseListServableToolsV1OrgsOrgIdToolsServableGetResponse(rsp *http.Respons
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest []ToolServabilityResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSearchServableToolsV1OrgsOrgIdToolsServableSearchPostResponse parses an HTTP response from a SearchServableToolsV1OrgsOrgIdToolsServableSearchPostWithResponse call
+func ParseSearchServableToolsV1OrgsOrgIdToolsServableSearchPostResponse(rsp *http.Response) (*SearchServableToolsV1OrgsOrgIdToolsServableSearchPostResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SearchServableToolsV1OrgsOrgIdToolsServableSearchPostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PaginatedResponseToolServabilityResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

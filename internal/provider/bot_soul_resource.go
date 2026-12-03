@@ -160,7 +160,12 @@ func (r *BotSoulResource) nativeBot(ctx context.Context, slug string, allowMissi
 		soulAPIError(diags, "reading the bot", bot.StatusCode())
 		return false
 	}
-	if !soulManagedRuntime(bot.JSON200.Harness, bot.JSON200.HostingType) {
+	decoded, err := client.DecodeBot(bot.Body)
+	if err != nil {
+		soulRequestError(diags, "decoding the bot", err)
+		return false
+	}
+	if !soulManagedRuntime(decoded.Harness, decoded.HostingType) {
 		diags.AddAttributeError(path.Root("bot_slug"), "Unsupported bot runtime",
 			"botyard_bot_soul supports only bots with harness = \"botyard_native\" and hosting_type = \"hosted\" or \"self_hosted\". "+
 				"OpenClaw and Claude Code bots manage their soul outside this resource.")

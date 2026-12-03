@@ -334,14 +334,18 @@ func (r *BotResource) Create(ctx context.Context, req resource.CreateRequest, re
 			fmt.Sprintf("Create returned HTTP %d: %s", apiResp.StatusCode(), describeAPIError(apiResp.Body)))
 		return
 	}
-	mapBotResource(apiResp.JSON201, &plan)
+	created, ok := decodeBotResponse(apiResp.Body, "Create", &resp.Diagnostics)
+	if !ok {
+		return
+	}
+	mapBotResource(created, &plan)
 	// The create POST embeds the config, so the 201 already reflects the merged
 	// desired_config — refresh the declared config leaves from it.
-	mapBotDesiredConfig(apiResp.JSON201.Harness, &apiResp.JSON201.DesiredConfig, plan.Config, plan.NativeConfig, &resp.Diagnostics)
+	mapBotDesiredConfig(created, plan.Config, plan.NativeConfig, &resp.Diagnostics)
 	// The bot exists from here on, so state is set even if a follow-up call
 	// fails: Terraform then taints the bot rather than orphaning it. The POST
 	// carried `resources`; the PATCH settles what it cannot carry.
-	settled, ok := r.applyRuntimeSettingsAfterCreate(ctx, want, apiResp.JSON201, false, &resp.Diagnostics)
+	settled, ok := r.applyRuntimeSettingsAfterCreate(ctx, want, created, false, &resp.Diagnostics)
 	mapBotResource(settled, &plan)
 	mapBotResources(settled, plan.Resources)
 	if !ok {
@@ -366,7 +370,14 @@ func (r *BotResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 		resp.Diagnostics.AddError("Error reading bot", err.Error())
 		return
 	}
-	switch botReadDisposition(apiResp.StatusCode(), apiResp.JSON200) {
+	var bot *client.Bot
+	if apiResp.JSON200 != nil {
+		var ok bool
+		if bot, ok = decodeBotResponse(apiResp.Body, "Read", &resp.Diagnostics); !ok {
+			return
+		}
+	}
+	switch botReadDisposition(apiResp.StatusCode(), bot) {
 	case botReadGone:
 		// A bot deletion is a soft-delete (desired_state=deleted) that the
 		// reconciler later purges — treat both "gone" (404) and "tombstoned"
@@ -379,9 +390,9 @@ func (r *BotResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 		// Import starts from a slug alone: no id has been read yet.
 		importing := state.ID.IsNull() || state.ID.IsUnknown()
 		declaredAvatar := state.AvatarURL
-		mapBotResource(apiResp.JSON200, &state)
-		mapBotResources(apiResp.JSON200, state.Resources)
-		mapBotDesiredConfig(apiResp.JSON200.Harness, &apiResp.JSON200.DesiredConfig, state.Config, state.NativeConfig, &resp.Diagnostics)
+		mapBotResource(bot, &state)
+		mapBotResources(bot, state.Resources)
+		mapBotDesiredConfig(bot, state.Config, state.NativeConfig, &resp.Diagnostics)
 		if importing {
 			var selector string
 			raw, d := req.Private.GetKey(ctx, packImportSelectorKey)
@@ -399,7 +410,7 @@ func (r *BotResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 			return
 		}
 		keepPackAvatar(&state, declaredAvatar)
-		state.SuggestionsOptOut = r.refreshSuggestionsOptOut(ctx, apiResp.JSON200, state.SuggestionsOptOut, &resp.Diagnostics)
+		state.SuggestionsOptOut = r.refreshSuggestionsOptOut(ctx, bot, state.SuggestionsOptOut, &resp.Diagnostics)
 		resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 	}
 }
@@ -488,7 +499,7 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	declaredAvatar := plan.AvatarURL
 	mapBotResource(final, &plan)
 	mapBotResources(final, plan.Resources)
-	mapBotDesiredConfig(final.Harness, &final.DesiredConfig, plan.Config, plan.NativeConfig, &resp.Diagnostics)
+	mapBotDesiredConfig(final, plan.Config, plan.NativeConfig, &resp.Diagnostics)
 	if plan.Pack != nil {
 		// Carry the install ids over from state, then refresh the live parts.
 		if state.Pack != nil {
@@ -508,7 +519,7 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 // in a BotConfigUpdate ({"config": {...}}). Returns the merged bot on success;
 // on failure it records a diagnostic and returns ok=false so the caller aborts
 // without setting state.
-func (r *BotResource) updateBotConfig(ctx context.Context, slug string, plan BotResourceModel, diags *diag.Diagnostics) (*client.BotResponse, bool) {
+func (r *BotResource) updateBotConfig(ctx context.Context, slug string, plan BotResourceModel, diags *diag.Diagnostics) (*client.Bot, bool) {
 	body, err := json.Marshal(map[string]json.RawMessage{"config": buildDeclaredConfigUpdatePatch(plan)})
 	if err != nil {
 		diags.AddError("Error encoding bot config", err.Error())
@@ -529,7 +540,7 @@ func (r *BotResource) updateBotConfig(ctx context.Context, slug string, plan Bot
 			fmt.Sprintf("Config update returned HTTP %d: %s", cfgResp.StatusCode(), describeAPIError(cfgResp.Body)))
 		return nil, false
 	}
-	return cfgResp.JSON200, true
+	return decodeBotResponse(cfgResp.Body, "Config update", diags)
 }
 
 func (r *BotResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -613,7 +624,7 @@ func buildBotCreateRequest(plan BotResourceModel) (*client.BotCreate, diag.Diagn
 		diags.AddError("Error encoding bot config", err.Error())
 		return nil, diags
 	}
-	request.Config = config
+	request.Config = &config
 	return request, diags
 }
 
@@ -672,7 +683,7 @@ const (
 // botReadDisposition is the pure, unit-testable Read decision. Delete is a
 // soft-delete that leaves a readable tombstone until the reconciler purges the
 // row, so a 200 with desired_state=deleted is treated the same as a 404.
-func botReadDisposition(status int, b *client.BotResponse) botReadResult {
+func botReadDisposition(status int, b *client.Bot) botReadResult {
 	if status == 404 {
 		return botReadGone
 	}
@@ -697,10 +708,10 @@ func botDeleteStatusAccepted(code int) bool {
 	}
 }
 
-// mapBotResource writes an API BotResponse into the resource model. It never
+// mapBotResource writes a decoded bot response into the resource model. It never
 // touches `tier` or `cluster_id` (deliberately not modeled) and reads back
 // `description`/`avatar_url` so server-applied defaults land in state.
-func mapBotResource(b *client.BotResponse, m *BotResourceModel) {
+func mapBotResource(b *client.Bot, m *BotResourceModel) {
 	m.Name = types.StringValue(b.Name)
 	m.Description = strPtrToStr(b.Description)
 	m.AvatarURL = strPtrToStr(b.AvatarUrl)

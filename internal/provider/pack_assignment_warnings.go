@@ -78,7 +78,11 @@ func livePackItems(ctx context.Context, data *providerData, slug string, kind pa
 	if bot.JSON200 == nil {
 		return skip(fmt.Errorf("reading the bot returned HTTP %d: %s", bot.StatusCode(), describeAPIError(bot.Body)))
 	}
-	botID := bot.JSON200.Id
+	decoded, err := client.DecodeBot(bot.Body)
+	if err != nil {
+		return skip(err)
+	}
+	botID := decoded.Id
 	var uid openapi_types.UUID
 	if err := uid.UnmarshalText([]byte(botID)); err != nil {
 		return skip(fmt.Errorf("bot id %q is not a UUID: %w", botID, err))
