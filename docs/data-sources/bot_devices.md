@@ -4,7 +4,8 @@ page_title: "botyard_bot_devices Data Source - Botyard"
 subcategory: ""
 description: |-
   Reads a self-hosted bot's enrolled machines (devices), whether its machine is connected right now, and the local host policy each machine last reported enforcing.
-  Use it in a check block or a precondition to assert that a self-hosted bot is connected and that its machine admits the host operations a configuration depends on, such as exec.
+  Use it in a check block or a precondition to warn when a self-hosted bot's machine is not connected, or when no active device reports the host operations a configuration depends on, such as exec.
+  presence and devices are two independent observations, read one after the other. presence is about whichever machine holds the bot's connection when it is read; each device's policy is that device's last report. They need not describe the same machine: a device replaced between the two reads can make both look healthy. Neither proves which machine runs the bot's turns.
   Everything a device reports about itself is reported, never verified: custody_tier is what the device claims about where it keeps its key, and reported_local_host_policy is the policy the daemon says it enforces on its own machine. Botyard cannot change either, and neither is an input to any authorization decision. Treat them as inventory and operator feedback, not as security guarantees.
   Read-only: this provider does not mint enrollment tokens or revoke devices.
 ---
@@ -13,7 +14,9 @@ description: |-
 
 Reads a self-hosted bot's enrolled machines (devices), whether its machine is connected right now, and the local host policy each machine last reported enforcing.
 
-Use it in a `check` block or a `precondition` to assert that a self-hosted bot is connected and that its machine admits the host operations a configuration depends on, such as `exec`.
+Use it in a `check` block or a `precondition` to warn when a self-hosted bot's machine is not connected, or when no active device reports the host operations a configuration depends on, such as `exec`.
+
+`presence` and `devices` are two independent observations, read one after the other. `presence` is about whichever machine holds the bot's connection when it is read; each device's policy is that device's last report. They need not describe the same machine: a device replaced between the two reads can make both look healthy. Neither proves which machine runs the bot's turns.
 
 Everything a device reports about itself is **reported, never verified**: `custody_tier` is what the device claims about where it keeps its key, and `reported_local_host_policy` is the policy the daemon says it enforces on its own machine. Botyard cannot change either, and neither is an input to any authorization decision. Treat them as inventory and operator feedback, not as security guarantees.
 
@@ -28,17 +31,19 @@ data "botyard_bot_devices" "runner" {
   bot_slug = "eks-runner"
 }
 
-# Warn on every plan and apply unless the bot's machine is connected and an
-# active device reports that it admits exec. The policy is reported by the
-# machine itself and never verified; this checks the operator's setup, it is
-# not a security control.
-check "runner_connected_and_allows_exec" {
+# Warn on every plan and apply unless two independent observations both hold:
+# the bot's machine is connected now, and some active device last reported exec
+# as enabled. They are separate reads and need not be the same machine: a device
+# replaced between them can satisfy both. The policy is reported by the machine
+# itself and never verified. This checks the operator's setup; it is not a
+# security control and does not prove which machine runs the bot's turns.
+check "runner_connected_and_a_device_reports_exec" {
   assert {
     condition = data.botyard_bot_devices.runner.presence == "connected" && anytrue([
       for d in data.botyard_bot_devices.runner.devices :
       d.status == "active" && try(contains(d.reported_local_host_policy.enabled_operations, "exec"), false)
     ])
-    error_message = "eks-runner is not connected, or its machine does not report exec as enabled."
+    error_message = "eks-runner's machine is not connected, or no active device reports exec as enabled."
   }
 }
 ```
@@ -53,8 +58,8 @@ check "runner_connected_and_allows_exec" {
 ### Read-Only
 
 - `devices` (Attributes List) Every device ever enrolled to the bot, newest first. Revoked devices are included, so the list answers which machines could act as this bot and when that stopped. (see [below for nested schema](#nestedatt--devices))
-- `presence` (String) Whether the bot's machine is connected to Botyard right now, as the API reports it: `connected` (it holds a live connection and takes turns), `held` (its connection dropped moments ago and is waiting to resume), `offline` (no machine is connected: none enrolled, never connected, or not connected now) or `unknown` (presence could not be read just now; this is not evidence that the machine is offline). Null when the bot runs on Botyard rather than on its owner's machine, so it has no machine presence. A message to a self-hosted bot is delivered only while its machine is connected.
-- `presence_last_seen_at` (String) When the bot's machine was last seen (RFC 3339), from the same presence reading. Null if it has no machine, never connected, or the bot runs on Botyard.
+- `presence` (String) Whether the bot's machine is connected to Botyard right now, as the API reports it: `connected` (it holds a live connection and takes turns), `held` (its connection dropped moments ago and is waiting to resume), `offline` (no machine is connected: none enrolled, never connected, or not connected now) or `unknown` (presence could not be read just now; this is not evidence that the machine is offline). Null when presence does not apply to the bot (the API answers `not_applicable`): only a self-hosted `botyard_native` bot has its turns gated on a connected machine, so a bot that runs on Botyard and a self-hosted bot on another harness, such as Claude Code, both read null. A message to a self-hosted native bot is delivered only while its machine is connected.
+- `presence_last_seen_at` (String) When the bot's machine was last seen (RFC 3339), from the same presence reading. Null if it has no machine or never connected, or when presence does not apply to the bot (see `presence`).
 
 <a id="nestedatt--devices"></a>
 ### Nested Schema for `devices`

@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -13,6 +14,8 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+
+	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
 )
 
 // fakeDeviceAPI serves exactly what the self-hosted read surface reads: the
@@ -68,10 +71,12 @@ func (a *fakeDeviceAPI) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPost && r.URL.Path == "/v1/orgs/org-1/bots/device-presence/batch":
 		raw, _ := io.ReadAll(r.Body)
 		a.presenceBodies = append(a.presenceBodies, string(raw))
-		var req struct {
-			BotSlugs []string `json:"bot_slugs"`
-		}
-		if err := json.Unmarshal(raw, &req); err != nil || len(req.BotSlugs) == 0 {
+		// Decode with the client's own request type, strictly, as the API does
+		// (additionalProperties: false), so a drift in the wire shape fails here.
+		var req client.BotDevicePresenceBatchRequest
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&req); err != nil || len(req.BotSlugs) == 0 {
 			reply(http.StatusUnprocessableEntity, `{"detail":"bot_slugs required"}`)
 			return
 		}

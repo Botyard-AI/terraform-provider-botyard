@@ -87,8 +87,12 @@ func (d *BotDevicesDataSource) Schema(_ context.Context, _ datasource.SchemaRequ
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Reads a self-hosted bot's enrolled machines (devices), whether its machine is connected " +
 			"right now, and the local host policy each machine last reported enforcing.\n\n" +
-			"Use it in a `check` block or a `precondition` to assert that a self-hosted bot is connected and that its " +
-			"machine admits the host operations a configuration depends on, such as `exec`.\n\n" +
+			"Use it in a `check` block or a `precondition` to warn when a self-hosted bot's machine is not connected, " +
+			"or when no active device reports the host operations a configuration depends on, such as `exec`.\n\n" +
+			"`presence` and `devices` are two independent observations, read one after the other. `presence` is " +
+			"about whichever machine holds the bot's connection when it is read; each device's policy is that " +
+			"device's last report. They need not describe the same machine: a device replaced between the two reads " +
+			"can make both look healthy. Neither proves which machine runs the bot's turns.\n\n" +
 			"Everything a device reports about itself is **reported, never verified**: `custody_tier` is what the device " +
 			"claims about where it keeps its key, and `reported_local_host_policy` is the policy the daemon says it " +
 			"enforces on its own machine. Botyard cannot change either, and neither is an input to any authorization " +
@@ -103,10 +107,13 @@ func (d *BotDevicesDataSource) Schema(_ context.Context, _ datasource.SchemaRequ
 				"`connected` (it holds a live connection and takes turns), `held` (its connection dropped moments ago and " +
 				"is waiting to resume), `offline` (no machine is connected: none enrolled, never connected, or not " +
 				"connected now) or `unknown` (presence could not be read just now; this is not evidence that the machine " +
-				"is offline). Null when the bot runs on Botyard rather than on its owner's machine, so it has no machine " +
-				"presence. A message to a self-hosted bot is delivered only while its machine is connected."),
+				"is offline). Null when presence does not apply to the bot (the API answers `not_applicable`): only a " +
+				"self-hosted `botyard_native` bot has its turns gated on a connected machine, so a bot that runs on " +
+				"Botyard and a self-hosted bot on another harness, such as Claude Code, both read null. A message to a " +
+				"self-hosted native bot is delivered only while its machine is connected."),
 			"presence_last_seen_at": str("When the bot's machine was last seen (RFC 3339), from the same presence " +
-				"reading. Null if it has no machine, never connected, or the bot runs on Botyard."),
+				"reading. Null if it has no machine or never connected, or when presence does not apply to the bot " +
+				"(see `presence`)."),
 			"devices": schema.ListNestedAttribute{
 				Computed: true,
 				MarkdownDescription: "Every device ever enrolled to the bot, newest first. Revoked devices are " +
@@ -199,9 +206,11 @@ func (d *BotDevicesDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 }
 
-// readPresence asks the presence batch endpoint about one bot. A bot that runs
-// on Botyard answers not_applicable, which maps to null presence: the API has
-// no machine status for it, and the provider does not invent one.
+// readPresence asks the presence batch endpoint about one bot. A bot whose
+// turns are not gated on a connected machine (anything but a self-hosted
+// botyard_native bot, including self-hosted Claude Code) answers
+// not_applicable, which maps to null presence: the API has no machine status
+// for it, and the provider does not invent one.
 func (d *BotDevicesDataSource) readPresence(ctx context.Context, slug string) (types.String, types.String, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	null := types.StringNull()
