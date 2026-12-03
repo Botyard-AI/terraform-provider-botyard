@@ -332,3 +332,96 @@ func TestDeletionProtection_TerraformTaintedRefusedAtApply(t *testing.T) {
 		})
 	}
 }
+
+func setFake(api *fakeNativeBotAPI, change func(*fakeNativeBotAPI)) {
+	api.mu.Lock()
+	defer api.mu.Unlock()
+	change(api)
+}
+
+// The same holds when every write succeeds but the final response cannot be
+// mapped: the config PATCH answers 200 with a valid bot whose desired_config
+// is unreadable. Update reports the error and keeps the protected checkpoint.
+func TestDeletionProtection_TerraformUnreadableConfigStaysProtected(t *testing.T) {
+	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
+	t.Setenv("TF_ACC_TEMP_DIR", t.TempDir())
+	api, srv := newFakeNativeBotAPI(t)
+	protected := nativeProtectionConfig(srv.URL, "", "", "")
+	off := nativeProtectionConfig(srv.URL, "false", "", "")
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy: func(_ *terraform.State) error {
+			if exists, deletes := fakeBotCounts(api); exists || deletes != 1 {
+				return fmt.Errorf("teardown: exists=%v deletes=%d", exists, deletes)
+			}
+			return nil
+		},
+		Steps: []resource.TestStep{
+			{Config: protected},
+			{Config: off, PreConfig: func() { setFake(api, func(a *fakeNativeBotAPI) { a.unreadableConfig = true }) },
+				ExpectError: regexp.MustCompile(`Unreadable bot config`)},
+			{Config: off, Destroy: true, PlanOnly: true, ExpectError: regexp.MustCompile(`Bot is protected from deletion`)},
+			{Config: off, PreConfig: func() { setFake(api, func(a *fakeNativeBotAPI) { a.unreadableConfig = false }) },
+				Check: resource.TestCheckResourceAttr(protectedNativeBot, "deletion_protection", "false")},
+		},
+	})
+}
+
+// unclassifiedReplacementConfig is an unprotected native bot that leaves
+// harness to state and declares no native_config, so a refresh that finds a
+// harness this provider does not recognize changes nothing in the plan.
+func unclassifiedReplacementConfig(t *testing.T, endpoint, attrs, tail string) string {
+	t.Helper()
+	cfg := nativeProtectionConfig(endpoint, "false", attrs, tail)
+	bare := strings.Replace(cfg, "  native_config = {\n    tool_search = { mode = \"off\" }\n  }\n", "", 1)
+	bare = strings.Replace(bare, "  harness      = \"botyard_native\"\n", "", 1)
+	if strings.Contains(bare, "native_config") || strings.Contains(bare, "harness") {
+		t.Fatal("test fixture did not drop native_config and harness")
+	}
+	return bare
+}
+
+const unknownFakeHarness = "future_runtime"
+
+// An unprotected bot refreshed to a runtime this provider does not recognize
+// may not be deleted (the 0.9 rule). A lifecycle-triggered replacement, which
+// core replans with a null prior state, is refused too, before any create.
+func TestDeletionProtection_TerraformUnclassifiedTriggeredReplacementRefused(t *testing.T) {
+	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
+	t.Setenv("TF_ACC_TEMP_DIR", t.TempDir())
+	api, srv := newFakeNativeBotAPI(t)
+	trigger := func(input string) string {
+		return fmt.Sprintf("\nresource \"terraform_data\" \"trigger\" { input = %q }\n", input)
+	}
+	lifecycle := "  lifecycle { replace_triggered_by = [terraform_data.trigger] }\n"
+	before := unclassifiedReplacementConfig(t, srv.URL, lifecycle, trigger("before"))
+	after := unclassifiedReplacementConfig(t, srv.URL, lifecycle, trigger("after"))
+	unclassified := regexp.MustCompile(`Bot runtime must be classified before deletion`)
+	calls := func(step string, wantCreates, wantDeletes int) error {
+		if creates, deletes := fakeBotCalls(api); creates != wantCreates || deletes != wantDeletes {
+			return fmt.Errorf("%s: creates=%d (want %d) deletes=%d (want %d)", step, creates, wantCreates, deletes, wantDeletes)
+		}
+		return nil
+	}
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy: func(_ *terraform.State) error {
+			return calls("teardown", 2, 2)
+		},
+		Steps: []resource.TestStep{
+			{Config: before, Check: resource.TestCheckResourceAttr(protectedNativeBot, "deletion_protection", "false")},
+			{RefreshState: true, PreConfig: func() { setFake(api, func(a *fakeNativeBotAPI) { a.harness = unknownFakeHarness }) },
+				Check: resource.TestCheckResourceAttr(protectedNativeBot, "harness", unknownFakeHarness)},
+			{Config: before, Destroy: true, PlanOnly: true, ExpectError: unclassified},
+			{Config: after, PlanOnly: true, ExpectError: unclassified},
+			{Config: after, ExpectError: unclassified},
+			// Classified again, the same replacement goes through.
+			{Config: after, PreConfig: func() {
+				if err := calls("refused replacement", 1, 0); err != nil {
+					t.Error(err)
+				}
+				setFake(api, func(a *fakeNativeBotAPI) { a.harness = "" })
+			}, Check: func(_ *terraform.State) error { return calls("classified replacement", 2, 1) }},
+		},
+	})
+}

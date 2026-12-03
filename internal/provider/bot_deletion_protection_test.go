@@ -379,3 +379,104 @@ func untaintLegacyTestBot(t *testing.T, root string) {
 		t.Fatalf("untaint isolated fake bot: %v: %s", err, out)
 	}
 }
+
+// The private record says why a saved bot may not be replaced: protection
+// first, then an unclassified runtime. Only an unprotected, classified bot has
+// no record.
+func TestDeletionProtection_MarkerMatrix(t *testing.T) {
+	for _, harness := range protectionHarnesses {
+		for _, protection := range protectionValues {
+			t.Run(harness.name+"/"+protection.name, func(t *testing.T) {
+				saved := botResourceModel()
+				saved.Harness = harness.value
+				saved.DeletionProtection = protection.value
+				want := ""
+				switch {
+				case protection.protected:
+					want = deletionMarkerProtected
+				case !harness.classified:
+					want = deletionMarkerUnclassified
+				}
+				if got := deletionMarker(saved); got != want {
+					t.Fatalf("deletionMarker = %q, want %q", got, want)
+				}
+			})
+		}
+	}
+}
+
+type fakePrivate map[string][]byte
+
+func (p fakePrivate) GetKey(_ context.Context, key string) ([]byte, diag.Diagnostics) {
+	return p[key], nil
+}
+
+func (p fakePrivate) SetKey(_ context.Context, key string, value []byte) diag.Diagnostics {
+	if len(value) == 0 {
+		delete(p, key)
+	} else {
+		p[key] = value
+	}
+	return nil
+}
+
+// A null-prior-state replan (-replace, replace_triggered_by) refuses by the
+// record alone. An unrecognized record fails closed as protected.
+func TestDeletionProtection_RefuseMarkedReplacement(t *testing.T) {
+	cases := []struct {
+		marker, want string
+	}{
+		{"", ""},
+		{deletionMarkerProtected, "Bot is protected from replacement"},
+		{deletionMarkerUnclassified, "Bot runtime must be classified before deletion"},
+		{`"something-else"`, "Bot is protected from replacement"},
+	}
+	for _, tc := range cases {
+		t.Run("marker_"+tc.marker, func(t *testing.T) {
+			p := fakePrivate{}
+			p.SetKey(context.Background(), deletionProtectedPrivateKey, []byte(tc.marker))
+			plan := botResourceModel()
+			plan.Name = types.StringValue("my-bot")
+			var diags diag.Diagnostics
+			refuseMarkedReplacement(context.Background(), p, plan, &diags)
+			if tc.want == "" {
+				if diags.HasError() {
+					t.Fatalf("unmarked replacement refused: %v", diags)
+				}
+				return
+			}
+			if !diags.HasError() || diags.Errors()[0].Summary() != tc.want {
+				t.Fatalf("want %q, got %v", tc.want, diags)
+			}
+		})
+	}
+}
+
+// A saved state's record, read back by a null-state replan, refuses exactly
+// what allowBotDeletion refuses: a protected bot, and an unprotected one
+// whose runtime is unclassified.
+func TestDeletionProtection_MarkerRoundTrip(t *testing.T) {
+	for _, harness := range protectionHarnesses {
+		for _, protection := range protectionValues {
+			if harness.value.IsUnknown() || protection.value.IsUnknown() {
+				continue // a saved state is never unknown
+			}
+			t.Run(harness.name+"/"+protection.name, func(t *testing.T) {
+				state := botResourceModel()
+				state.Slug = types.StringValue("my-bot")
+				state.Harness = harness.value
+				state.DeletionProtection = protection.value
+				p := fakePrivate{}
+				var diags diag.Diagnostics
+				setDeletionMarker(context.Background(), p, state, &diags)
+				if diags.HasError() {
+					t.Fatal(diags)
+				}
+				refuseMarkedReplacement(context.Background(), p, state, &diags)
+				if wantRefused := protection.protected || !harness.classified; diags.HasError() != wantRefused {
+					t.Fatalf("refused=%v want %v: %v", diags.HasError(), wantRefused, diags)
+				}
+			})
+		}
+	}
+}

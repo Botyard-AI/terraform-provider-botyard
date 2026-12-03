@@ -46,7 +46,13 @@ type fakeNativeBotAPI struct {
 	// failPatch makes the bot metadata PATCH fail with a 500, to test what
 	// a failed update leaves in state.
 	failPatch bool
-	refused   []string
+	// unreadableConfig makes the config PATCH answer 200 with a valid bot
+	// whose desired_config cannot be decoded.
+	unreadableConfig bool
+	// harness, when set, is the harness the fake reports instead of the
+	// one its shape implies, e.g. one this provider does not recognize.
+	harness string
+	refused []string
 }
 
 const fakeLegacyPromptTemplate = "legacy server-side soul"
@@ -110,6 +116,10 @@ func (a *fakeNativeBotAPI) serve(w http.ResponseWriter, r *http.Request) {
 		a.writeBot(w, http.StatusOK)
 	case r.Method == http.MethodPatch && r.URL.Path == bot+"/config" && a.exists:
 		if !a.applyConfig(w, r) {
+			return
+		}
+		if a.unreadableConfig {
+			a.writeBotWithConfig(w, http.StatusOK, json.RawMessage(`"unreadable"`))
 			return
 		}
 		a.writeBot(w, http.StatusOK)
@@ -251,6 +261,12 @@ type fakeOpenClawDesiredConfig struct {
 }
 
 func (a *fakeNativeBotAPI) writeBot(w http.ResponseWriter, status int) {
+	a.writeBotWithConfig(w, status, nil)
+}
+
+// writeBotWithConfig writes the bot, with desiredConfig in place of the
+// fake's own desired_config when it is not nil.
+func (a *fakeNativeBotAPI) writeBotWithConfig(w http.ResponseWriter, status int, desiredConfig json.RawMessage) {
 	dc := fakeNativeDesiredConfig{
 		BotType:    "native",
 		Model:      fakeModelRef{Provider: "botyard", Model: "m"},
@@ -276,6 +292,12 @@ func (a *fakeNativeBotAPI) writeBot(w http.ResponseWriter, status int) {
 	}
 	if err != nil {
 		a.t.Errorf("encode desired_config: %v", err)
+	}
+	if desiredConfig != nil {
+		dcRaw = desiredConfig
+	}
+	if a.harness != "" {
+		harness = a.harness
 	}
 	b, err := json.Marshal(fakeNativeBot{
 		ID: "b-1", Slug: "native-probe", OrgID: "org-1", ClusterID: "c-1",

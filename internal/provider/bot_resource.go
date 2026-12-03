@@ -176,7 +176,7 @@ func (r *BotResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 					"hides tainted state from the provider while planning. To delete or replace the bot intentionally, " +
 					"set `false` and apply that change on its own first: the check reads the saved state, so turning it off " +
 					"in the same plan as the destroy or replacement still fails, and it is saved only when that apply " +
-					"succeeds. A bot whose saved `harness` is missing or unrecognized is never deleted, even with `false`. " +
+					"succeeds. A bot whose saved `harness` is missing or unrecognized is never deleted or replaced, even with `false`. " +
 					"Imported bots and state from earlier provider versions are protected. Provider-only: never sent to the API.",
 			},
 			"hosting_type": schema.StringAttribute{
@@ -311,12 +311,10 @@ func (r *BotResource) Create(ctx context.Context, req resource.CreateRequest, re
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	// Record the planned protection before the bot exists, so a bot that is
-	// saved tainted after a partial create keeps the private record in step.
 	normalizeDeletionProtection(&plan)
-	if resp.Private != nil {
-		setDeletionProtectedPrivate(ctx, resp.Private, deletionProtected(plan.DeletionProtection), &resp.Diagnostics)
-	}
+	// Whatever state this saves, including a partial create that core then
+	// taints, the private record matches it.
+	defer func() { syncDeletionMarker(ctx, resp.State, resp.Private, &resp.Diagnostics) }()
 
 	if plan.Pack != nil {
 		r.createFromPack(ctx, plan, resp)
@@ -421,10 +419,10 @@ func (r *BotResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 		// Imported bots and state saved by an earlier provider have no value:
 		// both are protected, so persist the default instead of planning it.
 		normalizeDeletionProtection(&state)
-		if resp.Private != nil {
-			setDeletionProtectedPrivate(ctx, resp.Private, deletionProtected(state.DeletionProtection), &resp.Diagnostics)
-		}
 		resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+		// A refresh that finds the runtime unclassified records that too, so a
+		// later -replace or replace_triggered_by is refused.
+		syncDeletionMarker(ctx, resp.State, resp.Private, &resp.Diagnostics)
 	}
 }
 
@@ -458,17 +456,15 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	checkpoint.SuggestionsOptOut = optOut
 	// deletion_protection is provider-only. Turning it on only adds
 	// protection, so that is recorded at once and survives a later failure.
-	// Turning it off is recorded only when the whole update succeeds (the
-	// final State.Set below): a failed apply must leave the bot protected,
-	// or the next plan could destroy it. The private record follows the same
-	// rule; ModifyPlan seeded it with the prior value.
+	// Turning it off is recorded only when the whole update succeeds with no
+	// error at all (the final State.Set below): a failed apply must leave the
+	// bot protected, or the next plan could destroy it. The private record is
+	// written last, from whatever state this returns.
+	defer func() { syncDeletionMarker(ctx, resp.State, resp.Private, &resp.Diagnostics) }()
 	normalizeDeletionProtection(&plan)
 	normalizeDeletionProtection(&checkpoint)
 	if deletionProtected(plan.DeletionProtection) {
 		checkpoint.DeletionProtection = plan.DeletionProtection
-		if resp.Private != nil {
-			setDeletionProtectedPrivate(ctx, resp.Private, true, &resp.Diagnostics)
-		}
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &checkpoint)...)
 	if resp.Diagnostics.HasError() {
@@ -527,6 +523,11 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	mapBotResource(final, &plan)
 	mapBotResources(final, plan.Resources)
 	mapBotDesiredConfig(final, plan.Config, plan.NativeConfig, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		// The response could not be mapped: keep the checkpoint, which
+		// still holds the saved protection.
+		return
+	}
 	if plan.Pack != nil {
 		// Carry the install ids over from state, then refresh the live parts.
 		if state.Pack != nil {
@@ -538,11 +539,11 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	}
 	keepPackAvatar(&plan, declaredAvatar)
 	plan.SuggestionsOptOut = optOut
-	// Every write succeeded: only now may an opt-out of deletion protection
-	// reach state and the private record.
-	if resp.Private != nil {
-		setDeletionProtectedPrivate(ctx, resp.Private, deletionProtected(plan.DeletionProtection), &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
 	}
+	// Every write and every mapping succeeded: only now may an opt-out of
+	// deletion protection reach state, and then the private record.
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
