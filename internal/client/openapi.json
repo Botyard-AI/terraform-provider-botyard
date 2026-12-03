@@ -69040,6 +69040,303 @@
         ],
         "title": "History"
       },
+      "HostBrowserHelperPolicy": {
+        "properties": {
+          "node": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Node",
+            "description": "The Node executable."
+          },
+          "script": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Script",
+            "description": "The helper's entry script (`src/main.mjs`)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "node",
+          "script"
+        ],
+        "title": "HostBrowserHelperPolicy"
+      },
+      "HostBrowserPolicy": {
+        "properties": {
+          "executable": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Executable",
+            "description": "The Chrome executable."
+          },
+          "mmap_shim": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mmap Shim",
+            "description": "The mmap shim loaded through `LD_PRELOAD`, required under Kata; unset\nmeans no preload."
+          },
+          "library_path": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Library Path",
+            "description": "Directories prepended through `LD_LIBRARY_PATH` (the pinned GLib), at\nmost eight.",
+            "default": []
+          },
+          "cache_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Dir",
+            "description": "Chrome's disk cache directory, on block-backed storage (never tmpfs or\nvirtiofs). Unset means `/var/cache/botyard-browser`."
+          },
+          "display": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display",
+            "description": "The X display (`:N` or `:N.S`) for a headed browser; unset means\nheadless. With `view` set the view's display wins, and this must be unset\nor name the same display."
+          },
+          "allow_unsandboxed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Unsandboxed",
+            "description": "Permit `--no-sandbox` when the probe finds the sandbox unavailable.\nUnset means false: an unavailable sandbox then refuses to launch."
+          },
+          "helper": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HostBrowserHelperPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Playwright helper behind the agent-facing browser tool. Unset means\nthe browser runs (a human can still use it) but the tool refuses."
+          },
+          "view": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HostBrowserViewPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The human view (Xvfb, VNC and noVNC); unset means none."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "executable"
+        ],
+        "title": "HostBrowserPolicy"
+      },
+      "HostBrowserViewPolicy": {
+        "properties": {
+          "xvfb": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Xvfb",
+            "description": "The Xvfb executable."
+          },
+          "x11vnc": {
+            "type": "string",
+            "minLength": 1,
+            "title": "X11Vnc",
+            "description": "The x11vnc executable."
+          },
+          "websockify": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Websockify",
+            "description": "The websockify executable."
+          },
+          "novnc": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Novnc",
+            "description": "The noVNC static client directory, served by `websockify --web`."
+          },
+          "display": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display",
+            "description": "The X display (`:N`, no screen) the view and the browser run on. Unset\nmeans `:99`."
+          },
+          "vnc_port": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 65535.0,
+                "minimum": 1024.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vnc Port",
+            "description": "x11vnc's loopback port. Unset means 5900. Distinct from `web_port` and\nfrom the browser's DevTools port."
+          },
+          "web_port": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 65535.0,
+                "minimum": 1024.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Web Port",
+            "description": "websockify's loopback port, the Bot Page target. Unset means 6080."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "xvfb",
+          "x11vnc",
+          "websockify",
+          "novnc"
+        ],
+        "title": "HostBrowserViewPolicy"
+      },
+      "HostPolicy": {
+        "properties": {
+          "service_owner": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "disabled",
+                  "native"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Owner",
+            "description": "Native service ownership. `native`: one daemon owns a separate native\nservice namespace. `disabled`: the native supervisor is not constructed\n(no turn capability, no host services). Unset means `disabled`."
+          },
+          "enabled": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write",
+                "patch",
+                "exec",
+                "process_status",
+                "process_cancel",
+                "sudo_exec",
+                "service_register",
+                "service_start",
+                "service_stop",
+                "service_restart",
+                "service_status",
+                "service_list",
+                "service_logs",
+                "service_unregister"
+              ]
+            },
+            "type": "array",
+            "title": "Enabled",
+            "description": "The daemon tools the host owner grants, by policy variant\n(`daemon_tools.proto`'s `policy_variant`). Empty means none, not all.\nDuplicates are harmless: the daemon reads a set.\n\nThe `in` list repeats every `policy_variant`, in declaration order,\nbecause a rule cannot read another file's options.\nCore's model generator refuses to run, `--check` included, unless the\ntwo are equal, so the schema accepts exactly the members the daemon\nserves.",
+            "default": []
+          },
+          "root": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Root",
+            "description": "The file API root, an absolute path. Required for any enabled host\noperation; unset means no file root."
+          },
+          "allow_sudo": {
+            "type": "boolean",
+            "title": "Allow Sudo",
+            "description": "Explicit host-owner opt-in for elevation through `sudo_exec`.",
+            "default": false
+          },
+          "sudo_executables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sudo Executables",
+            "description": "Absolute executables allowed through sudo. Empty means unrestricted: the\ngrant of `sudo_exec` is the decision, and this list only ever restricts\nbelow it.",
+            "default": []
+          },
+          "child_oom_score_adj": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Child Oom Score Adj",
+            "description": "Linux OOM victim preference for every command the daemon spawns, a floor\nthe daemon raises above its own score. Unset means 500. Ignored off Linux."
+          },
+          "browser": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HostBrowserPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The daemon-owned browser (#2880). Unset means no browser. Only acted on\nwhen `service_owner` is `native`: it is a supervised service, and the\ndaemon refuses a browser under any other owner."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "HostPolicy"
+      },
       "HostingPair": {
         "properties": {
           "hosting_type": {
@@ -81629,15 +81926,13 @@
           "host_policy": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/HostPolicy"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Host Policy",
-            "description": "Optional operator host policy rendered as BOTYARD_HOST_POLICY. Absent means the daemon default (service_owner disabled: no turn capability, no host services)."
+            "description": "Optional operator host policy rendered as BOTYARD_HOST_POLICY. On a hosted bot, an absent policy or a native one with nothing enabled is stored as the platform default (every host tool, sudo allowed); service_owner disabled turns the host off. On a self-hosted bot it is stored as given, and absent means the daemon default (service_owner disabled: no turn capability, no host services)."
           },
           "tool_search": {
             "$ref": "#/components/schemas/ToolSearchConfig",
@@ -82047,15 +82342,13 @@
           "host_policy": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/HostPolicy"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Host Policy",
-            "description": "Operator host policy (service_owner disabled|native)"
+            "description": "Operator host policy, replaced whole (BOTYARD_HOST_POLICY); omitted means no change. On a self-hosted bot an explicit null clears it. On a hosted bot a null, or a native policy with nothing enabled, is stored as the platform default (every host tool, sudo allowed); send service_owner disabled to turn the host off."
           },
           "tool_search": {
             "anyOf": [

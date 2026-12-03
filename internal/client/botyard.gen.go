@@ -746,6 +746,25 @@ const (
 	HeartbeatConfigEveryN6h   HeartbeatConfigEvery = "6h"
 )
 
+// Defines values for HostPolicyEnabled.
+const (
+	HostPolicyEnabledExec              HostPolicyEnabled = "exec"
+	HostPolicyEnabledPatch             HostPolicyEnabled = "patch"
+	HostPolicyEnabledProcessCancel     HostPolicyEnabled = "process_cancel"
+	HostPolicyEnabledProcessStatus     HostPolicyEnabled = "process_status"
+	HostPolicyEnabledRead              HostPolicyEnabled = "read"
+	HostPolicyEnabledServiceList       HostPolicyEnabled = "service_list"
+	HostPolicyEnabledServiceLogs       HostPolicyEnabled = "service_logs"
+	HostPolicyEnabledServiceRegister   HostPolicyEnabled = "service_register"
+	HostPolicyEnabledServiceRestart    HostPolicyEnabled = "service_restart"
+	HostPolicyEnabledServiceStart      HostPolicyEnabled = "service_start"
+	HostPolicyEnabledServiceStatus     HostPolicyEnabled = "service_status"
+	HostPolicyEnabledServiceStop       HostPolicyEnabled = "service_stop"
+	HostPolicyEnabledServiceUnregister HostPolicyEnabled = "service_unregister"
+	HostPolicyEnabledSudoExec          HostPolicyEnabled = "sudo_exec"
+	HostPolicyEnabledWrite             HostPolicyEnabled = "write"
+)
+
 // Defines values for InputModality.
 const (
 	InputModalityImage InputModality = "image"
@@ -1915,6 +1934,12 @@ const (
 	SparseHeartbeatConfigPatchEveryN30m  SparseHeartbeatConfigPatchEvery = "30m"
 	SparseHeartbeatConfigPatchEveryN5m   SparseHeartbeatConfigPatchEvery = "5m"
 	SparseHeartbeatConfigPatchEveryN6h   SparseHeartbeatConfigPatchEvery = "6h"
+)
+
+// Defines values for SparseHostPolicyServiceOwner.
+const (
+	SparseHostPolicyServiceOwnerDisabled SparseHostPolicyServiceOwner = "disabled"
+	SparseHostPolicyServiceOwnerNative   SparseHostPolicyServiceOwner = "native"
 )
 
 // Defines values for SparseOpenClawConfigPatchReasoningDefault.
@@ -6356,6 +6381,118 @@ type HeartbeatConfigPatch struct {
 	Prompt nullable.Nullable[SparseHeartbeatConfigPatchPrompt] `json:"prompt,omitempty"`
 }
 
+// HostBrowserHelperPolicy defines model for HostBrowserHelperPolicy.
+type HostBrowserHelperPolicy struct {
+	// Node The Node executable.
+	Node string `json:"node"`
+
+	// Script The helper's entry script (`src/main.mjs`).
+	Script string `json:"script"`
+}
+
+// HostBrowserPolicy defines model for HostBrowserPolicy.
+type HostBrowserPolicy struct {
+	// AllowUnsandboxed Permit `--no-sandbox` when the probe finds the sandbox unavailable.
+	// Unset means false: an unavailable sandbox then refuses to launch.
+	AllowUnsandboxed nullable.Nullable[SparseHostBrowserPolicyAllowUnsandboxed] `json:"allow_unsandboxed,omitempty"`
+
+	// CacheDir Chrome's disk cache directory, on block-backed storage (never tmpfs or
+	// virtiofs). Unset means `/var/cache/botyard-browser`.
+	CacheDir nullable.Nullable[SparseHostBrowserPolicyCacheDir] `json:"cache_dir,omitempty"`
+
+	// Display The X display (`:N` or `:N.S`) for a headed browser; unset means
+	// headless. With `view` set the view's display wins, and this must be unset
+	// or name the same display.
+	Display nullable.Nullable[SparseHostBrowserPolicyDisplay] `json:"display,omitempty"`
+
+	// Executable The Chrome executable.
+	Executable string `json:"executable"`
+
+	// Helper The Playwright helper behind the agent-facing browser tool. Unset means
+	// the browser runs (a human can still use it) but the tool refuses.
+	Helper nullable.Nullable[SparseHostBrowserPolicyHelper] `json:"helper,omitempty"`
+
+	// LibraryPath Directories prepended through `LD_LIBRARY_PATH` (the pinned GLib), at
+	// most eight.
+	LibraryPath *[]string `json:"library_path,omitempty"`
+
+	// MmapShim The mmap shim loaded through `LD_PRELOAD`, required under Kata; unset
+	// means no preload.
+	MmapShim nullable.Nullable[SparseHostBrowserPolicyMmapShim] `json:"mmap_shim,omitempty"`
+
+	// View The human view (Xvfb, VNC and noVNC); unset means none.
+	View nullable.Nullable[SparseHostBrowserPolicyView] `json:"view,omitempty"`
+}
+
+// HostBrowserViewPolicy defines model for HostBrowserViewPolicy.
+type HostBrowserViewPolicy struct {
+	// Display The X display (`:N`, no screen) the view and the browser run on. Unset
+	// means `:99`.
+	Display nullable.Nullable[SparseHostBrowserViewPolicyDisplay] `json:"display,omitempty"`
+
+	// Novnc The noVNC static client directory, served by `websockify --web`.
+	Novnc string `json:"novnc"`
+
+	// VncPort x11vnc's loopback port. Unset means 5900. Distinct from `web_port` and
+	// from the browser's DevTools port.
+	VncPort nullable.Nullable[SparseHostBrowserViewPolicyVncPort] `json:"vnc_port,omitempty"`
+
+	// WebPort websockify's loopback port, the Bot Page target. Unset means 6080.
+	WebPort nullable.Nullable[SparseHostBrowserViewPolicyWebPort] `json:"web_port,omitempty"`
+
+	// Websockify The websockify executable.
+	Websockify string `json:"websockify"`
+
+	// X11vnc The x11vnc executable.
+	X11vnc string `json:"x11vnc"`
+
+	// Xvfb The Xvfb executable.
+	Xvfb string `json:"xvfb"`
+}
+
+// HostPolicy defines model for HostPolicy.
+type HostPolicy struct {
+	// AllowSudo Explicit host-owner opt-in for elevation through `sudo_exec`.
+	AllowSudo *bool `json:"allow_sudo,omitempty"`
+
+	// Browser The daemon-owned browser (#2880). Unset means no browser. Only acted on
+	// when `service_owner` is `native`: it is a supervised service, and the
+	// daemon refuses a browser under any other owner.
+	Browser nullable.Nullable[SparseHostPolicyBrowser] `json:"browser,omitempty"`
+
+	// ChildOomScoreAdj Linux OOM victim preference for every command the daemon spawns, a floor
+	// the daemon raises above its own score. Unset means 500. Ignored off Linux.
+	ChildOomScoreAdj nullable.Nullable[SparseHostPolicyChildOomScoreAdj] `json:"child_oom_score_adj,omitempty"`
+
+	// Enabled The daemon tools the host owner grants, by policy variant
+	// (`daemon_tools.proto`'s `policy_variant`). Empty means none, not all.
+	// Duplicates are harmless: the daemon reads a set.
+	//
+	// The `in` list repeats every `policy_variant`, in declaration order,
+	// because a rule cannot read another file's options.
+	// Core's model generator refuses to run, `--check` included, unless the
+	// two are equal, so the schema accepts exactly the members the daemon
+	// serves.
+	Enabled *[]HostPolicyEnabled `json:"enabled,omitempty"`
+
+	// Root The file API root, an absolute path. Required for any enabled host
+	// operation; unset means no file root.
+	Root nullable.Nullable[SparseHostPolicyRoot] `json:"root,omitempty"`
+
+	// ServiceOwner Native service ownership. `native`: one daemon owns a separate native
+	// service namespace. `disabled`: the native supervisor is not constructed
+	// (no turn capability, no host services). Unset means `disabled`.
+	ServiceOwner nullable.Nullable[SparseHostPolicyServiceOwner] `json:"service_owner,omitempty"`
+
+	// SudoExecutables Absolute executables allowed through sudo. Empty means unrestricted: the
+	// grant of `sudo_exec` is the decision, and this list only ever restricts
+	// below it.
+	SudoExecutables *[]string `json:"sudo_executables,omitempty"`
+}
+
+// HostPolicyEnabled defines model for HostPolicy.Enabled.
+type HostPolicyEnabled string
+
 // HostingPair One permitted “(hosting_type, harness)“ combination.
 type HostingPair struct {
 	// Harness Which agent software the bot runs.
@@ -8646,8 +8783,8 @@ type NamedPackVaultConnectionKind string
 // “extra="ignore"“ mirrors OpenClawBotConfig: old data with removed
 // fields still reads (schema evolution safety).
 type NativeBotConfig struct {
-	// HostPolicy Optional operator host policy rendered as BOTYARD_HOST_POLICY. Absent means the daemon default (service_owner disabled: no turn capability, no host services).
-	HostPolicy *map[string]interface{} `json:"host_policy"`
+	// HostPolicy Optional operator host policy rendered as BOTYARD_HOST_POLICY. On a hosted bot, an absent policy or a native one with nothing enabled is stored as the platform default (every host tool, sudo allowed); service_owner disabled turns the host off. On a self-hosted bot it is stored as given, and absent means the daemon default (service_owner disabled: no turn capability, no host services).
+	HostPolicy *HostPolicy `json:"host_policy"`
 
 	// Model A reference to a model within an OpenClaw provider.
 	//
@@ -8912,7 +9049,7 @@ type NativeBotResponseHarness string
 // are refused rather than ignored, so a client still sending the removed
 // instructions field gets a 422 instead of a silently dropped edit.
 type NativeConfigPatch struct {
-	// HostPolicy Operator host policy (service_owner disabled|native)
+	// HostPolicy Operator host policy, replaced whole (BOTYARD_HOST_POLICY); omitted means no change. On a self-hosted bot an explicit null clears it. On a hosted bot a null, or a native policy with nothing enabled, is stored as the platform default (every host tool, sudo allowed); send service_owner disabled to turn the host off.
 	HostPolicy nullable.Nullable[SparseNativeConfigPatchHostPolicy] `json:"host_policy,omitempty"`
 
 	// Model Model ref override
@@ -12354,14 +12491,64 @@ type SparseHeartbeatConfigPatchModel = string
 // SparseHeartbeatConfigPatchPrompt Custom prompt replacing the default HEARTBEAT.md reader
 type SparseHeartbeatConfigPatchPrompt = string
 
+// SparseHostBrowserPolicyAllowUnsandboxed Permit `--no-sandbox` when the probe finds the sandbox unavailable.
+// Unset means false: an unavailable sandbox then refuses to launch.
+type SparseHostBrowserPolicyAllowUnsandboxed = bool
+
+// SparseHostBrowserPolicyCacheDir Chrome's disk cache directory, on block-backed storage (never tmpfs or
+// virtiofs). Unset means `/var/cache/botyard-browser`.
+type SparseHostBrowserPolicyCacheDir = string
+
+// SparseHostBrowserPolicyDisplay The X display (`:N` or `:N.S`) for a headed browser; unset means
+// headless. With `view` set the view's display wins, and this must be unset
+// or name the same display.
+type SparseHostBrowserPolicyDisplay = string
+
+// SparseHostBrowserPolicyHelper defines model for SparseHostBrowserPolicyHelper.
+type SparseHostBrowserPolicyHelper = HostBrowserHelperPolicy
+
+// SparseHostBrowserPolicyMmapShim The mmap shim loaded through `LD_PRELOAD`, required under Kata; unset
+// means no preload.
+type SparseHostBrowserPolicyMmapShim = string
+
+// SparseHostBrowserPolicyView defines model for SparseHostBrowserPolicyView.
+type SparseHostBrowserPolicyView = HostBrowserViewPolicy
+
+// SparseHostBrowserViewPolicyDisplay The X display (`:N`, no screen) the view and the browser run on. Unset
+// means `:99`.
+type SparseHostBrowserViewPolicyDisplay = string
+
+// SparseHostBrowserViewPolicyVncPort x11vnc's loopback port. Unset means 5900. Distinct from `web_port` and
+// from the browser's DevTools port.
+type SparseHostBrowserViewPolicyVncPort = int
+
+// SparseHostBrowserViewPolicyWebPort websockify's loopback port, the Bot Page target. Unset means 6080.
+type SparseHostBrowserViewPolicyWebPort = int
+
+// SparseHostPolicyBrowser defines model for SparseHostPolicyBrowser.
+type SparseHostPolicyBrowser = HostBrowserPolicy
+
+// SparseHostPolicyChildOomScoreAdj Linux OOM victim preference for every command the daemon spawns, a floor
+// the daemon raises above its own score. Unset means 500. Ignored off Linux.
+type SparseHostPolicyChildOomScoreAdj = int
+
+// SparseHostPolicyRoot The file API root, an absolute path. Required for any enabled host
+// operation; unset means no file root.
+type SparseHostPolicyRoot = string
+
+// SparseHostPolicyServiceOwner Native service ownership. `native`: one daemon owns a separate native
+// service namespace. `disabled`: the native supervisor is not constructed
+// (no turn capability, no host services). Unset means `disabled`.
+type SparseHostPolicyServiceOwner string
+
 // SparseIdentityConfigPatchEmoji Bot identity emoji
 type SparseIdentityConfigPatchEmoji = string
 
 // SparseIdentityConfigPatchTheme Bot identity theme
 type SparseIdentityConfigPatchTheme = string
 
-// SparseNativeConfigPatchHostPolicy Operator host policy (service_owner disabled|native)
-type SparseNativeConfigPatchHostPolicy map[string]interface{}
+// SparseNativeConfigPatchHostPolicy defines model for SparseNativeConfigPatchHostPolicy.
+type SparseNativeConfigPatchHostPolicy = HostPolicy
 
 // SparseNativeConfigPatchModel A reference to a model within an OpenClaw provider.
 //

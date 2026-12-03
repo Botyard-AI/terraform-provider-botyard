@@ -58,6 +58,33 @@ resource "botyard_bot" "researcher" {
   }
 }
 
+# A self-hosted native bot can request a host policy for its own machine.
+# The daemon enforces the intersection of this request and the operator's
+# local policy (the Helm chart's `hostPolicy` value), so this never grants more
+# than the machine's owner allows. Unset, the bot requests nothing.
+# Values are checked at plan time: an unknown operation would stop the bot
+# from starting. Remove `host_policy` (or set it to null) to clear it.
+resource "botyard_bot" "workstation" {
+  name         = "Workstation Assistant"
+  hosting_type = "self_hosted"
+
+  native_config = {
+    host_policy = {
+      service_owner = "native"
+      enabled       = ["read", "write", "exec", "process_status", "service_status", "service_logs"]
+      root          = "/srv/bot"
+
+      browser = {
+        executable = "/opt/google/chrome/chrome"
+        helper = {
+          node   = "/usr/bin/node"
+          script = "/opt/botyard/browser-helper/index.js"
+        }
+      }
+    }
+  }
+}
+
 # Existing OpenClaw bots remain manageable after import. Keep their existing
 # `config` block; do not change the immutable runtime merely to upgrade the
 # provider. OpenClaw cannot be selected when creating a new bot.
@@ -321,14 +348,79 @@ Optional:
 
 Optional:
 
+- `host_policy` (Attributes) The host policy this bot **requests** from its self-hosted machine (`BOTYARD_HOST_POLICY`). Only valid with `hosting_type = "self_hosted"`; on a hosted bot the platform owns the policy and declaring this block is a plan-time error (read `host_policy_json` instead).
+
+This is only the platform's half. The daemon enforces the **intersection** of this requested policy and the operator's local policy on the machine (the Helm chart's `hostPolicy` value), so nothing here can grant more than the machine's owner allows. An unset policy requests nothing: no host tools and no host services.
+
+The block is written whole on every change, never merged: a field left out is sent as its default or null. Removing the block, or setting `host_policy = null`, clears the stored policy. Removing the whole `native_config` block leaves it in place.
+
+Values are validated at plan time against the API's vocabulary, because the daemon refuses an unknown key or operation at startup and the bot then fails to start. (see [below for nested schema](#nestedatt--native_config--host_policy))
 - `tool_images` (Attributes) How images returned by the bot's tools are shown to the model. Once this block is declared it owns all three fields: a field you leave out is sent as null, which resets it to the platform default. Removing the whole block leaves the last applied values in place, because the API treats an omitted `tool_images` as "no change". To return to the defaults, apply an empty block, `tool_images = {}`, first. (see [below for nested schema](#nestedatt--native_config--tool_images))
 - `tool_search` (Attributes) Tool Search: defer tool schemas out of the prompt behind a search surface instead of inlining every schema on every turn. Removing this block does NOT reset the setting: the API's target field is non-nullable with a default, so a patch that omits it means "no change" and the last applied values persist. Set the fields explicitly to change them. (see [below for nested schema](#nestedatt--native_config--tool_search))
 
 Read-Only:
 
-- `host_policy_json` (String) The bot's operator host policy, as JSON. **Read-only** — the platform owns this value and normalizes it, and an invalid policy is a fatal runtime startup failure, so it is not writable from Terraform.
+- `host_policy_json` (String) The bot's stored host policy, as JSON. **Read-only**, and set on every bot. On a hosted bot the platform owns and normalizes this value. On a self-hosted bot it is the policy the bot requests, which you set with `host_policy`.
 - `model_name` (String) Model the broker routes this bot to. **Read-only** — derived from the bot's LLM credential links (chain position 0), not from this resource.
 - `model_provider` (String) Provider of the model the broker routes this bot to. **Read-only** — the platform derives it from the bot's LLM credential links; manage it with `botyard_bot_credential_assignment`.
+
+<a id="nestedatt--native_config--host_policy"></a>
+### Nested Schema for `native_config.host_policy`
+
+Optional:
+
+- `allow_sudo` (Boolean) Request elevation through `sudo_exec`. Defaults to `false`.
+- `browser` (Attributes) The daemon-owned browser. Unset means no browser. Requires `service_owner = "native"`. Every path must be absolute. (see [below for nested schema](#nestedatt--native_config--host_policy--browser))
+- `child_oom_score_adj` (Number) Linux OOM victim preference for every command the daemon spawns, from 1 to 1000. Unset means 500. Ignored off Linux.
+- `enabled` (Set of String) The daemon tools this bot requests, by policy variant: `read`, `write`, `patch`, `exec`, `process_status`, `process_cancel`, `sudo_exec`, `service_register`, `service_start`, `service_stop`, `service_restart`, `service_status`, `service_list`, `service_logs`, `service_unregister`. Empty (the default) means none, not all.
+- `root` (String) The file API root, an absolute path on the bot's machine. Required for any enabled host operation; unset means no file root.
+- `service_owner` (String) Native service ownership: `native` (one daemon owns a separate native service namespace) or `disabled` (no turn capability, no host services). Unset means `disabled`.
+- `sudo_executables` (Set of String) Absolute executables allowed through sudo. Empty (the default) means unrestricted: granting `sudo_exec` is the decision, and this list only restricts below it.
+
+<a id="nestedatt--native_config--host_policy--browser"></a>
+### Nested Schema for `native_config.host_policy.browser`
+
+Required:
+
+- `executable` (String) The Chrome executable.
+
+Optional:
+
+- `allow_unsandboxed` (Boolean) Permit `--no-sandbox` when the sandbox is unavailable. Unset means `false`: the browser then refuses to launch.
+- `cache_dir` (String) Chrome's disk cache directory, on block-backed storage. Unset means `/var/cache/botyard-browser`.
+- `display` (String) The X display (`:N` or `:N.S`) for a headed browser; unset means headless. With `view` set it must be unset or equal the view's display.
+- `helper` (Attributes) The Playwright helper behind the agent-facing browser tool. Unset means the browser runs but the tool refuses. (see [below for nested schema](#nestedatt--native_config--host_policy--browser--helper))
+- `library_path` (List of String) Directories prepended through `LD_LIBRARY_PATH`, in order, at most eight. Defaults to none.
+- `mmap_shim` (String) The mmap shim loaded through `LD_PRELOAD`; unset means no preload.
+- `view` (Attributes) The human view (Xvfb, VNC and noVNC); unset means none. (see [below for nested schema](#nestedatt--native_config--host_policy--browser--view))
+
+<a id="nestedatt--native_config--host_policy--browser--helper"></a>
+### Nested Schema for `native_config.host_policy.browser.helper`
+
+Required:
+
+- `node` (String) The Node executable.
+- `script` (String) The helper's entry script.
+
+
+<a id="nestedatt--native_config--host_policy--browser--view"></a>
+### Nested Schema for `native_config.host_policy.browser.view`
+
+Required:
+
+- `novnc` (String) The noVNC static client directory.
+- `websockify` (String) The websockify executable.
+- `x11vnc` (String) The x11vnc executable.
+- `xvfb` (String) The Xvfb executable.
+
+Optional:
+
+- `display` (String) The X display (`:N`) the view and the browser run on. Unset means `:99`.
+- `vnc_port` (Number) x11vnc's loopback port, 1024 to 65535. Unset means 5900.
+- `web_port` (Number) websockify's loopback port, 1024 to 65535. Unset means 6080.
+
+
+
 
 <a id="nestedatt--native_config--tool_images"></a>
 ### Nested Schema for `native_config.tool_images`

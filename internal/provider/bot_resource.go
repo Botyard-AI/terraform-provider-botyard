@@ -279,6 +279,9 @@ func (r *BotResource) ValidateConfig(ctx context.Context, req resource.ValidateC
 		return
 	}
 
+	validateHostPolicyHosting(cfg, &resp.Diagnostics)
+	validateHostPolicyConfig(declaredHostPolicy(cfg), &resp.Diagnostics)
+
 	// Validation cannot distinguish a new bot from an existing/imported one.
 	// Resolve omitted runtimes only in ModifyPlan, where state is available.
 	if cfg.Harness.IsNull() || cfg.Harness.IsUnknown() {
@@ -395,6 +398,9 @@ func (r *BotResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 	case botReadOK:
 		// Import starts from a slug alone: no id has been read yet.
 		importing := state.ID.IsNull() || state.ID.IsUnknown()
+		if importing {
+			adoptImportedHostPolicy(bot, &state)
+		}
 		declaredAvatar := state.AvatarURL
 		mapBotResource(bot, &state)
 		mapBotResources(bot, state.Resources)
@@ -532,7 +538,7 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	// response for the final state mapping.
 	final := patched
 	if plan.Config != nil || plan.NativeConfig != nil {
-		cfgResp, ok := r.updateBotConfig(ctx, state.Slug.ValueString(), plan, &resp.Diagnostics)
+		cfgResp, ok := r.updateBotConfigFrom(ctx, state.Slug.ValueString(), plan, state.NativeConfig, &resp.Diagnostics)
 		if !ok {
 			return
 		}
@@ -573,7 +579,14 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 // on failure it records a diagnostic and returns ok=false so the caller aborts
 // without setting state.
 func (r *BotResource) updateBotConfig(ctx context.Context, slug string, plan BotResourceModel, diags *diag.Diagnostics) (*client.Bot, bool) {
-	body, err := json.Marshal(map[string]json.RawMessage{"config": buildDeclaredConfigUpdatePatch(plan)})
+	return r.updateBotConfigFrom(ctx, slug, plan, nil, diags)
+}
+
+// updateBotConfigFrom is updateBotConfig for an update of an existing bot:
+// `prior` is the state's native_config, which decides whether an undeclared
+// host_policy is cleared (see hostPolicyPatchValue).
+func (r *BotResource) updateBotConfigFrom(ctx context.Context, slug string, plan BotResourceModel, prior *botNativeConfigModel, diags *diag.Diagnostics) (*client.Bot, bool) {
+	body, err := json.Marshal(map[string]json.RawMessage{"config": buildDeclaredConfigUpdatePatchFrom(plan, prior)})
 	if err != nil {
 		diags.AddError("Error encoding bot config", err.Error())
 		return nil, false
@@ -694,8 +707,12 @@ const (
 // buildDeclaredConfigUpdatePatch selects the existing sparse PATCH serializer.
 // Creation does not call this helper; it projects generated variant fields.
 func buildDeclaredConfigUpdatePatch(plan BotResourceModel) json.RawMessage {
+	return buildDeclaredConfigUpdatePatchFrom(plan, nil)
+}
+
+func buildDeclaredConfigUpdatePatchFrom(plan BotResourceModel, prior *botNativeConfigModel) json.RawMessage {
 	if plan.NativeConfig != nil {
-		return buildNativeConfigPatch(plan.NativeConfig)
+		return buildNativeConfigPatchFrom(plan.NativeConfig, prior)
 	}
 	return buildBotConfigPatch(plan.Config)
 }

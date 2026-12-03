@@ -33,16 +33,16 @@ import (
 //     API's bot_config_patch.py: "a self-service surface that appeared to work
 //     and didn't." `botyard_bot_credential_assignment` is how you set it.
 //
-//   - `host_policy` SELF-HEALS. The API rewrites an inert policy into the full
-//     default set, so a declared value reads back as something else — a
-//     permanent diff. Worse, it is a free-form dict whose keys are Rust serde
-//     variant names (`exec`, not `host_exec`) parsed with `deny_unknown_fields`,
-//     where one typo is a fatal daemon startup that crash-loops the pod. That
-//     incident has already happened once (it took the `jack` bot down). Letting
-//     a plan write this blind is not acceptable, so v1 exposes it as read-only
-//     JSON and leaves ownership with the platform.
+//   - `host_policy` SELF-HEALS on a hosted bot. The API rewrites an inert
+//     policy into the full default set, so a declared value reads back as
+//     something else — a permanent diff. On hosted bots it therefore stays the
+//     read-only `host_policy_json`. On a SELF-HOSTED bot the API stores it as
+//     given, and it is writable as the typed `host_policy` block, validated at
+//     plan time against the generated vocabulary: one unknown operation is a
+//     fatal daemon startup that crash-loops the bot (it took the `jack` bot
+//     down once). See bot_host_policy.go.
 //
-// Surfacing both read-only is the useful middle: you can see what the platform
+// Surfacing them read-only is the useful middle: you can see what the platform
 // decided (and reference it in outputs) without being able to break it.
 
 // botNativeConfigModel maps the `native_config` block.
@@ -57,6 +57,8 @@ type botNativeConfigModel struct {
 	// Practitioner-owned.
 	ToolSearch *botToolSearchModel `tfsdk:"tool_search"`
 	ToolImages *botToolImagesModel `tfsdk:"tool_images"`
+	// Self-hosted bots only (see bot_host_policy.go).
+	HostPolicy *botHostPolicyModel `tfsdk:"host_policy"`
 
 	// Platform-owned, read-only (see the block comment above).
 	ModelProvider  types.String `tfsdk:"model_provider"`
@@ -121,6 +123,7 @@ func botNativeConfigSchemaAttribute() schema.SingleNestedAttribute {
 					},
 				},
 			},
+			"host_policy": hostPolicySchemaAttribute(),
 
 			"model_provider": schema.StringAttribute{
 				Computed: true,
@@ -135,9 +138,9 @@ func botNativeConfigSchemaAttribute() schema.SingleNestedAttribute {
 			},
 			"host_policy_json": schema.StringAttribute{
 				Computed: true,
-				MarkdownDescription: "The bot's operator host policy, as JSON. **Read-only** — the platform owns " +
-					"this value and normalizes it, and an invalid policy is a fatal runtime startup failure, " +
-					"so it is not writable from Terraform.",
+				MarkdownDescription: "The bot's stored host policy, as JSON. **Read-only**, and set on every bot. " +
+					"On a hosted bot the platform owns and normalizes this value. On a self-hosted bot it is " +
+					"the policy the bot requests, which you set with `host_policy`.",
 			},
 		},
 	}
@@ -164,6 +167,13 @@ func botNativeConfigSchemaAttribute() schema.SingleNestedAttribute {
 // platform's defaults. Note `{}` alone selects OpenClaw, which is correct for a
 // bot that declared no native config.
 func buildNativeConfigPatch(cfg *botNativeConfigModel) json.RawMessage {
+	return buildNativeConfigPatchFrom(cfg, nil)
+}
+
+// buildNativeConfigPatchFrom is buildNativeConfigPatch for an update. `prior`
+// is the state's block, used only to clear a host_policy Terraform managed
+// before and the configuration no longer declares.
+func buildNativeConfigPatchFrom(cfg, prior *botNativeConfigModel) json.RawMessage {
 	if cfg == nil {
 		return json.RawMessage("{}")
 	}
@@ -176,7 +186,16 @@ func buildNativeConfigPatch(cfg *botNativeConfigModel) json.RawMessage {
 	if v, ok := buildToolImagesPatch(cfg.ToolImages); ok {
 		m["tool_images"] = v
 	}
-	// `model` and `host_policy` are never emitted — they are platform-owned.
+	var priorHostPolicy *botHostPolicyModel
+	if prior != nil {
+		priorHostPolicy = prior.HostPolicy
+	}
+	if v, ok := hostPolicyPatchValue(cfg.HostPolicy, priorHostPolicy); ok {
+		if b, err := json.Marshal(v); err == nil {
+			m["host_policy"] = b
+		}
+	}
+	// `model` is never emitted — it is platform-owned.
 	return marshalObj(m)
 }
 
@@ -211,7 +230,14 @@ func mapNativeBotConfig(nc *client.NativeBotConfig, cfg *botNativeConfigModel) {
 	// so it arrives as a pointer.
 	cfg.ModelProvider = strPtrToStr(nc.Model.Provider)
 	cfg.ModelName = types.StringValue(nc.Model.Model)
-	cfg.HostPolicyJSON = hostPolicyToJSON(nc.HostPolicy)
+	cfg.HostPolicyJSON = hostPolicyJSON(nc.HostPolicy)
+
+	// A declared host_policy is authoritative and takes the stored policy as
+	// it is. A server that holds none reads back as nil, which plans the
+	// declared policy again rather than hiding the drift.
+	if cfg.HostPolicy != nil {
+		cfg.HostPolicy = mapHostPolicy(nc.HostPolicy)
+	}
 
 	// Only refresh tool_search when the block is declared — an undeclared
 	// nested block stays nil rather than materializing server defaults. The
@@ -231,20 +257,4 @@ func mapNativeBotConfig(nc *client.NativeBotConfig, cfg *botNativeConfigModel) {
 		cfg.ToolImages.MaxDimensionPx = intPtrToInt64(ti.MaxDimensionPx)
 		cfg.ToolImages.DefaultDetail = enumPtrToStr(ti.DefaultDetail)
 	}
-}
-
-// hostPolicyToJSON renders the free-form host policy as compact JSON for the
-// read-only attribute. An absent policy is null rather than "null" or "{}", so
-// "the platform set no policy" is distinguishable from "the policy is empty".
-func hostPolicyToJSON(hp *map[string]interface{}) types.String {
-	if hp == nil {
-		return types.StringNull()
-	}
-	b, err := json.Marshal(*hp)
-	if err != nil {
-		// Unreachable for a decoded JSON object, but never panic on a value the
-		// server chose: a null here is strictly better than crashing a plan.
-		return types.StringNull()
-	}
-	return types.StringValue(string(b))
 }

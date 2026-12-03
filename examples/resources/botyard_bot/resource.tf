@@ -34,6 +34,33 @@ resource "botyard_bot" "researcher" {
   }
 }
 
+# A self-hosted native bot can request a host policy for its own machine.
+# The daemon enforces the intersection of this request and the operator's
+# local policy (the Helm chart's `hostPolicy` value), so this never grants more
+# than the machine's owner allows. Unset, the bot requests nothing.
+# Values are checked at plan time: an unknown operation would stop the bot
+# from starting. Remove `host_policy` (or set it to null) to clear it.
+resource "botyard_bot" "workstation" {
+  name         = "Workstation Assistant"
+  hosting_type = "self_hosted"
+
+  native_config = {
+    host_policy = {
+      service_owner = "native"
+      enabled       = ["read", "write", "exec", "process_status", "service_status", "service_logs"]
+      root          = "/srv/bot"
+
+      browser = {
+        executable = "/opt/google/chrome/chrome"
+        helper = {
+          node   = "/usr/bin/node"
+          script = "/opt/botyard/browser-helper/index.js"
+        }
+      }
+    }
+  }
+}
+
 # Existing OpenClaw bots remain manageable after import. Keep their existing
 # `config` block; do not change the immutable runtime merely to upgrade the
 # provider. OpenClaw cannot be selected when creating a new bot.
