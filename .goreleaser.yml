@@ -58,6 +58,12 @@ signs:
       - "${artifact}"
 
 release:
+  # vX.Y.Z-rc.N tags publish as GitHub pre-releases, which the Terraform
+  # Registry ingests as pre-releases (installed only on an exact version pin).
+  prerelease: auto
+  # GitHub never marks a pre-release as latest; say so explicitly so the
+  # repository's "latest release" always stays the newest stable version.
+  make_latest: "{{ if .Prerelease }}false{{ else }}true{{ end }}"
   extra_files:
     - glob: terraform-registry-manifest.json
       name_template: "{{ .ProjectName }}_{{ .Version }}_manifest.json"
