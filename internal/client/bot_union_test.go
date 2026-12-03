@@ -149,9 +149,21 @@ func TestDecodeBot_UnknownHarnessVariantFieldErrors(t *testing.T) {
 	}
 }
 
-func TestDecodeBot_RejectsNonObject(t *testing.T) {
-	if _, err := DecodeBot([]byte(`[1,2]`)); err == nil {
-		t.Error("a non-object body must error")
+// A 2xx body that is not a bot must fail rather than decode to a zero Bot,
+// whose empty id/slug a refresh would otherwise write over saved identity.
+func TestDecodeBot_RejectsMalformedSuccessBody(t *testing.T) {
+	for name, body := range map[string]string{
+		"array":        `[1,2]`,
+		"null":         `null`,
+		"empty body":   ``,
+		"empty object": `{}`,
+		"problem":      `{"type":"about:blank","title":"Internal Server Error","status":500,"detail":"boom"}`,
+		"slug, no id":  `{"slug":"helper","harness":"openclaw"}`,
+		"id, no slug":  `{"id":"b-1","harness":"openclaw"}`,
+	} {
+		if b, err := DecodeBot([]byte(body)); err == nil {
+			t.Errorf("%s: decoded %+v, want an error", name, b)
+		}
 	}
 }
 
@@ -183,19 +195,19 @@ func TestDecodeBot_KnownHarnessWithoutDesiredConfig(t *testing.T) {
 	}
 }
 
-// The generated named unions (from-pack, copy) round-trip through BotFromUnion.
-func TestBotFromUnion(t *testing.T) {
+// The generated from-pack named union round-trips through DecodeBotFromPack.
+func TestDecodeBotFromPack(t *testing.T) {
 	var u BotFromPack_Bot
 	if err := json.Unmarshal(botJSON("botyard_native", `{"model":{"model":"m"}}`), &u); err != nil {
 		t.Fatal(err)
 	}
-	b, err := BotFromUnion(u)
+	b, err := DecodeBotFromPack(u)
 	if err != nil {
 		t.Fatal(err)
 	}
 	assertCommon(t, b)
 	if _, err := b.NativeDesiredConfig(); err != nil {
-		t.Errorf("native desired_config through BotFromUnion: %v", err)
+		t.Errorf("native desired_config through DecodeBotFromPack: %v", err)
 	}
 }
 
@@ -218,8 +230,7 @@ func TestGetBotResponse_TypedBodyIsOpaque(t *testing.T) {
 func TestBotCommonMatchesEveryVariant(t *testing.T) {
 	common := jsonFields(reflect.TypeOf(BotCommon{}))
 	delete(common, "harness")
-	for _, v := range []any{OpenClawBotResponse{}, NativeBotResponse{}} {
-		vt := reflect.TypeOf(v)
+	for _, vt := range []reflect.Type{reflect.TypeOf(OpenClawBotResponse{}), reflect.TypeOf(NativeBotResponse{})} {
 		fields := jsonFields(vt)
 		delete(fields, "harness")
 		if _, ok := fields["desired_config"]; !ok {

@@ -374,7 +374,7 @@ func TestBotResource_CreateWithConfigRoundTrip(t *testing.T) {
 // desired_config, the same way the provider decodes a real response.
 func botWithDC(t *testing.T, harness client.BotHarness, desiredConfig string) *client.Bot {
 	t.Helper()
-	return mustDecodeBot(t, []byte(`{"harness":"`+string(harness)+`","desired_config":`+desiredConfig+`}`))
+	return mustDecodeBot(t, []byte(`{"id":"b-1","slug":"my-bot","harness":"`+string(harness)+`","desired_config":`+desiredConfig+`}`))
 }
 
 func mustDecodeBot(t *testing.T, body []byte) *client.Bot {
@@ -424,7 +424,7 @@ func TestMapBotDesiredConfig_RoutesOnHarnessWithoutBotType(t *testing.T) {
 // `desired_config` for it at all. Declaring a block is an error; not declaring
 // one is the ordinary identity-only case.
 func TestMapBotDesiredConfig_ClaudeCodeHasNoConfig(t *testing.T) {
-	bot, err := client.DecodeBot([]byte(`{"harness":"claude_code","hosting_type":"self_hosted"}`))
+	bot, err := client.DecodeBot([]byte(`{"id":"b-1","slug":"my-bot","harness":"claude_code","hosting_type":"self_hosted"}`))
 	if err != nil {
 		t.Fatalf("a response without desired_config must decode: %v", err)
 	}

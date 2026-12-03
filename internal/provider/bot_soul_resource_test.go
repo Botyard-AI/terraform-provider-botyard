@@ -53,7 +53,7 @@ func newSoulAPI(t *testing.T) (*soulAPI, *httptest.Server, *BotSoulResource) {
 				_, _ = w.Write([]byte(`{"created_at":"private-soul-marker"}`))
 				return
 			}
-			_, _ = fmt.Fprintf(w, `{"harness":%q,"hosting_type":%q}`, api.harness, api.hosting)
+			_, _ = fmt.Fprintf(w, `{"id":"b-1","slug":"bot-1","harness":%q,"hosting_type":%q}`, api.harness, api.hosting)
 			return
 		}
 		if req.URL.Path != "/v1/orgs/org-1/bots/bot-1/files" {

@@ -7,8 +7,7 @@ package client
 // ClaudeCodeBotResponse. oapi-codegen renders the inline response schema as an
 // anonymous struct with only an unexported field, so the typed JSON200/JSON201
 // on those responses carry nothing a caller can read. Decode the raw `Body`
-// with DecodeBot instead (or BotFromUnion for a named union value such as
-// BotFromPack_Bot).
+// with DecodeBot instead (or DecodeBotFromPack for the from-pack named union).
 //
 // Unknown harnesses are deliberately NOT an error here. The provider contract
 // freezes at 1.0, and the API can add a harness at any time: if decoding failed
@@ -18,6 +17,7 @@ package client
 // field (desired_config) gets an error, from the accessor for that field.
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -90,10 +90,21 @@ func (h BotHarness) Known() bool {
 // body is not a JSON object of the shared shape. An unknown harness, or none at
 // all (the API always sends one; the generated type never required it), decodes
 // its shared fields and leaves Harness as found.
+//
+// A success status does not make the body a bot: `null`, `{}` or a problem
+// object would otherwise decode to a zero Bot and let a refresh overwrite the
+// saved identity with empty strings. So the body must be an object carrying
+// the shared identity (`id`, `slug`); `harness` is deliberately not required.
 func DecodeBot(body []byte) (*Bot, error) {
+	if trimmed := bytes.TrimSpace(body); len(trimmed) == 0 || trimmed[0] != '{' {
+		return nil, errors.New("decoding bot response: the body is not a JSON object")
+	}
 	var b Bot
 	if err := json.Unmarshal(body, &b); err != nil {
 		return nil, fmt.Errorf("decoding bot response: %w", err)
+	}
+	if b.Id == "" || b.Slug == "" {
+		return nil, errors.New("decoding bot response: the body has no bot `id` and `slug`, so it is not a bot")
 	}
 	var dc struct {
 		DesiredConfig json.RawMessage `json:"desired_config"`
@@ -107,9 +118,9 @@ func DecodeBot(body []byte) (*Bot, error) {
 	return &b, nil
 }
 
-// BotFromUnion decodes a generated named bot union (for example
-// BotFromPack_Bot or BotCopyResponse_Bot) through its JSON form.
-func BotFromUnion(u json.Marshaler) (*Bot, error) {
+// DecodeBotFromPack decodes the bot of a from-pack creation result, a generated
+// named union, through its JSON form.
+func DecodeBotFromPack(u BotFromPack_Bot) (*Bot, error) {
 	raw, err := u.MarshalJSON()
 	if err != nil {
 		return nil, fmt.Errorf("encoding bot union: %w", err)
@@ -120,9 +131,13 @@ func BotFromUnion(u json.Marshaler) (*Bot, error) {
 // OpenClawDesiredConfig returns the desired_config of an OpenClaw bot. Any
 // other harness, known or not, returns a *BotVariantFieldError.
 func (b *Bot) OpenClawDesiredConfig() (OpenClawBotConfig, error) {
-	var out OpenClawBotConfig
-	if err := b.variantDesiredConfig(BotHarnessOpenclaw, &out); err != nil {
+	raw, err := b.variantDesiredConfig(BotHarnessOpenclaw)
+	if err != nil {
 		return OpenClawBotConfig{}, err
+	}
+	var out OpenClawBotConfig
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return OpenClawBotConfig{}, fmt.Errorf("decoding %s desired_config: %w", BotHarnessOpenclaw, err)
 	}
 	return out, nil
 }
@@ -130,22 +145,25 @@ func (b *Bot) OpenClawDesiredConfig() (OpenClawBotConfig, error) {
 // NativeDesiredConfig returns the desired_config of a Botyard-native bot. Any
 // other harness, known or not, returns a *BotVariantFieldError.
 func (b *Bot) NativeDesiredConfig() (NativeBotConfig, error) {
-	var out NativeBotConfig
-	if err := b.variantDesiredConfig(BotHarnessBotyardNative, &out); err != nil {
+	raw, err := b.variantDesiredConfig(BotHarnessBotyardNative)
+	if err != nil {
 		return NativeBotConfig{}, err
+	}
+	var out NativeBotConfig
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return NativeBotConfig{}, fmt.Errorf("decoding %s desired_config: %w", BotHarnessBotyardNative, err)
 	}
 	return out, nil
 }
 
-func (b *Bot) variantDesiredConfig(want BotHarness, out any) error {
+// variantDesiredConfig is the guard shared by the accessors: it returns the raw
+// desired_config only when the bot is the wanted harness and carries one.
+func (b *Bot) variantDesiredConfig(want BotHarness) (json.RawMessage, error) {
 	if b.Harness != want {
-		return &BotVariantFieldError{Harness: b.Harness, Field: "desired_config", Want: want}
+		return nil, &BotVariantFieldError{Harness: b.Harness, Field: "desired_config", Want: want}
 	}
 	if b.desiredConfig == nil {
-		return fmt.Errorf("the %s bot response has no desired_config", want)
+		return nil, fmt.Errorf("the %s bot response has no desired_config", want)
 	}
-	if err := json.Unmarshal(b.desiredConfig, out); err != nil {
-		return fmt.Errorf("decoding %s desired_config: %w", want, err)
-	}
-	return nil
+	return b.desiredConfig, nil
 }

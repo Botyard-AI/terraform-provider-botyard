@@ -355,7 +355,7 @@ func (r *BotResource) createBotFromPack(ctx context.Context, plan BotResourceMod
 		return nil, "", false
 	}
 	created := resp.JSON201.Bots[0]
-	bot, err := client.BotFromUnion(created.Bot)
+	bot, err := client.DecodeBotFromPack(created.Bot)
 	if err != nil {
 		diags.AddError("Unreadable bot response",
 			fmt.Sprintf("Create from pack returned a bot the provider could not decode: %s", err))
