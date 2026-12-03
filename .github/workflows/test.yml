@@ -21,6 +21,10 @@ jobs:
       - run: go mod download
       - name: normalizer unit tests
         run: python3 scripts/openapi_normalize_test.py
+      - name: enum values tests and drift check
+        run: |
+          python3 scripts/enum_values_test.py
+          bash scripts/generate-client.sh --check-enums
       - name: gofmt
         run: |
           fmtout="$(gofmt -l main.go internal/)"
