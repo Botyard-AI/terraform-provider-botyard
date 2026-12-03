@@ -489,36 +489,36 @@ func TestDeletionProtection_OnlyFlagChanges(t *testing.T) {
 	objType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{
 		"deletion_protection": tftypes.Bool, "name": tftypes.String, "updated_at": tftypes.String, "nested": nestedType,
 	}}
-	unknown := tftypes.UnknownValue
-	nested := func(a, c any) tftypes.Value {
-		return tftypes.NewValue(nestedType, map[string]tftypes.Value{
-			"a": tftypes.NewValue(tftypes.String, a), "c": tftypes.NewValue(tftypes.String, c),
-		})
+	str := func(s string) tftypes.Value { return tftypes.NewValue(tftypes.String, s) }
+	unknownStr := tftypes.NewValue(tftypes.String, tftypes.UnknownValue)
+	nullStr := tftypes.NewValue(tftypes.String, nil)
+	nested := func(a, c tftypes.Value) tftypes.Value {
+		return tftypes.NewValue(nestedType, map[string]tftypes.Value{"a": a, "c": c})
 	}
 	nullNested := tftypes.NewValue(nestedType, nil)
-	obj := func(dp, name, updated any, n tftypes.Value) tftypes.Value {
+	obj := func(protected bool, name, updated, n tftypes.Value) tftypes.Value {
 		return tftypes.NewValue(objType, map[string]tftypes.Value{
-			"deletion_protection": tftypes.NewValue(tftypes.Bool, dp),
-			"name":                tftypes.NewValue(tftypes.String, name),
-			"updated_at":          tftypes.NewValue(tftypes.String, updated),
+			"deletion_protection": tftypes.NewValue(tftypes.Bool, protected),
+			"name":                name,
+			"updated_at":          updated,
 			"nested":              n,
 		})
 	}
-	state := obj(true, "a", "t0", nested("x", "1"))
+	state := obj(true, str("a"), str("t0"), nested(str("x"), str("1")))
 	cases := []struct {
 		name         string
 		plan, config tftypes.Value
 		want         bool
 	}{
-		{"flag only", obj(false, "a", "t0", nested("x", "1")), obj(false, "a", nil, nested("x", nil)), true},
-		{"computed top-level unknown", obj(false, "a", unknown, nested("x", "1")), obj(false, "a", nil, nested("x", nil)), true},
-		{"computed nested unknown", obj(false, "a", "t0", nested("x", unknown)), obj(false, "a", nil, nested("x", nil)), true},
-		{"computed under null config object", obj(false, "a", "t0", nested("x", unknown)), obj(false, "a", nil, nullNested), true},
-		{"configured unknown", obj(false, unknown, "t0", nested("x", "1")), obj(false, unknown, nil, nested("x", nil)), false},
-		{"configured nested unknown", obj(false, "a", "t0", nested("x", unknown)), obj(false, "a", nil, nested("x", unknown)), false},
-		{"known change", obj(false, "b", "t0", nested("x", "1")), obj(false, "b", nil, nested("x", nil)), false},
-		{"known nested change", obj(false, "a", "t0", nested("y", "1")), obj(false, "a", nil, nested("y", nil)), false},
-		{"object removed", obj(false, "a", "t0", nullNested), obj(false, "a", nil, nullNested), false},
+		{"flag only", obj(false, str("a"), str("t0"), nested(str("x"), str("1"))), obj(false, str("a"), nullStr, nested(str("x"), nullStr)), true},
+		{"computed top-level unknown", obj(false, str("a"), unknownStr, nested(str("x"), str("1"))), obj(false, str("a"), nullStr, nested(str("x"), nullStr)), true},
+		{"computed nested unknown", obj(false, str("a"), str("t0"), nested(str("x"), unknownStr)), obj(false, str("a"), nullStr, nested(str("x"), nullStr)), true},
+		{"computed under null config object", obj(false, str("a"), str("t0"), nested(str("x"), unknownStr)), obj(false, str("a"), nullStr, nullNested), true},
+		{"configured unknown", obj(false, unknownStr, str("t0"), nested(str("x"), str("1"))), obj(false, unknownStr, nullStr, nested(str("x"), nullStr)), false},
+		{"configured nested unknown", obj(false, str("a"), str("t0"), nested(str("x"), unknownStr)), obj(false, str("a"), nullStr, nested(str("x"), unknownStr)), false},
+		{"known change", obj(false, str("b"), str("t0"), nested(str("x"), str("1"))), obj(false, str("b"), nullStr, nested(str("x"), nullStr)), false},
+		{"known nested change", obj(false, str("a"), str("t0"), nested(str("y"), str("1"))), obj(false, str("a"), nullStr, nested(str("y"), nullStr)), false},
+		{"object removed", obj(false, str("a"), str("t0"), nullNested), obj(false, str("a"), nullStr, nullNested), false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
