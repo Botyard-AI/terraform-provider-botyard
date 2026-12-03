@@ -852,10 +852,9 @@ func TestBotRuntimeSettings_PartialCreate(t *testing.T) {
 // unknownComputed marks the server-owned attributes unknown, as a create plan
 // has them.
 func unknownComputed(m *BotResourceModel) {
-	for _, s := range []*types.String{&m.ID, &m.Slug, &m.OrgID, &m.Namespace, &m.RuntimeClass, &m.StorageClass,
+	for _, s := range []*types.String{&m.ID, &m.Slug, &m.OrgID, &m.RuntimeClass,
 		&m.Access, &m.DesiredState, &m.HealthStatus, &m.OnboardingState, &m.CreatedAt, &m.UpdatedAt} {
 		*s = types.StringUnknown()
 	}
-	m.DurableRootOwnsHome = types.BoolUnknown()
 	m.ConfigGeneration = types.Int64Unknown()
 }

@@ -32,9 +32,7 @@ type BotDataSourceModel struct {
 	ID                   types.String `tfsdk:"id"`
 	OrgID                types.String `tfsdk:"org_id"`
 	Name                 types.String `tfsdk:"name"`
-	Namespace            types.String `tfsdk:"namespace"`
 	RuntimeClass         types.String `tfsdk:"runtime_class"`
-	StorageClass         types.String `tfsdk:"storage_class"`
 	RuntimePrivilegeMode types.String `tfsdk:"runtime_privilege_mode"`
 	OnboardingState      types.String `tfsdk:"onboarding_state"`
 	HealthStatus         types.String `tfsdk:"health_status"`
@@ -65,9 +63,7 @@ func (d *BotDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, re
 			"id":                     schema.StringAttribute{Computed: true, MarkdownDescription: "Unique bot identifier (UUID)."},
 			"org_id":                 schema.StringAttribute{Computed: true, MarkdownDescription: "Organization ID that owns the bot."},
 			"name":                   schema.StringAttribute{Computed: true, MarkdownDescription: "Human-readable bot name."},
-			"namespace":              schema.StringAttribute{Computed: true, MarkdownDescription: "Kubernetes namespace for the bot runtime."},
 			"runtime_class":          schema.StringAttribute{Computed: true, MarkdownDescription: "Runtime class."},
-			"storage_class":          schema.StringAttribute{Computed: true, MarkdownDescription: "Storage class."},
 			"runtime_privilege_mode": schema.StringAttribute{Computed: true, MarkdownDescription: "Runtime privilege mode."},
 			"onboarding_state":       schema.StringAttribute{Computed: true, MarkdownDescription: "Onboarding state."},
 			"health_status":          schema.StringAttribute{Computed: true, MarkdownDescription: "Health monitoring status."},
@@ -130,9 +126,7 @@ func botToModel(b *client.Bot) BotDataSourceModel {
 		ID:                   types.StringValue(b.Id),
 		OrgID:                types.StringValue(b.OrgId),
 		Name:                 types.StringValue(b.Name),
-		Namespace:            types.StringValue(b.Namespace),
 		RuntimeClass:         types.StringValue(string(b.RuntimeClass)),
-		StorageClass:         types.StringValue(string(b.StorageClass)),
 		RuntimePrivilegeMode: types.StringValue(string(b.RuntimePrivilegeMode)),
 		OnboardingState:      types.StringValue(string(b.OnboardingState)),
 		HealthStatus:         types.StringValue(string(b.HealthStatus)),

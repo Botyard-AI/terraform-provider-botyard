@@ -85,8 +85,8 @@ resource "botyard_bot" "crm" {
   }
 }
 
-# Runtime placement (runtime_class, storage_class, runtime_privilege_mode),
-# namespace, and control-plane state are read-only, exported for reference.
+# Runtime placement (runtime_class, runtime_privilege_mode) and control-plane
+# state are exported for reference.
 output "support_bot_slug" {
   value = botyard_bot.support.slug
 }

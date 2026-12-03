@@ -109,8 +109,8 @@ resource "botyard_bot" "crm" {
   }
 }
 
-# Runtime placement (runtime_class, storage_class, runtime_privilege_mode),
-# namespace, and control-plane state are read-only, exported for reference.
+# Runtime placement (runtime_class, runtime_privilege_mode) and control-plane
+# state are exported for reference.
 output "support_bot_slug" {
   value = botyard_bot.support.slug
 }
@@ -224,15 +224,12 @@ Changing it requires bot ownership, and an API key owns only the bots it created
 - `config_generation` (Number) Monotonic config generation counter.
 - `created_at` (String) Creation timestamp (RFC 3339).
 - `desired_state` (String) Control-plane desired lifecycle state.
-- `durable_root_owns_home` (Boolean) Operator rollout flag for the single-block durable root layout. When true, `/home/openclaw` lives inside the durable root overlay.
 - `health_status` (String) Bot health monitoring status.
 - `id` (String) Unique bot identifier (UUID).
-- `namespace` (String) Kubernetes namespace for the bot runtime.
 - `onboarding_state` (String) Guided-setup lifecycle state of the bot.
 - `org_id` (String) Organization ID that owns the bot.
 - `runtime_class` (String) Container runtime class for the bot pod (e.g. `kata_qemu`, `runc`, or a cluster default). Set by the platform; not user-configurable. Switching `runtime_privilege_mode` to `privileged` can change it.
 - `slug` (String) URL-friendly bot identifier, derived from the name at creation. Used as the import ID.
-- `storage_class` (String) Storage class for the bot's workspace PVC. Set by the platform; not user-configurable.
 - `updated_at` (String) Last-update timestamp (RFC 3339).
 
 <a id="nestedatt--config"></a>
