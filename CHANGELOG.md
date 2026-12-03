@@ -12,6 +12,10 @@ a version.
 
 ## [Unreleased]
 
+### Changed
+
+- `botyard_bot_soul` now manages the soul of a self-hosted native bot (`harness = "botyard_native"`, `hosting_type = "self_hosted"`) as well as a hosted one. The platform composes a native bot's soul into every turn server-side, so a write takes effect on the self-hosted daemon's next turn with nothing copied to its machine. OpenClaw and Claude Code bots are still refused, as is any hosting type the provider does not recognize. (#64)
+
 ## [0.9.0] - 2026-12-02
 
 ### Added

@@ -127,15 +127,21 @@ func TestBotSoulApply(t *testing.T) {
 		content    string
 		noSoul     bool
 		wantWrites int
+		hosting    string
 	}{
-		{"adopt unchanged", "platform default", false, 0},
-		{"replace", "# Soul\nBe useful. 🛠️\n", false, 1},
-		{"keep surrounding whitespace", " \n🛠️\t ", false, 1},
-		{"missing soul", "new", true, 1},
+		{"adopt unchanged", "platform default", false, 0, "hosted"},
+		{"replace", "# Soul\nBe useful. 🛠️\n", false, 1, "hosted"},
+		{"keep surrounding whitespace", " \n🛠️\t ", false, 1, "hosted"},
+		{"missing soul", "new", true, 1, "hosted"},
+		// A self-hosted native bot's soul is composed into its turns
+		// server-side, exactly like a hosted one's, so the same write applies.
+		{"self-hosted adopt unchanged", "platform default", false, 0, "self_hosted"},
+		{"self-hosted replace", "# Soul\nRun on the customer's cluster.\n", false, 1, "self_hosted"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			api, _, r := newSoulAPI(t)
 			api.noSoul = tc.noSoul
+			api.hosting = tc.hosting
 			p := soulPlan(tc.content)
 			var d diag.Diagnostics
 			r.apply(context.Background(), &p, &d)
@@ -165,8 +171,9 @@ func TestBotSoulFailures(t *testing.T) {
 		want   string
 		writes int
 	}{
-		{"wrong harness", func(a *soulAPI) { a.harness = "openclaw" }, "Unsupported bot runtime", 0},
-		{"wrong hosting", func(a *soulAPI) { a.hosting = "self_hosted" }, "Unsupported bot runtime", 0},
+		{"openclaw harness", func(a *soulAPI) { a.harness = "openclaw" }, "Unsupported bot runtime", 0},
+		{"claude code harness", func(a *soulAPI) { a.harness, a.hosting = "claude_code", "self_hosted" }, "Unsupported bot runtime", 0},
+		{"unknown hosting", func(a *soulAPI) { a.hosting = "on_the_moon" }, "Unsupported bot runtime", 0},
 		{"bot missing", func(a *soulAPI) { a.botStatus = 404 }, "HTTP 404", 0},
 		{"bot forbidden", func(a *soulAPI) { a.botStatus = 403 }, "HTTP 403", 0},
 		{"read forbidden", func(a *soulAPI) { a.readStatus = 403 }, "HTTP 403", 0},
@@ -199,6 +206,8 @@ func TestBotSoulRead(t *testing.T) {
 		removed, failure bool
 	}{
 		{"drift", func(a *soulAPI) { a.content = "outside edit"; a.version = 4 }, false, false},
+		{"self-hosted drift", func(a *soulAPI) { a.hosting = "self_hosted"; a.content = "outside edit"; a.version = 4 }, false, false},
+		{"openclaw refused on refresh", func(a *soulAPI) { a.harness = "openclaw" }, false, true},
 		{"missing bot", func(a *soulAPI) { a.botStatus = 404 }, true, false},
 		{"missing files", func(a *soulAPI) { a.readStatus = 404 }, true, false},
 		{"missing soul", func(a *soulAPI) { a.noSoul = true }, true, false},
