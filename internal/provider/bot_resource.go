@@ -175,8 +175,9 @@ func (r *BotResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 					"`-replace`, `replace_triggered_by`). A tainted bot is refused at apply time instead, because Terraform " +
 					"hides tainted state from the provider while planning. To delete or replace the bot intentionally, " +
 					"set `false` and apply that change on its own first: the check reads the saved state, so turning it off " +
-					"in the same plan as the destroy or replacement still fails, and it is saved only when that apply " +
-					"succeeds. A bot whose saved `harness` is missing or unrecognized is never deleted or replaced, even with `false`. " +
+					"in the same plan as the destroy or replacement still fails. A change to this attribute alone is saved " +
+					"to state without calling the Botyard API, and turning it off together with any other change to the " +
+					"bot is refused at plan time. A bot whose saved `harness` is missing or unrecognized is never deleted or replaced, even with `false`. " +
 					"Imported bots and state from earlier provider versions are protected. Provider-only: never sent to the API.",
 			},
 			"hosting_type": schema.StringAttribute{
@@ -434,6 +435,25 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 		return
 	}
 
+	// deletion_protection is provider-only. A change to it alone (planned by
+	// isolateDeletionProtectionChange as the saved state plus the new flag) is
+	// saved without calling the API, so no API failure or unexpected response
+	// can turn protection off. Turning it off together with other changes is
+	// refused at plan time; refusing it here too keeps the prior, protected
+	// state whatever planned it.
+	if next, only := deletionProtectionOnlyUpdate(ctx, req, plan.DeletionProtection, &resp.Diagnostics); only {
+		resp.State = next
+		syncDeletionMarker(ctx, resp.State, resp.Private, &resp.Diagnostics)
+		return
+	}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if deletionProtected(state.DeletionProtection) && !deletionProtected(plan.DeletionProtection) {
+		addMixedOptOutError(&resp.Diagnostics, botLabel(state))
+		return
+	}
+
 	// The suggestions opt-out goes first, before any other write. Its endpoint
 	// is the only one with an owner-specific diagnostic, so on a bot this key
 	// does not own (D6 #4379) the practitioner sees "Not the bot's owner" for
@@ -454,11 +474,11 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	}
 	checkpoint := state
 	checkpoint.SuggestionsOptOut = optOut
-	// deletion_protection is provider-only. Turning it on only adds
+	// Turning deletion_protection on alongside other changes only adds
 	// protection, so that is recorded at once and survives a later failure.
-	// Turning it off is recorded only when the whole update succeeds with no
-	// error at all (the final State.Set below): a failed apply must leave the
-	// bot protected, or the next plan could destroy it. The private record is
+	// (Turning it off never reaches this point; see above.) Any value other
+	// than the checkpoint is recorded only when the whole update succeeds with
+	// no error at all (the final State.Set below). The private record is
 	// written last, from whatever state this returns.
 	defer func() { syncDeletionMarker(ctx, resp.State, resp.Private, &resp.Diagnostics) }()
 	normalizeDeletionProtection(&plan)

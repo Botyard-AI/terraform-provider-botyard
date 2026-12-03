@@ -22,6 +22,22 @@ import (
 
 const botyardProviderAddr = "registry.terraform.io/botyard-ai/botyard"
 
+// reattachConfig is one TF_REATTACH_PROVIDERS entry, the same shape
+// terraform-plugin-go's managed-debug mode encodes (tf6server.Serve): go-plugin's
+// ReattachConfig has a net.Addr, which does not encode as Terraform reads it.
+type reattachConfig struct {
+	Protocol        string
+	ProtocolVersion int
+	Pid             int
+	Test            bool
+	Addr            reattachConfigAddr
+}
+
+type reattachConfigAddr struct {
+	Network string
+	String  string
+}
+
 // terraformCLI runs one terraform command in dir against a fresh in-process
 // provider server and returns its combined output.
 func terraformCLI(t *testing.T, dir string, args ...string) (string, error) {
@@ -43,12 +59,12 @@ func terraformCLI(t *testing.T, dir string, args ...string) (string, error) {
 	case <-time.After(time.Minute):
 		t.Fatal("provider server did not start")
 	}
-	reattach, err := json.Marshal(map[string]any{botyardProviderAddr: map[string]any{
-		"Protocol":        string(cfg.Protocol),
-		"ProtocolVersion": cfg.ProtocolVersion,
-		"Pid":             cfg.Pid,
-		"Test":            cfg.Test,
-		"Addr":            map[string]string{"Network": cfg.Addr.Network(), "String": cfg.Addr.String()},
+	reattach, err := json.Marshal(map[string]reattachConfig{botyardProviderAddr: {
+		Protocol:        string(cfg.Protocol),
+		ProtocolVersion: cfg.ProtocolVersion,
+		Pid:             cfg.Pid,
+		Test:            cfg.Test,
+		Addr:            reattachConfigAddr{Network: cfg.Addr.Network(), String: cfg.Addr.String()},
 	}})
 	if err != nil {
 		t.Fatal(err)

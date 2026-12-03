@@ -480,3 +480,177 @@ func TestDeletionProtection_MarkerRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+// Only deletion_protection and provider-computed values (unknown in the plan,
+// null in the configuration or an object enclosing it) may differ for a plan
+// to count as a flag-only change.
+func TestDeletionProtection_OnlyFlagChanges(t *testing.T) {
+	nestedType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{"a": tftypes.String, "c": tftypes.String}}
+	objType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{
+		"deletion_protection": tftypes.Bool, "name": tftypes.String, "updated_at": tftypes.String, "nested": nestedType,
+	}}
+	unknown := tftypes.UnknownValue
+	nested := func(a, c any) tftypes.Value {
+		return tftypes.NewValue(nestedType, map[string]tftypes.Value{
+			"a": tftypes.NewValue(tftypes.String, a), "c": tftypes.NewValue(tftypes.String, c),
+		})
+	}
+	nullNested := tftypes.NewValue(nestedType, nil)
+	obj := func(dp, name, updated any, n tftypes.Value) tftypes.Value {
+		return tftypes.NewValue(objType, map[string]tftypes.Value{
+			"deletion_protection": tftypes.NewValue(tftypes.Bool, dp),
+			"name":                tftypes.NewValue(tftypes.String, name),
+			"updated_at":          tftypes.NewValue(tftypes.String, updated),
+			"nested":              n,
+		})
+	}
+	state := obj(true, "a", "t0", nested("x", "1"))
+	cases := []struct {
+		name         string
+		plan, config tftypes.Value
+		want         bool
+	}{
+		{"flag only", obj(false, "a", "t0", nested("x", "1")), obj(false, "a", nil, nested("x", nil)), true},
+		{"computed top-level unknown", obj(false, "a", unknown, nested("x", "1")), obj(false, "a", nil, nested("x", nil)), true},
+		{"computed nested unknown", obj(false, "a", "t0", nested("x", unknown)), obj(false, "a", nil, nested("x", nil)), true},
+		{"computed under null config object", obj(false, "a", "t0", nested("x", unknown)), obj(false, "a", nil, nullNested), true},
+		{"configured unknown", obj(false, unknown, "t0", nested("x", "1")), obj(false, unknown, nil, nested("x", nil)), false},
+		{"configured nested unknown", obj(false, "a", "t0", nested("x", unknown)), obj(false, "a", nil, nested("x", unknown)), false},
+		{"known change", obj(false, "b", "t0", nested("x", "1")), obj(false, "b", nil, nested("x", nil)), false},
+		{"known nested change", obj(false, "a", "t0", nested("y", "1")), obj(false, "a", nil, nested("y", nil)), false},
+		{"object removed", obj(false, "a", "t0", nullNested), obj(false, "a", nil, nullNested), false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := onlyDeletionProtectionChanges(tc.plan, state, tc.config)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tc.want {
+				t.Fatalf("onlyDeletionProtectionChanges = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// A plan that changes only deletion_protection becomes the saved state plus
+// the new flag, so Update saves it without calling the API. Turning
+// protection off, or possibly off, together with any other change is refused.
+func TestDeletionProtection_ModifyPlanIsolatesFlagChange(t *testing.T) {
+	describe := func(m *BotResourceModel) { m.Description = types.StringValue("changed") }
+	describeUnknown := func(m *BotResourceModel) { m.Description = types.StringUnknown() }
+	cases := []struct {
+		name      string
+		prior     types.Bool
+		next      types.Bool
+		change    func(*BotResourceModel)
+		isolated  bool // the plan becomes the saved state plus the flag
+		wantError bool
+	}{
+		{"opt_out_alone", types.BoolValue(true), types.BoolValue(false), nil, true, false},
+		{"opt_out_alone_from_null", types.BoolNull(), types.BoolValue(false), nil, true, false},
+		{"protect_alone", types.BoolValue(false), types.BoolValue(true), nil, true, false},
+		{"record_default", types.BoolNull(), types.BoolValue(true), nil, true, false},
+		{"opt_out_with_change", types.BoolValue(true), types.BoolValue(false), describe, false, true},
+		{"opt_out_from_null_with_change", types.BoolNull(), types.BoolValue(false), describe, false, true},
+		{"unknown_flag_with_change", types.BoolValue(true), types.BoolUnknown(), describe, false, true},
+		{"opt_out_with_configured_unknown", types.BoolValue(true), types.BoolValue(false), describeUnknown, false, true},
+		{"protect_with_change", types.BoolValue(false), types.BoolValue(true), describe, false, false},
+		{"unprotected_change", types.BoolValue(false), types.BoolValue(false), describe, false, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			r := &BotResource{}
+			schemaResp := &resource.SchemaResponse{}
+			r.Schema(ctx, resource.SchemaRequest{}, schemaResp)
+			raw := func(m BotResourceModel) tftypes.Value {
+				v, d := tfsdkValueFrom(t, schemaResp.Schema, m)
+				if d.HasError() {
+					t.Fatal(d)
+				}
+				return v
+			}
+			state := botResourceModel()
+			state.Slug = types.StringValue("my-bot")
+			state.HostingType = types.StringValue("hosted")
+			state.Harness = types.StringValue(harnessNative)
+			state.UpdatedAt = types.StringValue("2026-12-03T00:00:00Z")
+			state.DeletionProtection = tc.prior
+			cfg := state
+			cfg.Slug = types.StringNull()
+			cfg.UpdatedAt = types.StringNull()
+			cfg.DeletionProtection = tc.next
+			if tc.change != nil {
+				tc.change(&cfg)
+			}
+			plan := cfg
+			plan.Slug = state.Slug
+			plan.UpdatedAt = types.StringUnknown() // computed churn of any update
+			req := resource.ModifyPlanRequest{
+				Config: tfsdk.Config{Raw: raw(cfg), Schema: schemaResp.Schema},
+				Plan:   tfsdk.Plan{Raw: raw(plan), Schema: schemaResp.Schema},
+				State:  tfsdk.State{Raw: raw(state), Schema: schemaResp.Schema},
+			}
+			resp := &resource.ModifyPlanResponse{Plan: req.Plan}
+			r.ModifyPlan(ctx, req, resp)
+			if resp.Diagnostics.HasError() != tc.wantError {
+				t.Fatalf("wantError=%v diagnostics=%v", tc.wantError, resp.Diagnostics)
+			}
+			if tc.wantError {
+				got := resp.Diagnostics.Errors()
+				withPath, ok := got[0].(diag.DiagnosticWithPath)
+				if len(got) != 1 || !ok || !withPath.Path().Equal(path.Root(deletionProtectionAttr)) ||
+					got[0].Summary() != "Turn off deletion protection on its own" {
+					t.Fatalf("want one deletion_protection error asking for an apply on its own, got %v", got)
+				}
+				return
+			}
+			want := state
+			want.DeletionProtection = tc.next
+			if isolated := resp.Plan.Raw.Equal(raw(want)); isolated != tc.isolated {
+				t.Fatalf("plan is saved state plus flag = %v, want %v; plan %s", isolated, tc.isolated, resp.Plan.Raw)
+			}
+		})
+	}
+}
+
+// Update refuses an opt-out combined with other changes before any API call
+// (the resource has no client here), whatever planned it, and keeps the prior
+// state.
+func TestDeletionProtection_UpdateRefusesMixedOptOut(t *testing.T) {
+	for _, prior := range []types.Bool{types.BoolValue(true), types.BoolNull()} {
+		t.Run("prior_"+prior.String(), func(t *testing.T) {
+			ctx := context.Background()
+			r := &BotResource{}
+			schemaResp := &resource.SchemaResponse{}
+			r.Schema(ctx, resource.SchemaRequest{}, schemaResp)
+			state := botResourceModel()
+			state.Slug = types.StringValue("my-bot")
+			state.HostingType = types.StringValue("hosted")
+			state.Harness = types.StringValue(harnessNative)
+			state.DeletionProtection = prior
+			plan := state
+			plan.DeletionProtection = types.BoolValue(false)
+			plan.Description = types.StringValue("changed")
+			stateRaw, d := tfsdkValueFrom(t, schemaResp.Schema, state)
+			planRaw, d2 := tfsdkValueFrom(t, schemaResp.Schema, plan)
+			if d.HasError() || d2.HasError() {
+				t.Fatal(d, d2)
+			}
+			req := resource.UpdateRequest{
+				Plan:  tfsdk.Plan{Raw: planRaw, Schema: schemaResp.Schema},
+				State: tfsdk.State{Raw: stateRaw, Schema: schemaResp.Schema},
+			}
+			resp := &resource.UpdateResponse{State: req.State}
+			r.Update(ctx, req, resp)
+			got := resp.Diagnostics.Errors()
+			if len(got) != 1 || got[0].Summary() != "Turn off deletion protection on its own" {
+				t.Fatalf("want the opt-out refusal, got %v", resp.Diagnostics)
+			}
+			if !resp.State.Raw.Equal(stateRaw) {
+				t.Fatalf("Update changed the saved state: %s", resp.State.Raw)
+			}
+		})
+	}
+}

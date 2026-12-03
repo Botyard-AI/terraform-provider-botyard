@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
 // deletionProtectionAttr is the provider-only guard against destroying or
@@ -212,6 +213,101 @@ func refuseMarkedReplacement(ctx context.Context, p privateGetter, plan BotResou
 				"losing its conversations and memory. To replace it intentionally, first set "+
 				"deletion_protection = false and apply that change on its own, then request the replacement again.")
 	}
+}
+
+// deletionProtectionPath is deletion_protection as a tftypes path, for
+// comparing raw plan and state values.
+var deletionProtectionPath = tftypes.NewAttributePath().WithAttributeName(deletionProtectionAttr)
+
+// onlyDeletionProtectionChanges reports whether a planned update changes
+// nothing but deletion_protection. Every other difference from the saved
+// state must be a value the provider computes: unknown in the plan, where the
+// configuration (or an enclosing object of it) leaves it null. Anything else,
+// including a configured value that is unknown, counts as a real change.
+func onlyDeletionProtectionChanges(plan, state, config tftypes.Value) (bool, error) {
+	diffs, err := plan.Diff(state)
+	if err != nil {
+		return false, err
+	}
+	for _, d := range diffs {
+		if d.Path.Equal(deletionProtectionPath) {
+			continue
+		}
+		if d.Value1 == nil || d.Value1.IsKnown() || !configLeavesNull(config, d.Path) {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+// configLeavesNull reports whether the configuration sets nothing at p: the
+// value there, or at any object or collection enclosing it, is null.
+func configLeavesNull(config tftypes.Value, p *tftypes.AttributePath) bool {
+	steps := p.Steps()
+	for i := 0; i <= len(steps); i++ {
+		got, _, err := tftypes.WalkAttributePath(config, tftypes.NewAttributePathWithSteps(steps[:i]))
+		if err != nil {
+			return false
+		}
+		v, ok := got.(tftypes.Value)
+		if !ok {
+			return false
+		}
+		if v.IsNull() {
+			return true
+		}
+	}
+	return false
+}
+
+// isolateDeletionProtectionChange keeps deletion_protection off the API path.
+// A plan that changes only the flag becomes exactly the saved state with the
+// new flag, which Update then saves without calling the API, so no failed,
+// partial or unexpected API response can leave the bot unprotected. A plan
+// that turns protection off (or may, when the value is unknown) together with
+// any other change is refused: the opt-out has to be applied on its own.
+// Runs last in ModifyPlan, on a planned update.
+func isolateDeletionProtectionChange(ctx context.Context, state BotResourceModel, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	var planned types.Bool
+	resp.Diagnostics.Append(resp.Plan.GetAttribute(ctx, path.Root(deletionProtectionAttr), &planned)...)
+	if resp.Diagnostics.HasError() || planned.Equal(state.DeletionProtection) {
+		return
+	}
+	only, err := onlyDeletionProtectionChanges(resp.Plan.Raw, req.State.Raw, req.Config.Raw)
+	if err != nil {
+		resp.Diagnostics.AddError("Error comparing the planned bot with its saved state", err.Error())
+		return
+	}
+	if only {
+		resp.Plan.Raw = req.State.Raw.Copy()
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root(deletionProtectionAttr), planned)...)
+		return
+	}
+	if deletionProtected(state.DeletionProtection) && (!known(planned) || !planned.ValueBool()) {
+		addMixedOptOutError(&resp.Diagnostics, botLabel(state))
+	}
+}
+
+// deletionProtectionOnlyUpdate reports whether an Update's plan is the saved
+// state with only deletion_protection changed (as isolateDeletionProtectionChange
+// plans it), and returns that state to save without calling the API.
+func deletionProtectionOnlyUpdate(ctx context.Context, req resource.UpdateRequest, planned types.Bool, diags *diag.Diagnostics) (tfsdk.State, bool) {
+	next := tfsdk.State{Schema: req.State.Schema, Raw: req.State.Raw.Copy()}
+	d := next.SetAttribute(ctx, path.Root(deletionProtectionAttr), planned)
+	if d.HasError() {
+		diags.Append(d...)
+		return next, false
+	}
+	return next, next.Raw.Equal(req.Plan.Raw)
+}
+
+func addMixedOptOutError(diags *diag.Diagnostics, label string) {
+	diags.AddAttributeError(path.Root(deletionProtectionAttr), "Turn off deletion protection on its own",
+		fmt.Sprintf("This plan turns off deletion_protection for the bot %s and also changes other settings of it. "+
+			"Turning protection off is saved without calling the Botyard API, so no failed or unexpected API "+
+			"response can leave the bot unprotected, and it must therefore be applied on its own. Either apply "+
+			"the other changes first with deletion_protection still on and turn it off afterwards, or first apply "+
+			"deletion_protection = false with no other change to this bot and then apply the remaining changes.", label))
 }
 
 // botLabel names a bot in diagnostics by its slug, falling back to its name.

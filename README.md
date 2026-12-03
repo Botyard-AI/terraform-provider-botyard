@@ -120,8 +120,11 @@ and **apply that change on its own first**. Then run the destroy, removal or
 replacement as a separate operation. The check reads saved state, so setting the
 flag in the same run as the destroy cannot unlock it. If the resource is
 tainted, first verify that the existing bot is intact and run `terraform
-untaint` before applying the change. The opt-out is saved only when that apply
-succeeds, so a failed apply leaves the bot protected. A bot whose saved
+untaint` before applying the change. A change to `deletion_protection` alone is
+saved to state without calling the Botyard API, so no failed or unexpected API
+response can leave the bot unprotected. Turning it off together with any other
+change to the same bot is refused at plan time: apply the other changes first
+with protection still on, or the opt-out first on its own. A bot whose saved
 `harness` is missing or unrecognized is never deleted or replaced, even with
 `deletion_protection = false`: refresh it with a provider version that
 recognizes its runtime first. Setting `deletion_protection = true`, or

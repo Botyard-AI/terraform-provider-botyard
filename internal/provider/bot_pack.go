@@ -588,6 +588,10 @@ func (r *BotResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 	if runtimeClassMayChange(plan, state) {
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("runtime_class"), types.StringUnknown())...)
 	}
+	// Last, so it sees the finished plan.
+	if state != nil && !resp.Diagnostics.HasError() {
+		isolateDeletionProtectionChange(ctx, *state, req, resp)
+	}
 }
 
 // createFromPack is Create for a bot with a `pack` block: from-pack, then the

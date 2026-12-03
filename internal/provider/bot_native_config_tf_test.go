@@ -49,6 +49,12 @@ type fakeNativeBotAPI struct {
 	// unreadableConfig makes the config PATCH answer 200 with a valid bot
 	// whose desired_config cannot be decoded.
 	unreadableConfig bool
+	// respondMode, when set, is the tool_search mode the config PATCH
+	// reports back instead of the one it applied: a well-typed response
+	// that does not match the plan.
+	respondMode string
+	// patches counts bot metadata PATCH requests, failed ones included.
+	patches int
 	// harness, when set, is the harness the fake reports instead of the
 	// one its shape implies, e.g. one this provider does not recognize.
 	harness string
@@ -107,6 +113,7 @@ func (a *fakeNativeBotAPI) serve(w http.ResponseWriter, r *http.Request) {
 		a.reads++
 		a.writeBot(w, http.StatusOK)
 	case r.Method == http.MethodPatch && r.URL.Path == bot && a.exists:
+		a.patches++
 		if a.failPatch {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusInternalServerError)
@@ -120,6 +127,13 @@ func (a *fakeNativeBotAPI) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		if a.unreadableConfig {
 			a.writeBotWithConfig(w, http.StatusOK, json.RawMessage(`"unreadable"`))
+			return
+		}
+		if a.respondMode != "" {
+			applied := a.mode
+			a.mode = a.respondMode
+			a.writeBot(w, http.StatusOK)
+			a.mode = applied
 			return
 		}
 		a.writeBot(w, http.StatusOK)
@@ -632,7 +646,7 @@ func TestConfigModelRemoved_UpgradeFromV060(t *testing.T) {
 				Config:                   without,
 				Check:                    resource.TestCheckNoResourceAttr(addr, "config.model.primary.model"),
 			},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedOpenClawConfig(srv.URL)},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedBotConfig(without)},
 		},
 	})
 
@@ -683,7 +697,7 @@ func TestConfigToolSearch_RoundTrip(t *testing.T) {
 				ExpectError:              regexp.MustCompile(`OpenClaw is existing-bots-only`),
 			},
 			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: openClawTestConfig(srv.URL, `tool_search = { mode = "off" }`), PlanOnly: true},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedOpenClawConfig(srv.URL)},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedBotConfig(openClawTestConfig(srv.URL, `tool_search = { mode = "off" }`))},
 		},
 	})
 }
@@ -737,7 +751,7 @@ func TestNativeDefault_TerraformLegacyUpgradeRefusesReplacement(t *testing.T) {
 							}
 						},
 					},
-					{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedOpenClawConfig(srv.URL)},
+					{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedBotConfig(legacy)},
 				},
 			})
 		})
@@ -782,7 +796,7 @@ func TestNativeDefault_TerraformLegacyReplaceTriggeredBy(t *testing.T) {
 								t.Errorf("lifecycle replacement changed legacy bot: exists=%v writes=%d deletes=%d", api.exists, api.writes, api.deletes)
 							}
 						}},
-						{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedOpenClawConfig(srv.URL)},
+						{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedBotConfig(initial)},
 					},
 				})
 			})
@@ -876,7 +890,7 @@ func TestConfigBlocks_AddedToExistingBot(t *testing.T) {
 					Check:                    resource.TestCheckResourceAttr(addr, "config.tool_search.auto_threshold_percent", "10"),
 				},
 				{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: openClawTestConfig(oc.URL, "thinking_default = \"high\"\n    tool_search = { mode = \"always\" }"), PlanOnly: true},
-				{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedOpenClawConfig(oc.URL)},
+				{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedBotConfig(openClawTestConfig(oc.URL, "thinking_default = \"high\"\n    tool_search = { mode = \"always\" }"))},
 			},
 		})
 	})

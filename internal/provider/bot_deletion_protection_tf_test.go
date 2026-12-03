@@ -247,21 +247,86 @@ func fakeBotCalls(api *fakeNativeBotAPI) (creates, deletes int) {
 	return api.creates, api.deletes
 }
 
-func setFakePatchFailure(api *fakeNativeBotAPI, fail bool) {
+func fakeAPIWrites(api *fakeNativeBotAPI) int {
 	api.mu.Lock()
 	defer api.mu.Unlock()
-	api.failPatch = fail
+	return api.creates + api.writes + api.patches + api.deletes
 }
 
-// Turning protection off is saved only when the whole update succeeds. If
-// the metadata PATCH fails, the saved value stays protected, so the next
-// destroy plan is still refused.
-func TestDeletionProtection_TerraformFailedOptOutStaysProtected(t *testing.T) {
+// Turning protection off on its own is saved without calling the Botyard
+// API, so no API response, failed, unreadable or well-typed but different
+// from the plan, can leave the bot unprotected or refuse the opt-out. Each
+// fault stays armed through the opt-out apply, which must still succeed with
+// no write and plan clean afterwards.
+func TestDeletionProtection_TerraformOptOutMakesNoAPICalls(t *testing.T) {
+	faults := []struct {
+		name string
+		arm  func(*fakeNativeBotAPI)
+	}{
+		{"failed_patch", func(a *fakeNativeBotAPI) { a.failPatch = true }},
+		{"unreadable_config", func(a *fakeNativeBotAPI) { a.unreadableConfig = true }},
+		{"mismatched_config", func(a *fakeNativeBotAPI) { a.respondMode = "always" }},
+	}
+	for _, fault := range faults {
+		t.Run(fault.name, func(t *testing.T) {
+			t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
+			t.Setenv("TF_ACC_TEMP_DIR", t.TempDir())
+			api, srv := newFakeNativeBotAPI(t)
+			protected := nativeProtectionConfig(srv.URL, "", "", "")
+			off := nativeProtectionConfig(srv.URL, "false", "", "")
+			var before int
+			resource.UnitTest(t, resource.TestCase{
+				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+				CheckDestroy: func(_ *terraform.State) error {
+					if exists, deletes := fakeBotCounts(api); exists || deletes != 1 {
+						return fmt.Errorf("teardown: exists=%v deletes=%d", exists, deletes)
+					}
+					return nil
+				},
+				Steps: []resource.TestStep{
+					{Config: protected},
+					{Config: off,
+						PreConfig: func() {
+							setFake(api, fault.arm)
+							before = fakeAPIWrites(api)
+						},
+						Check: resource.ComposeAggregateTestCheckFunc(
+							resource.TestCheckResourceAttr(protectedNativeBot, "deletion_protection", "false"),
+							resource.TestCheckResourceAttr(protectedNativeBot, "native_config.tool_search.mode", "off"),
+							func(_ *terraform.State) error {
+								if got := fakeAPIWrites(api); got != before {
+									return fmt.Errorf("the opt-out wrote to the API: %d writes, want %d", got, before)
+								}
+								return nil
+							},
+						)},
+				},
+			})
+		})
+	}
+}
+
+// Turning protection off together with any other change is refused at plan
+// time, before any API call, so a response that differs from the plan cannot
+// unlock the bot. The opt-out applied on its own is then saved without a
+// write, and the remaining change applies normally afterwards.
+func TestDeletionProtection_TerraformMixedOptOutRefused(t *testing.T) {
 	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
 	t.Setenv("TF_ACC_TEMP_DIR", t.TempDir())
 	api, srv := newFakeNativeBotAPI(t)
 	protected := nativeProtectionConfig(srv.URL, "", "", "")
 	off := nativeProtectionConfig(srv.URL, "false", "", "")
+	offAuto := strings.Replace(off, `mode = "off"`, `mode = "auto"`, 1)
+	if offAuto == off {
+		t.Fatal("test fixture has no tool_search mode to change")
+	}
+	var before int
+	noWrites := func(_ *terraform.State) error {
+		if got := fakeAPIWrites(api); got != before {
+			return fmt.Errorf("wrote to the API: %d writes, want %d", got, before)
+		}
+		return nil
+	}
 	resource.UnitTest(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		CheckDestroy: func(_ *terraform.State) error {
@@ -272,10 +337,23 @@ func TestDeletionProtection_TerraformFailedOptOutStaysProtected(t *testing.T) {
 		},
 		Steps: []resource.TestStep{
 			{Config: protected},
-			{Config: off, PreConfig: func() { setFakePatchFailure(api, true) }, ExpectError: regexp.MustCompile(`injected failure`)},
-			{Config: off, Destroy: true, PlanOnly: true, ExpectError: regexp.MustCompile(`Bot is protected from deletion`)},
-			{Config: off, PreConfig: func() { setFakePatchFailure(api, false) },
-				Check: resource.TestCheckResourceAttr(protectedNativeBot, "deletion_protection", "false")},
+			{Config: offAuto,
+				PreConfig: func() {
+					setFake(api, func(a *fakeNativeBotAPI) { a.respondMode = "always" })
+					before = fakeAPIWrites(api)
+				},
+				ExpectError: regexp.MustCompile(`Turn off deletion protection on its own`)},
+			{Config: offAuto, Destroy: true, PlanOnly: true, ExpectError: regexp.MustCompile(`Bot is protected from deletion`)},
+			{Config: off, Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttr(protectedNativeBot, "deletion_protection", "false"),
+				noWrites,
+			)},
+			{Config: offAuto,
+				PreConfig: func() { setFake(api, func(a *fakeNativeBotAPI) { a.respondMode = "" }) },
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(protectedNativeBot, "deletion_protection", "false"),
+					resource.TestCheckResourceAttr(protectedNativeBot, "native_config.tool_search.mode", "auto"),
+				)},
 		},
 	})
 }
@@ -337,34 +415,6 @@ func setFake(api *fakeNativeBotAPI, change func(*fakeNativeBotAPI)) {
 	api.mu.Lock()
 	defer api.mu.Unlock()
 	change(api)
-}
-
-// The same holds when every write succeeds but the final response cannot be
-// mapped: the config PATCH answers 200 with a valid bot whose desired_config
-// is unreadable. Update reports the error and keeps the protected checkpoint.
-func TestDeletionProtection_TerraformUnreadableConfigStaysProtected(t *testing.T) {
-	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
-	t.Setenv("TF_ACC_TEMP_DIR", t.TempDir())
-	api, srv := newFakeNativeBotAPI(t)
-	protected := nativeProtectionConfig(srv.URL, "", "", "")
-	off := nativeProtectionConfig(srv.URL, "false", "", "")
-	resource.UnitTest(t, resource.TestCase{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		CheckDestroy: func(_ *terraform.State) error {
-			if exists, deletes := fakeBotCounts(api); exists || deletes != 1 {
-				return fmt.Errorf("teardown: exists=%v deletes=%d", exists, deletes)
-			}
-			return nil
-		},
-		Steps: []resource.TestStep{
-			{Config: protected},
-			{Config: off, PreConfig: func() { setFake(api, func(a *fakeNativeBotAPI) { a.unreadableConfig = true }) },
-				ExpectError: regexp.MustCompile(`Unreadable bot config`)},
-			{Config: off, Destroy: true, PlanOnly: true, ExpectError: regexp.MustCompile(`Bot is protected from deletion`)},
-			{Config: off, PreConfig: func() { setFake(api, func(a *fakeNativeBotAPI) { a.unreadableConfig = false }) },
-				Check: resource.TestCheckResourceAttr(protectedNativeBot, "deletion_protection", "false")},
-		},
-	})
 }
 
 // unclassifiedReplacementConfig is an unprotected native bot that leaves
