@@ -202,8 +202,10 @@ func TestBuildBotCreateBody_NativeBot(t *testing.T) {
 		t.Errorf("hosting pair = %s / %s", got["hosting_type"], got["harness"])
 	}
 	cfg := decodeSub(t, got["config"])
-	if string(cfg["bot_type"]) != `"native"` {
-		t.Errorf("create config.bot_type = %s, want \"native\"", cfg["bot_type"])
+	// NativeConfigPatch no longer has `bot_type` (additionalProperties: false);
+	// the harness above selects the config shape.
+	if raw, ok := cfg["bot_type"]; ok {
+		t.Errorf("create config must not carry bot_type, got %s", raw)
 	}
 }
 

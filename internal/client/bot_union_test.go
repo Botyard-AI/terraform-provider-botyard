@@ -149,12 +149,23 @@ func TestDecodeBot_UnknownHarnessVariantFieldErrors(t *testing.T) {
 	}
 }
 
-func TestDecodeBot_RejectsMissingHarnessAndNonObject(t *testing.T) {
-	if _, err := DecodeBot(botJSON("", "")); err == nil {
-		t.Error("a body without harness must error")
-	}
+func TestDecodeBot_RejectsNonObject(t *testing.T) {
 	if _, err := DecodeBot([]byte(`[1,2]`)); err == nil {
 		t.Error("a non-object body must error")
+	}
+}
+
+// A body without `harness` is tolerated like an unknown harness, as the
+// generated BotResponse did before: shared fields decode, variant fields error.
+func TestDecodeBot_MissingHarnessReadsCommonFields(t *testing.T) {
+	b, err := DecodeBot(botJSON("", `{"thinking_default":"high"}`))
+	if err != nil {
+		t.Fatalf("a body without harness must decode its shared fields: %v", err)
+	}
+	assertCommon(t, b)
+	_, err = b.OpenClawDesiredConfig()
+	if !errors.Is(err, ErrBotVariantField) || !strings.Contains(err.Error(), "no harness") {
+		t.Errorf("err = %v, want a variant-field error saying the response has no harness", err)
 	}
 }
 

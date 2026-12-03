@@ -218,7 +218,8 @@ func TestBuildBotCreateBody_EmbedsConfig(t *testing.T) {
 	}
 	m := decodeObj(t, body)
 	cfg := decodeSub(t, m["config"])
-	if jsonStr(t, cfg["bot_type"]) != "native" || jsonStr(t, decodeSub(t, cfg["tool_search"])["mode"]) != "auto" {
+	_, hasBotType := cfg["bot_type"] // dropped from NativeConfigPatch; the harness selects the shape
+	if hasBotType || jsonStr(t, decodeSub(t, cfg["tool_search"])["mode"]) != "auto" {
 		t.Errorf("embedded native config = %s", m["config"])
 	}
 

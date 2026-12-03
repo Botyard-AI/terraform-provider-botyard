@@ -70,10 +70,7 @@ func TestNativeDefault_GeneratedCreateRequestKeepsConfigNullAndOmission(t *testi
 		t.Fatal(diags)
 	}
 	cfg := decodeObj(t, decodeObj(t, body)["config"])
-	if jsonStr(t, cfg["bot_type"]) != "native" {
-		t.Fatalf("config=%s", body)
-	}
-	for _, key := range []string{"model", "host_policy", "tool_search"} {
+	for _, key := range []string{"bot_type", "model", "host_policy", "tool_search"} {
 		if _, present := cfg[key]; present {
 			t.Fatalf("unowned %s must be omitted: %s", key, body)
 		}

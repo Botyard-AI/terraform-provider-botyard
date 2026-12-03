@@ -391,11 +391,16 @@ func TestBotSoulDecoderErrorsDoNotLeak(t *testing.T) {
 			api.malformedOn = operation
 			ctx := context.Background()
 			var err error
-			// Positive control: the generated client's actual decoder error echoes
-			// the untrusted timestamp. Do not accidentally test a harmless error.
+			// Positive control: the actual decoder error echoes the untrusted
+			// timestamp. Do not accidentally test a harmless error. The bot body is
+			// a harness union the generated client keeps raw, so its decoder is
+			// client.DecodeBot.
 			switch operation {
 			case "bot":
-				_, err = r.data.client.GetBotV1OrgsOrgIdBotsBotSlugGetWithResponse(ctx, "org-1", "bot-1")
+				var resp *client.GetBotV1OrgsOrgIdBotsBotSlugGetResponse
+				if resp, err = r.data.client.GetBotV1OrgsOrgIdBotsBotSlugGetWithResponse(ctx, "org-1", "bot-1"); err == nil {
+					_, err = client.DecodeBot(resp.Body)
+				}
 			case "read":
 				_, err = r.data.client.ListBotFilesV1OrgsOrgIdBotsBotSlugFilesGetWithResponse(ctx, "org-1", "bot-1")
 			case "write":

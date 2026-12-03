@@ -58,6 +58,10 @@ type BotVariantFieldError struct {
 }
 
 func (e *BotVariantFieldError) Error() string {
+	if e.Harness == "" {
+		return fmt.Sprintf("the bot response has no harness, so its %s cannot be read; "+
+			"only the fields every bot shares are available", e.Field)
+	}
 	if e.Harness.Known() {
 		return fmt.Sprintf("a %s bot has no %s %s; it is only read for %s bots",
 			e.Harness, e.Want, e.Field, e.Want)
@@ -83,15 +87,13 @@ func (h BotHarness) Known() bool {
 }
 
 // DecodeBot decodes a bot response body of any harness. It fails only when the
-// body is not a JSON object or carries no `harness` at all; an unknown harness
-// decodes its shared fields.
+// body is not a JSON object of the shared shape. An unknown harness, or none at
+// all (the API always sends one; the generated type never required it), decodes
+// its shared fields and leaves Harness as found.
 func DecodeBot(body []byte) (*Bot, error) {
 	var b Bot
 	if err := json.Unmarshal(body, &b); err != nil {
 		return nil, fmt.Errorf("decoding bot response: %w", err)
-	}
-	if b.Harness == "" {
-		return nil, errors.New("decoding bot response: no harness in the response")
 	}
 	var dc struct {
 		DesiredConfig json.RawMessage `json:"desired_config"`
