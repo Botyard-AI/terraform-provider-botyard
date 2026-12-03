@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -57,8 +58,9 @@ type BotResourceModel struct {
 	HostingType types.String `tfsdk:"hosting_type"`
 	Harness     types.String `tfsdk:"harness"`
 
-	// Provider-only safety opt-in, persisted before an intentional deletion.
-	AllowLegacyDeletion types.Bool `tfsdk:"allow_legacy_deletion"`
+	// Provider-only guard against destroying or replacing the bot (see
+	// bot_deletion_protection.go). Never sent to the API.
+	DeletionProtection types.Bool `tfsdk:"deletion_protection"`
 
 	// Config overrides, one block per member of the API's BotConfig union. At
 	// most one may be declared (enforced at plan time in ValidateConfig); both
@@ -163,11 +165,17 @@ func (r *BotResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 					"stores no avatar when omitted. Removing it from the config clears the stored value (sends JSON null).",
 			},
 
-			"allow_legacy_deletion": schema.BoolAttribute{
+			deletionProtectionAttr: schema.BoolAttribute{
 				Optional: true,
-				MarkdownDescription: "Explicit opt-in to delete an existing OpenClaw bot. Defaults to protected when omitted or false. " +
-					"Set true and apply that change before intentional deletion; merely adding it to a destroy command does not update saved state. " +
-					"This provider-only setting is never sent to the API. Absent, unknown, or unsupported saved harness values block deletion even with this opt-in; refresh to classify the runtime first. Native and external bot deletion is unchanged.",
+				Computed: true,
+				Default:  booldefault.StaticBool(true),
+				MarkdownDescription: "Protects the bot from deletion and replacement. Defaults to `true`: while the saved value " +
+					"is `true`, any plan that would destroy the bot fails, including `terraform destroy`, removing the " +
+					"resource from the configuration, and changes that force replacement (`name`, `hosting_type`, `harness`, " +
+					"`-replace`, `replace_triggered_by`, or a tainted resource). To delete or replace the bot intentionally, " +
+					"set `false` and apply that change on its own first: the check reads the saved state, so turning it off " +
+					"in the same plan as the destroy or replacement still fails. Imported bots and state from earlier " +
+					"provider versions are protected. Provider-only: never sent to the API.",
 			},
 			"hosting_type": schema.StringAttribute{
 				Optional: true,
@@ -301,6 +309,12 @@ func (r *BotResource) Create(ctx context.Context, req resource.CreateRequest, re
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	// Record the planned protection before the bot exists, so a bot that is
+	// saved tainted after a partial create keeps the private record in step.
+	normalizeDeletionProtection(&plan)
+	if resp.Private != nil {
+		setDeletionProtectedPrivate(ctx, resp.Private, deletionProtected(plan.DeletionProtection), &resp.Diagnostics)
+	}
 
 	if plan.Pack != nil {
 		r.createFromPack(ctx, plan, resp)
@@ -402,6 +416,12 @@ func (r *BotResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 		}
 		keepPackAvatar(&state, declaredAvatar)
 		state.SuggestionsOptOut = r.refreshSuggestionsOptOut(ctx, bot, state.SuggestionsOptOut, &resp.Diagnostics)
+		// Imported bots and state saved by an earlier provider have no value:
+		// both are protected, so persist the default instead of planning it.
+		normalizeDeletionProtection(&state)
+		if resp.Private != nil {
+			setDeletionProtectedPrivate(ctx, resp.Private, deletionProtected(state.DeletionProtection), &resp.Diagnostics)
+		}
 		resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 	}
 }
@@ -434,6 +454,14 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	}
 	checkpoint := state
 	checkpoint.SuggestionsOptOut = optOut
+	// deletion_protection is provider-only, so it is applied as soon as the
+	// update starts. The private record follows it: ModifyPlan copied the
+	// prior value there, which a later replacement replan must not see.
+	normalizeDeletionProtection(&plan)
+	checkpoint.DeletionProtection = plan.DeletionProtection
+	if resp.Private != nil {
+		setDeletionProtectedPrivate(ctx, resp.Private, deletionProtected(plan.DeletionProtection), &resp.Diagnostics)
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &checkpoint)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -540,7 +568,9 @@ func (r *BotResource) Delete(ctx context.Context, req resource.DeleteRequest, re
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if !allowLegacyBotDeletion(state, &resp.Diagnostics) {
+	// Backstop for the plan-time guard; Delete always receives the saved
+	// state, even when Core hid a tainted state while planning.
+	if !allowBotDeletion(state, &resp.Diagnostics) {
 		return
 	}
 	apiResp, err := r.data.client.DeleteBotV1OrgsOrgIdBotsBotSlugDeleteWithResponse(ctx, r.data.orgID, state.Slug.ValueString())

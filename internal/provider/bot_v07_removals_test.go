@@ -178,6 +178,8 @@ func TestBotState_LegacyModelBlockIsDroppedOnUpgrade(t *testing.T) {
 		t.Fatalf("upgraded state differs from the legacy state minus config.model:\n got: %s\nwant: %s", upgraded, want)
 	}
 
+	prior := refreshed(t, upgraded)
+
 	// The practitioner deletes the block, as the upgrade note says, and leaves
 	// the rest of their config as it was. The plan must be a no-op: no diff, no
 	// replacement.
@@ -190,8 +192,8 @@ func TestBotState_LegacyModelBlockIsDroppedOnUpgrade(t *testing.T) {
 	}`)
 	pResp, err := srv.PlanResourceChange(ctx, &tfprotov6.PlanResourceChangeRequest{
 		TypeName:         botTypeName,
-		PriorState:       uResp.UpgradedState,
-		ProposedNewState: dynamicValue(t, typ, proposedNewState(t, botSchema(t).Attributes, config, upgraded)),
+		PriorState:       dynamicValue(t, typ, prior),
+		ProposedNewState: dynamicValue(t, typ, proposedNewState(t, botSchema(t).Attributes, config, prior)),
 		Config:           dynamicValue(t, typ, config),
 	})
 	if err != nil {
@@ -202,12 +204,26 @@ func TestBotState_LegacyModelBlockIsDroppedOnUpgrade(t *testing.T) {
 	if err != nil {
 		t.Fatalf("decoding planned state: %v", err)
 	}
-	if !planned.Equal(upgraded) {
-		t.Errorf("plan after upgrade is not a no-op:\n got: %s\nwant: %s", planned, upgraded)
+	if !planned.Equal(prior) {
+		t.Errorf("plan after upgrade is not a no-op:\n got: %s\nwant: %s", planned, prior)
 	}
 	if len(pResp.RequiresReplace) != 0 {
 		t.Errorf("plan after upgrade requires replacement of %v", pResp.RequiresReplace)
 	}
+}
+
+// refreshed mirrors the Read that Terraform runs between upgrading state and
+// planning: Read records deletion_protection's default, which state written
+// before the attribute existed lacks (null, treated as protected). These
+// protocol-level tests call PlanResourceChange directly and skip refresh.
+func refreshed(t *testing.T, v tftypes.Value) tftypes.Value {
+	t.Helper()
+	var attrs map[string]tftypes.Value
+	if err := v.As(&attrs); err != nil {
+		t.Fatalf("state attributes: %v", err)
+	}
+	attrs["deletion_protection"] = tftypes.NewValue(tftypes.Bool, true)
+	return tftypes.NewValue(v.Type(), attrs)
 }
 
 // legacyNativeBotState is the shape v0.6.0 wrote for a native bot: both
@@ -272,6 +288,7 @@ func TestBotState_RemovedNativePromptFieldsDroppedOnUpgrade(t *testing.T) {
 				t.Fatalf("upgraded state differs from the legacy state minus prompt_*:\n got: %s\nwant: %s", upgraded, want)
 			}
 
+			prior := refreshed(t, upgraded)
 			config := objectFromJSON(t, typ, `{
 				"name": "native-probe",
 				"hosting_type": "hosted",
@@ -280,8 +297,8 @@ func TestBotState_RemovedNativePromptFieldsDroppedOnUpgrade(t *testing.T) {
 			}`)
 			pResp, err := srv.PlanResourceChange(ctx, &tfprotov6.PlanResourceChangeRequest{
 				TypeName:         botTypeName,
-				PriorState:       uResp.UpgradedState,
-				ProposedNewState: dynamicValue(t, typ, proposedNewState(t, botSchema(t).Attributes, config, upgraded)),
+				PriorState:       dynamicValue(t, typ, prior),
+				ProposedNewState: dynamicValue(t, typ, proposedNewState(t, botSchema(t).Attributes, config, prior)),
 				Config:           dynamicValue(t, typ, config),
 			})
 			if err != nil {
@@ -292,8 +309,8 @@ func TestBotState_RemovedNativePromptFieldsDroppedOnUpgrade(t *testing.T) {
 			if err != nil {
 				t.Fatalf("decoding planned state: %v", err)
 			}
-			if !planned.Equal(upgraded) {
-				t.Errorf("plan after upgrade is not a no-op:\n got: %s\nwant: %s", planned, upgraded)
+			if !planned.Equal(prior) {
+				t.Errorf("plan after upgrade is not a no-op:\n got: %s\nwant: %s", planned, prior)
 			}
 			if len(pResp.RequiresReplace) != 0 {
 				t.Errorf("plan after upgrade requires replacement of %v", pResp.RequiresReplace)

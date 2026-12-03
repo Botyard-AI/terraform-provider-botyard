@@ -120,11 +120,11 @@ func TestPlan_ConfigBlockAddedToExistingBot_LeavesUnknown(t *testing.T) {
 func TestNativeToolSearch_AddedToExistingBot(t *testing.T) {
 	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
 	_, srv := newFakeNativeBotAPI(t)
-	withTS := nativePromptTestConfig(srv.URL, `tool_search = { mode = "always" }`)
+	withTS := unprotectedBotConfig(nativePromptTestConfig(srv.URL, `tool_search = { mode = "always" }`))
 	resource.UnitTest(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
-			{Config: nativePromptTestConfig(srv.URL, ``)},
+			{Config: unprotectedBotConfig(nativePromptTestConfig(srv.URL, ``))},
 			{
 				Config: withTS,
 				Check: resource.ComposeAggregateTestCheckFunc(

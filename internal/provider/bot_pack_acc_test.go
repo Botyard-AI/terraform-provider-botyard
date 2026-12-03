@@ -25,6 +25,7 @@ func TestAccBotPack(t *testing.T) {
 data "botyard_packs" "all" {}
 
 resource "botyard_bot" "p" {
+  deletion_protection = false
   name = %q
   %s
 }

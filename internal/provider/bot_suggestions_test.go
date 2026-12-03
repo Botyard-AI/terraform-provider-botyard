@@ -219,6 +219,10 @@ func (a *fakeSuggestionsBotAPI) writeBot(w http.ResponseWriter, status int) {
 }
 
 func suggestionsTestConfig(endpoint, attr string) string {
+	return unprotectedBotConfig(protectedSuggestionsTestConfig(endpoint, attr))
+}
+
+func protectedSuggestionsTestConfig(endpoint, attr string) string {
 	return fmt.Sprintf(`
 provider "botyard" {
   endpoint = %q
@@ -311,7 +315,9 @@ func testSuggestionsOptOutLifecycle(t *testing.T, legacy bool) {
 				ImportState:       true,
 				ImportStateId:     "opt-probe",
 				ImportStateVerify: true,
-				Config:            omitted,
+				// An import reads back protected whatever the configuration.
+				ImportStateVerifyIgnore: []string{"deletion_protection"},
+				Config:                  omitted,
 			},
 		},
 	})
@@ -403,7 +409,7 @@ func TestSuggestionsOptOut_ImportNotOwned(t *testing.T) {
 					ImportState:        true,
 					ImportStateId:      "opt-probe",
 					ImportStatePersist: true,
-					Config:             suggestionsTestConfig(srv.URL, ""),
+					Config:             protectedSuggestionsTestConfig(srv.URL, ""),
 					ImportStateCheck: func(states []*terraform.InstanceState) error {
 						if len(states) != 1 {
 							return fmt.Errorf("imported %d instances, want 1", len(states))
@@ -414,12 +420,14 @@ func TestSuggestionsOptOut_ImportNotOwned(t *testing.T) {
 						return nil
 					},
 				},
-				{Config: suggestionsTestConfig(srv.URL, ""), PlanOnly: true},
+				{Config: protectedSuggestionsTestConfig(srv.URL, ""), PlanOnly: true},
 				{
 					PreConfig: api.set(func(a *fakeSuggestionsBotAPI) { a.owned = true }),
-					Config:    suggestionsTestConfig(srv.URL, ""),
+					Config:    protectedSuggestionsTestConfig(srv.URL, ""),
 					PlanOnly:  true,
 				},
+				// Unprotect for the post-test destroy.
+				{Config: suggestionsTestConfig(srv.URL, "")},
 			},
 		})
 		if !legacy {

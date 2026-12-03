@@ -91,32 +91,33 @@ Use `native_config` for native configuration. OpenClaw remains supported for
 existing or imported bots, including their `config` updates, but cannot be used
 for new bots. Upgrading the provider does not change an existing bot's runtime
 when `harness` and `hosting_type` are omitted; do not replace a legacy bot to
-upgrade. Immutable-attribute changes and `lifecycle.replace_triggered_by`
-replacements are refused at plan time, including `create_before_destroy`.
-Ordinary bot updates remain supported. **Deletion of existing OpenClaw bots is
-protected by default**, including deletion during a tainted replacement or after
-removing the resource block. The provider checks saved state before sending DELETE.
-Omitted, false, or unknown `allow_legacy_deletion` values do not permit deletion.
+upgrade. Replacement of an existing OpenClaw bot is refused at plan time,
+including immutable-attribute changes, `lifecycle.replace_triggered_by` and
+`create_before_destroy`. Ordinary bot updates remain supported.
 
-Deletion also fails closed when the saved `harness` is absent, unknown, or not
-recognized by this provider, even when `allow_legacy_deletion = true`. This
-includes state from provider 0.1–0.3, before `harness` was recorded. Use
-`terraform apply -refresh-only` without `-refresh=false` to classify the existing
-runtime first, and review the saved harness. An unsupported runtime needs a
-provider that recognizes it; the opt-in is not a substitute for classification.
-Once classified as OpenClaw, the separate opt-in workflow below still applies.
+### Deletion protection
 
-For an intentional deletion, keep the legacy resource block and its runtime
-unchanged, set `allow_legacy_deletion = true`, and **apply that change first**.
-Then review and run a separate destroy/removal operation. Adding the flag only
-when running destroy does not update saved state and cannot unlock deletion.
-If the resource is tainted, first verify that the existing bot is intact and
-untaint the resource before applying the opt-in. Setting the option back to false
-or removing it and applying restores protection. This option is provider-only;
-it is never sent to the API and does not enable OpenClaw creation or migration.
-Native and external bot deletion is unchanged. `prevent_destroy` may still be
-used as additional Terraform configuration protection, not as a replacement for
-the default provider guard.
+**Every `botyard_bot` is protected from deletion by default.** While the saved
+`deletion_protection` is `true` (the default), the provider refuses any plan
+that would destroy the bot, before anything is deleted: `terraform destroy`,
+removing the resource block, and replacement forced by a change to `name`,
+`hosting_type` or `harness`, by `-replace`, by `replace_triggered_by` or by a
+tainted resource. Imported bots, and state written by earlier provider versions,
+are protected too.
+
+For an intentional deletion or replacement, set `deletion_protection = false`
+and **apply that change on its own first**. Then run the destroy, removal or
+replacement as a separate operation. The check reads saved state, so setting the
+flag in the same run as the destroy cannot unlock it. If the resource is
+tainted, first verify that the existing bot is intact and run `terraform
+untaint` before applying the change. Setting `deletion_protection = true`, or
+removing it, and applying restores protection. To stop managing a bot without
+deleting it, use a `removed` block with `lifecycle { destroy = false }`, or
+`terraform state rm`.
+
+The flag is provider-only and never sent to the API. Turning it off does not
+make OpenClaw bots replaceable or allow creating new ones. `prevent_destroy` may
+still be used as additional Terraform configuration protection.
 
 External self-hosted profiles remain separate from the hosted default.
 

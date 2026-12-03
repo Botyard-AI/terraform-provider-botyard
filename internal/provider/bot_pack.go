@@ -543,7 +543,7 @@ func (r *BotResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 		var state BotResourceModel
 		resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 		if !resp.Diagnostics.HasError() {
-			allowLegacyBotDeletion(state, &resp.Diagnostics)
+			allowBotDeletion(state, &resp.Diagnostics)
 		}
 		return // destroy
 	}
@@ -571,6 +571,12 @@ func (r *BotResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 		return
 	}
 	defaultBotCreationRuntime(&plan, cfg, state, &resp.Diagnostics)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// After the OpenClaw refusal, so an OpenClaw bot is not unprotected only
+	// to find it cannot be replaced at all.
+	guardBotReplacement(ctx, plan, state, req, resp)
 	if resp.Diagnostics.HasError() {
 		return
 	}

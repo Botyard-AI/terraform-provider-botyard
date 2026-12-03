@@ -1,0 +1,320 @@
+package provider
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
+)
+
+// protectionValues is every saved deletion_protection value. Only a known
+// false lets a bot be deleted or replaced.
+var protectionValues = []struct {
+	name      string
+	value     types.Bool
+	protected bool
+}{
+	{"omitted", types.BoolNull(), true},
+	{"unknown", types.BoolUnknown(), true},
+	{"true", types.BoolValue(true), true},
+	{"false", types.BoolValue(false), false},
+}
+
+// Protection no longer depends on the runtime: every harness, including the
+// unclassified ones 0.9 refused outright, is deletable only when unprotected.
+var protectionHarnesses = []struct {
+	name  string
+	value types.String
+}{
+	{"openclaw", types.StringValue(harnessOpenClaw)},
+	{"native", types.StringValue(harnessNative)},
+	{"external", types.StringValue("claude_code")},
+	{"null", types.StringNull()},
+	{"unknown", types.StringUnknown()},
+	{"unsupported", types.StringValue("future_harness")},
+}
+
+func TestDeletionProtection_AllowBotDeletionMatrix(t *testing.T) {
+	for _, harness := range protectionHarnesses {
+		for _, protection := range protectionValues {
+			t.Run(harness.name+"/"+protection.name, func(t *testing.T) {
+				state := botResourceModel()
+				state.Harness = harness.value
+				state.DeletionProtection = protection.value
+				var diags diag.Diagnostics
+				allowed := allowBotDeletion(state, &diags)
+				if allowed == protection.protected || diags.HasError() != protection.protected {
+					t.Fatalf("allowed=%v protected=%v diagnostics=%v", allowed, protection.protected, diags)
+				}
+			})
+		}
+	}
+}
+
+func TestDeletionProtection_DeleteFailsBeforeClientCall(t *testing.T) {
+	for _, harness := range protectionHarnesses {
+		for _, protection := range protectionValues {
+			if !protection.protected {
+				continue
+			}
+			t.Run(harness.name+"/"+protection.name, func(t *testing.T) {
+				ctx := context.Background()
+				r := &BotResource{} // No API client: a DELETE attempt would panic.
+				schemaResp := &resource.SchemaResponse{}
+				r.Schema(ctx, resource.SchemaRequest{}, schemaResp)
+				state := botResourceModel()
+				state.Slug = types.StringValue("my-bot")
+				state.Harness = harness.value
+				state.DeletionProtection = protection.value
+				raw, d := tfsdkValueFrom(t, schemaResp.Schema, state)
+				if d.HasError() {
+					t.Fatal(d)
+				}
+				resp := &resource.DeleteResponse{}
+				r.Delete(ctx, resource.DeleteRequest{State: tfsdk.State{Raw: raw, Schema: schemaResp.Schema}}, resp)
+				if !resp.Diagnostics.HasError() {
+					t.Fatal("protected bot was not refused")
+				}
+				got := resp.Diagnostics.Errors()[0]
+				if got.Summary() != "Bot is protected from deletion" ||
+					!strings.Contains(got.Detail(), `"my-bot"`) ||
+					!strings.Contains(got.Detail(), "set deletion_protection = false and apply that change on its own") {
+					t.Fatalf("diagnostic does not say how to proceed: %s: %s", got.Summary(), got.Detail())
+				}
+			})
+		}
+	}
+}
+
+func TestDeletionProtection_ModifyPlanDestroy(t *testing.T) {
+	for _, protection := range protectionValues {
+		t.Run(protection.name, func(t *testing.T) {
+			ctx := context.Background()
+			r := &BotResource{}
+			schemaResp := &resource.SchemaResponse{}
+			r.Schema(ctx, resource.SchemaRequest{}, schemaResp)
+			state := botResourceModel()
+			state.Harness = types.StringValue(harnessNative)
+			state.DeletionProtection = protection.value
+			raw, d := tfsdkValueFrom(t, schemaResp.Schema, state)
+			if d.HasError() {
+				t.Fatal(d)
+			}
+			null := tftypes.NewValue(schemaResp.Schema.Type().TerraformType(ctx), nil)
+			req := resource.ModifyPlanRequest{
+				Config: tfsdk.Config{Raw: null, Schema: schemaResp.Schema},
+				Plan:   tfsdk.Plan{Raw: null, Schema: schemaResp.Schema},
+				State:  tfsdk.State{Raw: raw, Schema: schemaResp.Schema},
+			}
+			resp := &resource.ModifyPlanResponse{Plan: req.Plan}
+			r.ModifyPlan(ctx, req, resp)
+			if resp.Diagnostics.HasError() != protection.protected {
+				t.Fatalf("protected=%v diagnostics=%v", protection.protected, resp.Diagnostics)
+			}
+		})
+	}
+}
+
+// Every attribute that forces replacement is refused while the saved state is
+// protected, whatever the plan says about deletion_protection: turning it off
+// in the same plan as the replacement is not enough.
+func TestDeletionProtection_ModifyPlanReplacement(t *testing.T) {
+	changes := []struct {
+		attr  string
+		apply func(*BotResourceModel)
+	}{
+		{"name", func(m *BotResourceModel) { m.Name = types.StringValue("Renamed bot") }},
+		{"name", func(m *BotResourceModel) { m.Name = types.StringUnknown() }},
+		{"hosting_type", func(m *BotResourceModel) { m.HostingType = types.StringValue("self_hosted") }},
+		{"hosting_type", func(m *BotResourceModel) { m.HostingType = types.StringUnknown() }},
+		{"harness", func(m *BotResourceModel) { m.Harness = types.StringValue("claude_code") }},
+		{"harness", func(m *BotResourceModel) { m.Harness = types.StringUnknown() }},
+		{"", func(*BotResourceModel) {}}, // an in-place update
+	}
+	planned := []types.Bool{types.BoolValue(true), types.BoolValue(false)}
+	for _, change := range changes {
+		for _, prior := range protectionValues {
+			if prior.value.IsUnknown() {
+				continue // a saved state is never unknown
+			}
+			for _, next := range planned {
+				name := change.attr
+				if name == "" {
+					name = "none"
+				}
+				t.Run(name+"/prior_"+prior.name+"/plan_"+next.String(), func(t *testing.T) {
+					ctx := context.Background()
+					r := &BotResource{}
+					schemaResp := &resource.SchemaResponse{}
+					r.Schema(ctx, resource.SchemaRequest{}, schemaResp)
+					state := botResourceModel()
+					state.Slug = types.StringValue("my-bot")
+					state.HostingType = types.StringValue("hosted")
+					state.Harness = types.StringValue(harnessNative)
+					state.DeletionProtection = prior.value
+					cfg := state
+					cfg.Slug = types.StringNull()
+					cfg.DeletionProtection = next
+					change.apply(&cfg)
+					plan := cfg
+					plan.Slug = state.Slug
+					raw := func(m BotResourceModel) tftypes.Value {
+						v, d := tfsdkValueFrom(t, schemaResp.Schema, m)
+						if d.HasError() {
+							t.Fatal(d)
+						}
+						return v
+					}
+					req := resource.ModifyPlanRequest{
+						Config: tfsdk.Config{Raw: raw(cfg), Schema: schemaResp.Schema},
+						Plan:   tfsdk.Plan{Raw: raw(plan), Schema: schemaResp.Schema},
+						State:  tfsdk.State{Raw: raw(state), Schema: schemaResp.Schema},
+					}
+					resp := &resource.ModifyPlanResponse{Plan: req.Plan}
+					r.ModifyPlan(ctx, req, resp)
+					wantError := change.attr != "" && prior.protected
+					if resp.Diagnostics.HasError() != wantError {
+						t.Fatalf("wantError=%v diagnostics=%v", wantError, resp.Diagnostics)
+					}
+					if !wantError {
+						return
+					}
+					got := resp.Diagnostics.Errors()
+					if len(got) != 1 {
+						t.Fatalf("want one error naming %s, got %v", change.attr, got)
+					}
+					withPath, ok := got[0].(diag.DiagnosticWithPath)
+					if !ok || !withPath.Path().Equal(path.Root(change.attr)) {
+						t.Fatalf("error is not attached to %s: %v", change.attr, got[0])
+					}
+					if got[0].Summary() != "Bot is protected from replacement" ||
+						!strings.Contains(got[0].Detail(), "Changing "+change.attr+" forces") ||
+						!strings.Contains(got[0].Detail(), "set deletion_protection = false and apply that change on its own") {
+						t.Fatalf("diagnostic does not name the attribute and how to proceed: %s", got[0].Detail())
+					}
+				})
+			}
+		}
+	}
+}
+
+// The attributes the replacement guard compares must be exactly the ones whose
+// plan modifiers force replacement. A new RequiresReplace attribute without a
+// matching guard would let a protected bot be destroyed.
+func TestBotSchema_ReplacementAttrsAreGuarded(t *testing.T) {
+	ctx := context.Background()
+	schemaResp := &resource.SchemaResponse{}
+	(&BotResource{}).Schema(ctx, resource.SchemaRequest{}, schemaResp)
+	var replacing []string
+	for name, attr := range schemaResp.Schema.Attributes {
+		if forcesReplacement(ctx, attr) {
+			replacing = append(replacing, name)
+		}
+	}
+	want := map[string]bool{}
+	for _, attr := range botReplacementAttrs {
+		want[attr] = true
+	}
+	if len(replacing) != len(want) {
+		t.Fatalf("attributes forcing replacement = %v, guarded = %v", replacing, botReplacementAttrs)
+	}
+	for _, name := range replacing {
+		if !want[name] {
+			t.Fatalf("attribute %q forces replacement but is not in botReplacementAttrs", name)
+		}
+	}
+}
+
+// forcesReplacement reports whether an attribute, or any attribute nested in
+// it, carries a plan modifier that forces replacement.
+func forcesReplacement(ctx context.Context, attr schema.Attribute) bool {
+	var descriptions []string
+	describe := func(d interface{ Description(context.Context) string }) {
+		descriptions = append(descriptions, d.Description(ctx))
+	}
+	switch a := attr.(type) {
+	case schema.StringAttribute:
+		for _, m := range a.PlanModifiers {
+			describe(m)
+		}
+	case schema.BoolAttribute:
+		for _, m := range a.PlanModifiers {
+			describe(m)
+		}
+	case schema.Int64Attribute:
+		for _, m := range a.PlanModifiers {
+			describe(m)
+		}
+	case schema.ListAttribute:
+		for _, m := range a.PlanModifiers {
+			describe(m)
+		}
+	case schema.MapAttribute:
+		for _, m := range a.PlanModifiers {
+			describe(m)
+		}
+	case schema.SingleNestedAttribute:
+		for _, m := range a.PlanModifiers {
+			describe(m)
+		}
+		for _, nested := range a.Attributes {
+			if forcesReplacement(ctx, nested) {
+				return true
+			}
+		}
+	case schema.ListNestedAttribute:
+		for _, m := range a.PlanModifiers {
+			describe(m)
+		}
+		for _, nested := range a.NestedObject.Attributes {
+			if forcesReplacement(ctx, nested) {
+				return true
+			}
+		}
+	}
+	for _, d := range descriptions {
+		if strings.Contains(d, "destroy and recreate") {
+			return true
+		}
+	}
+	return false
+}
+
+// Untaint only the single state inside this test's private TF_ACC_TEMP_DIR.
+// This is a real Terraform state operation, not a provider/test bypass.
+func untaintLegacyTestBot(t *testing.T, root string) {
+	t.Helper()
+	var states []string
+	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !entry.IsDir() && entry.Name() == "terraform.tfstate" {
+			states = append(states, path)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(states) != 1 {
+		t.Fatalf("expected one isolated test state, got %v", states)
+	}
+	// Use the Terraform executable selected by the test process's PATH, as
+	// the local lifecycle preflight and CI do; no executable comes from state.
+	cmd := exec.Command("terraform", "untaint", "-no-color", "botyard_bot.native")
+	cmd.Dir = filepath.Dir(states[0])
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("untaint isolated fake bot: %v: %s", err, out)
+	}
+}

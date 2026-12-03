@@ -1,0 +1,132 @@
+package provider
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+)
+
+// deletionProtectionAttr is the provider-only guard against destroying or
+// replacing a bot. It is never sent to the API.
+const deletionProtectionAttr = "deletion_protection"
+
+// deletionProtectedPrivateKey records, in the resource's private state, whether
+// the saved bot is protected. Terraform core replans a replacement with a null
+// prior state (lifecycle replace_triggered_by, -replace, a tainted resource),
+// so ModifyPlan can only see the saved protection through private data then.
+// Create, Read and Update keep it equal to the saved attribute, and the
+// ModifyPlan of a planned replacement copies it from the prior state.
+const deletionProtectedPrivateKey = "botyard_deletion_protected"
+
+// botReplacementAttrs are the attributes whose change forces replacement
+// (RequiresReplace in the schema). Covered by
+// TestBotSchema_ReplacementAttrsAreGuarded.
+var botReplacementAttrs = []string{"name", "hosting_type", "harness"}
+
+// deletionProtected reports whether a saved deletion_protection value protects
+// the bot. Only a known false turns protection off: null (state written by a
+// 0.x provider, or not yet refreshed after import) and unknown fail closed.
+func deletionProtected(v types.Bool) bool {
+	return v.IsNull() || v.IsUnknown() || v.ValueBool()
+}
+
+// normalizeDeletionProtection fills a missing saved value with the schema
+// default, so upgraded and imported state reads as protected and plans clean.
+func normalizeDeletionProtection(m *BotResourceModel) {
+	if m.DeletionProtection.IsNull() || m.DeletionProtection.IsUnknown() {
+		m.DeletionProtection = types.BoolValue(true)
+	}
+}
+
+// privateSetter is the SetKey half of the framework's private state, shared
+// by the Create, Read, Update and ModifyPlan responses.
+type privateSetter interface {
+	SetKey(ctx context.Context, key string, value []byte) diag.Diagnostics
+}
+
+// setDeletionProtectedPrivate mirrors a saved protection value into private
+// state. An empty value removes the key.
+func setDeletionProtectedPrivate(ctx context.Context, p privateSetter, protected bool, diags *diag.Diagnostics) {
+	var marker []byte
+	if protected {
+		marker = []byte("true")
+	}
+	diags.Append(p.SetKey(ctx, deletionProtectedPrivateKey, marker)...)
+}
+
+// allowBotDeletion is the deletion guard, run on a destroy plan and again in
+// Delete. It reads only the saved (prior) state: setting
+// deletion_protection = false in the same run as the destroy is not enough.
+func allowBotDeletion(state BotResourceModel, diags *diag.Diagnostics) bool {
+	if !deletionProtected(state.DeletionProtection) {
+		return true
+	}
+	diags.AddError("Bot is protected from deletion",
+		fmt.Sprintf("The bot %s has deletion_protection enabled (the default), so Terraform will not delete it. "+
+			"To delete it intentionally, first set deletion_protection = false and apply that change on its own, "+
+			"then destroy it or remove it from the configuration. If the resource is tainted, run "+
+			"terraform untaint on it before applying that change. To stop managing the bot without deleting "+
+			"it, use a removed block with destroy = false, or terraform state rm.",
+			botLabel(state)))
+	return false
+}
+
+// guardBotReplacement refuses a plan that would destroy and recreate a
+// protected bot. With a prior state it compares the replacement attributes,
+// treating an unknown value as a change because RequiresReplace does too, and
+// records the saved protection for a later null-state replan. Without one it
+// reads that record. The check uses the saved value only, so turning
+// protection off in the same plan as the replacement still fails.
+func guardBotReplacement(ctx context.Context, plan BotResourceModel, state *BotResourceModel, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if state != nil {
+		protected := deletionProtected(state.DeletionProtection)
+		if resp.Private != nil {
+			setDeletionProtectedPrivate(ctx, resp.Private, protected, &resp.Diagnostics)
+		}
+		if !protected {
+			return
+		}
+		planned := map[string]types.String{"name": plan.Name, "hosting_type": plan.HostingType, "harness": plan.Harness}
+		saved := map[string]types.String{"name": state.Name, "hosting_type": state.HostingType, "harness": state.Harness}
+		for _, attr := range botReplacementAttrs {
+			if planned[attr].Equal(saved[attr]) {
+				continue
+			}
+			resp.Diagnostics.AddAttributeError(path.Root(attr), "Bot is protected from replacement",
+				fmt.Sprintf("Changing %s forces Terraform to destroy and recreate the bot %s, which loses its "+
+					"conversations and memory, and the bot has deletion_protection enabled (the default). "+
+					"Revert %s to its current value (it must also be known at plan time). To replace the bot "+
+					"intentionally, first set deletion_protection = false and apply that change on its own, "+
+					"then apply the change to %s.", attr, botLabel(*state), attr, attr))
+		}
+		return
+	}
+	if req.Private == nil {
+		return
+	}
+	marker, diags := req.Private.GetKey(ctx, deletionProtectedPrivateKey)
+	resp.Diagnostics.Append(diags...)
+	if len(marker) != 0 {
+		resp.Diagnostics.AddError("Bot is protected from replacement",
+			"Terraform requested replacement of a bot that has deletion_protection enabled (the default): "+
+				"a -replace option, a replace_triggered_by lifecycle rule, or a tainted resource. Replacing "+
+				"the bot destroys it, losing its conversations and memory. To replace it intentionally, first "+
+				"set deletion_protection = false and apply that change on its own (run terraform untaint "+
+				"first if the resource is tainted), then request the replacement again.")
+	}
+}
+
+// botLabel names a bot in diagnostics by its slug, falling back to its name.
+func botLabel(m BotResourceModel) string {
+	if s := m.Slug.ValueString(); s != "" {
+		return fmt.Sprintf("%q", s)
+	}
+	if n := m.Name.ValueString(); n != "" {
+		return fmt.Sprintf("%q", n)
+	}
+	return "in this resource"
+}
