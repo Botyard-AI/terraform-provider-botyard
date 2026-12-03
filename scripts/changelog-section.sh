@@ -8,6 +8,11 @@
 # heading (or the trailing link-reference block), with surrounding blank lines
 # trimmed. The heading itself is not printed.
 #
+# A release candidate X.Y.Z-rc.N has its own section, "## [X.Y.Z-rc.N] -
+# YYYY-MM-DD", and its own "[X.Y.Z-rc.N]: <url>" link reference; it never
+# falls back to the "## [X.Y.Z]" section (whose compare link would name a tag
+# that does not exist yet). See RELEASING.md.
+#
 # --footer appends "**Full changes:** <url>", where <url> is the version's
 # committed link reference ("[X.Y.Z]: <url>") at the bottom of the file. The
 # footer therefore depends only on the file at the released commit, never on
@@ -37,8 +42,8 @@ fi
 version="${1#v}"
 changelog="${2:-CHANGELOG.md}"
 
-if ! printf '%s' "$version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
-  echo "invalid version '$1' (expected [v]MAJOR.MINOR.PATCH)" >&2
+if ! printf '%s' "$version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.[1-9][0-9]*)?$'; then
+  echo "invalid version '$1' (expected [v]MAJOR.MINOR.PATCH or [v]MAJOR.MINOR.PATCH-rc.N)" >&2
   exit 2
 fi
 if [ ! -f "$changelog" ]; then

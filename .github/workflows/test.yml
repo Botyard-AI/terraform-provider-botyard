@@ -105,6 +105,10 @@ jobs:
       # prove every released section of CHANGELOG.md still extracts.
       - name: changelog extraction tests
         run: bash scripts/changelog_section_test.sh
+      # The release workflow resolves its version (bumps, release candidates,
+      # resume detection) with scripts/release-version.sh; keep it tested.
+      - name: release version tests
+        run: bash scripts/release_version_test.sh
       # ADVISORY ONLY: warns (never fails) when a PR changes provider code under
       # internal/ without touching the `## [Unreleased]` section. Not every
       # internal/ change is user-visible (refactors, tests), so a reviewer

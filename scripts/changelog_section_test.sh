@@ -89,6 +89,16 @@ cat >"$tmp/CHANGELOG.md" <<'EOF'
 
 - Something not released yet.
 
+## [1.3.0-rc.10] - 2026-11-10
+
+- Tenth candidate.
+
+## [1.3.0-rc.1] - 2026-11-01
+
+### Added
+
+- First candidate. (#50)
+
 ## [1.2.0] - 2026-10-28
 
 ### Added
@@ -154,7 +164,9 @@ cat >"$tmp/CHANGELOG.md" <<'EOF'
 
 - Has a non-https link reference.
 
-[Unreleased]: https://example.com/compare/v1.2.0...HEAD
+[Unreleased]: https://example.com/compare/v1.3.0-rc.10...HEAD
+[1.3.0-rc.10]: https://example.com/compare/v1.3.0-rc.1...v1.3.0-rc.10
+[1.3.0-rc.1]: https://example.com/compare/v1.2.0...v1.3.0-rc.1
 [1.2.0]: https://example.com/compare/v1.1.0...v1.2.0
 [1.0.1]: https://example.com/compare/v1.0.0...v1.0.1
 [0.6.0]: https://example.com/releases/tag/v0.6.0
@@ -188,12 +200,34 @@ expect_fail "only sub-headings is empty" "section is empty" v1.0.0 "$f"
 expect_fail "missing date" "must be \"## [0.9.0] - YYYY-MM-DD\"" v0.9.0 "$f"
 expect_fail "duplicate heading" "more than one" v0.7.0 "$f"
 expect_fail "Unreleased is not a version" "invalid version" Unreleased "$f"
-expect_fail "pre-release rejected" "invalid version" v1.2.0-rc1 "$f"
+expect_fail "rc without a dot rejected" "invalid version" v1.2.0-rc1 "$f"
+expect_fail "rc.0 rejected" "invalid version" v1.3.0-rc.0 "$f"
+expect_fail "rc leading zero rejected" "invalid version" v1.3.0-rc.01 "$f"
+expect_fail "other pre-release identifiers rejected" "invalid version" v1.3.0-beta.1 "$f"
+expect_fail "build metadata rejected" "invalid version" v1.2.0+meta "$f"
 expect_fail "leading zero rejected" "invalid version" v1.02.0 "$f"
 expect_fail "missing file" "not found" v1.2.0 "$tmp/nope.md"
 # Regression (PR 37 review): gawk decoded a "\." passed via -v to ".", so a
 # regex-built match accepted "## [1x2x0]" for 1.2.0. Matching is literal now.
 expect_fail "malformed separators never match" "no \"## [4.5.6]" v4.5.6 "$f"
+
+# Release candidates have their own sections (RELEASING.md): exact match only,
+# no fallback between a candidate and its final version, and rc.1 never
+# matches rc.10.
+expect_ok "rc section" "### Added
+
+- First candidate. (#50)" v1.3.0-rc.1 "$f"
+expect_ok "rc.10 is not confused with rc.1" "- Tenth candidate." 1.3.0-rc.10 "$f"
+expect_fail "rc does not fall back to the final section" "no \"## [1.2.0-rc.1] - YYYY-MM-DD\" section" v1.2.0-rc.1 "$f"
+expect_fail "final does not fall back to an rc section" "no \"## [1.3.0] - YYYY-MM-DD\" section" v1.3.0 "$f"
+expect_ok "rc footer from its own link reference" "### Added
+
+- First candidate. (#50)
+
+**Full changes:** https://example.com/compare/v1.2.0...v1.3.0-rc.1" --footer v1.3.0-rc.1 "$f"
+expect_ok "rc.10 footer not confused with rc.1" "- Tenth candidate.
+
+**Full changes:** https://example.com/compare/v1.3.0-rc.1...v1.3.0-rc.10" --footer v1.3.0-rc.10 "$f"
 
 # --footer: the compare link is the version's committed link reference.
 expect_ok "footer from link reference" "### Added
@@ -238,8 +272,8 @@ before="$(cd "$repo" && bash "$script" --footer v1.2.0 CHANGELOG.md)"
 after="$(cd "$repo" && bash "$script" --footer v1.2.0 CHANGELOG.md)"
 if [ "$before" = "$after" ]; then ok; else bad "notes changed after adding tags"; fi
 
-# The real CHANGELOG.md: it has an Unreleased section and every released tag's
-# section extracts cleanly.
+# The real CHANGELOG.md: it has an Unreleased section and every released
+# version's section, release candidates included, extracts cleanly.
 if ! grep -q '^## \[Unreleased\]$' "$repo_changelog"; then
   bad "CHANGELOG.md has no '## [Unreleased]' heading"
 else
@@ -247,7 +281,7 @@ else
 fi
 while read -r v; do
   if bash "$script" --footer "$v" "$repo_changelog" >/dev/null 2>"$tmp/err"; then ok; else bad "CHANGELOG.md $v: $(cat "$tmp/err")"; fi
-done < <(grep -Eo '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' "$repo_changelog" | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+')
+done < <(grep -Eo '^## \[[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?\]' "$repo_changelog" | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?')
 
 echo "changelog-section: $pass passed, $failures failed"
 [ "$failures" -eq 0 ]

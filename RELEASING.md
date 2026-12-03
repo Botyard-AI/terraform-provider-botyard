@@ -34,15 +34,17 @@ Releases are produced by the **Release** workflow
 2. Ensure `main` is at the commit you want to release and CI is green.
 3. GitHub → **Actions → Release → Run workflow**, on `main`:
    - Pick a **bump** — `patch` / `minor` / `major`. The next `vX.Y.Z` is derived
-     from the latest tag. For example, with `v0.6.0` current: `patch → v0.6.1`,
-     `minor → v0.7.0`, `major → v1.0.0`. The bump must land on the version the
-     changelog PR named.
+     from the latest **stable** tag (release candidates never count). For
+     example, with `v0.6.0` current: `patch → v0.6.1`, `minor → v0.7.0`,
+     `major → v1.0.0`. The bump must land on the version the changelog PR
+     named. `rc` is for [release candidates](#release-candidates).
    - Leave **version** blank. Only set an explicit version to force a specific
      one — and note that an **already-published version fails closed** by design
      (you cannot re-cut `v0.1.0`; see re-run safety).
 4. The workflow:
-   - derives/validates the version (strict `vMAJOR.MINOR.PATCH`, no leading
-     zeros, no pre-release/build metadata),
+   - derives/validates the version with `scripts/release-version.sh` (strict
+     `vMAJOR.MINOR.PATCH` or `vMAJOR.MINOR.PATCH-rc.N`, no leading zeros, no
+     other pre-release identifiers, no build metadata),
    - extracts that version's `CHANGELOG.md` section with
      `scripts/changelog-section.sh` and **fails, before tagging,** if it is
      missing, undated, duplicated or empty, or has no link reference,
@@ -55,6 +57,63 @@ Releases are produced by the **Release** workflow
      version's link reference in `CHANGELOG.md` (`--release-notes`).
 5. The repo's `release` webhook notifies the Registry, which ingests the new
    version (see [Verify a release ingested](#verify-a-release-ingested)).
+
+### Release candidates
+
+A release candidate `vX.Y.Z-rc.N` lets consumers pin a version before it is
+final, e.g. `1.0.0-rc.1` for the self-hosted dogfood stack before `1.0.0`. It
+goes through the same workflow, signing and Registry ingestion as a release,
+with these differences:
+
+- **Version.** Start a candidate line with an explicit **version** such as
+  `v1.0.0-rc.1`. Later candidates can use **bump = `rc`**, which increments the
+  newest candidate (`v1.0.0-rc.1 → v1.0.0-rc.2`); it fails when there is no
+  candidate yet or when that candidate's final version is already tagged. Only
+  `-rc.N` (N ≥ 1, no leading zeros) is accepted, and a candidate for an
+  already-tagged version (`v0.9.0-rc.1` after `v0.9.0`) is refused.
+- **GitHub release.** GoReleaser marks it a **pre-release** (`prerelease: auto`)
+  and never the repository's latest release (GoReleaser sets
+  `make_latest=false` for pre-releases).
+- **Changelog.** A candidate has its **own** section and link reference; it
+  never reuses the final version's section, whose compare link would name a
+  tag that does not exist yet:
+
+  ```markdown
+  ## [Unreleased]
+
+  ## [1.0.0-rc.1] - 2026-12-10
+
+  ### Changed
+
+  - ...
+
+  [Unreleased]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.0.0-rc.1...HEAD
+  [1.0.0-rc.1]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.9.0...v1.0.0-rc.1
+  ```
+
+  The final `## [1.0.0]` section then lists **everything since the last stable
+  release** (fold the candidates' entries in, rewritten as needed for readers
+  who skipped them), and its link compares against the last stable tag
+  (`v0.9.0...v1.0.0`). Keep the candidate sections below it as history.
+- **Promotion.** The final release may come from the same commit as the last
+  candidate (after its changelog PR, usually a new commit anyway) or a later
+  one. Dispatch with a stable bump (`major` for `0.9.0 → 1.0.0`) or an explicit
+  `v1.0.0`. Re-run safety only resumes a tag of the requested kind, so the
+  commit's existing rc tag never hijacks the stable release, and the workflow
+  pins GoReleaser to the resolved tag (`GORELEASER_CURRENT_TAG`), because a
+  commit with both `v1.0.0-rc.N` and `v1.0.0` would otherwise build the rc
+  ([goreleaser#4134](https://github.com/goreleaser/goreleaser/issues/4134)).
+- **Consuming it.** Terraform selects a pre-release only for an **exact** pin
+  (`version = "1.0.0-rc.1"`); `>=`, `~>` and other ranges never match one
+  ([version constraints](https://developer.hashicorp.com/terraform/language/expressions/version-constraints#specify-a-pre-release-version)).
+  Existing `~> 0.9` configurations are unaffected.
+- **Registry page.** The Registry supports pre-releases "available if
+  explicitly defined but not chosen automatically"
+  ([publishing providers](https://developer.hashicorp.com/terraform/registry/providers/publishing#creating-a-github-release)),
+  but its version list is strict semver precedence, so the provider page and
+  its docs show `1.0.0-rc.1` as the **latest** version until `1.0.0` ships
+  ([Registry FAQ](https://developer.hashicorp.com/terraform/registry/faq#can-i-prevent-prereleases-from-being-the-latest-version)).
+  It does not change what any range constraint installs.
 
 ### Changelog
 
@@ -80,6 +139,7 @@ release notes; nobody pastes notes into the GitHub release by hand.
   ```sh
   scripts/changelog-section.sh --footer v0.6.1   # prints the release body, or fails
   bash scripts/changelog_section_test.sh
+  bash scripts/release_version_test.sh
   ```
 
 - **If the release fails because the section is missing**, nothing was tagged:
@@ -89,8 +149,10 @@ release notes; nobody pastes notes into the GitHub release by hand.
 
 ### Re-run safety
 
-If a run fails after the tag was pushed, re-dispatch the **same commit**: the
-workflow detects and reuses the tag on that commit instead of bumping past it,
+If a run fails after the tag was pushed, re-dispatch the **same commit** with
+the same inputs: the workflow detects and reuses the tag on that commit (a
+stable tag for `patch`/`minor`/`major`, an rc tag for `rc`) instead of bumping
+past it,
 accepts an existing tag only when it points at the dispatched commit, and refuses
 to clobber an already-published GitHub release (the version-check step fails
 closed unless the releases API confirms 404 — which is also why re-cutting an

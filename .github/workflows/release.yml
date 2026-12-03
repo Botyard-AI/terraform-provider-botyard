@@ -6,15 +6,23 @@ name: Release
 # vX.Y.Z from the latest tag, creates + pushes the tag, and runs GoReleaser to
 # build, GPG-sign, and publish the GitHub release the Terraform Registry ingests.
 #
+# Pre-releases: vX.Y.Z-rc.N (explicit version, or bump=rc for the next
+# candidate) is published as a GitHub pre-release (GoReleaser `prerelease:
+# auto`), which the Terraform Registry ingests as a pre-release: Terraform
+# installs it only when a configuration pins that exact version.
+#
 # Release notes: the version's `## [X.Y.Z] - YYYY-MM-DD` section of CHANGELOG.md
-# becomes the release body. The run fails BEFORE tagging if that section is
-# missing or empty, so merge the changelog PR first (see RELEASING.md).
+# (`## [X.Y.Z-rc.N] - YYYY-MM-DD` for a release candidate) becomes the release
+# body. The run fails BEFORE tagging if that section is missing or empty, so
+# merge the changelog PR first (see RELEASING.md).
 #
 # Re-run safety: if a run fails after the tag is pushed, re-dispatching the same
-# commit resumes it. The dispatched commit's own release tag is detected and
-# reused (instead of bumping past it), an existing tag is accepted only when it
-# points at the dispatched commit, and the run fails closed unless the releases
-# API positively confirms (404) that no release exists yet.
+# commit resumes it. The dispatched commit's own release tag of the requested
+# kind (stable, or rc for bump=rc) is detected and reused instead of bumping
+# past it, so an rc commit can still be promoted to the final version. An
+# existing tag is accepted only when it points at the dispatched commit, and
+# the run fails closed unless the releases API positively confirms (404) that
+# no release exists yet.
 #
 # Third-party actions are pinned to full commit SHAs (supply-chain: the GPG
 # signing key + passphrase are exposed to the import step).
@@ -22,13 +30,13 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: "Semver bump for the next release"
+        description: "Semver bump: patch/minor/major from the latest stable tag, or rc for the next release candidate (v1.0.0-rc.1 -> rc.2)"
         type: choice
-        options: [patch, minor, major]
+        options: [patch, minor, major, rc]
         default: patch
         required: true
       version:
-        description: "Explicit version override, e.g. v0.1.0 (overrides bump when set)"
+        description: "Explicit version, e.g. v1.0.0 or v1.0.0-rc.1 (overrides bump when set)"
         type: string
         required: false
 
@@ -62,54 +70,16 @@ jobs:
           set -euo pipefail
           git fetch --tags --force
 
-          # Strict semver: no pre-release/build-metadata (v1.2.3-rc1, v1.2.3+meta),
-          # no junk (v1.2.foo), and NO leading-zero components (v1.09.0 — which
-          # would also break base-10 arithmetic below).
-          semver='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
-
-          # If the dispatched commit already carries a release tag, a prior run
-          # tagged it but did not finish. Resume that exact version instead of
-          # bumping — otherwise a same-input re-dispatch would treat the stranded
-          # tag as "latest" and mint an unintended next version.
-          tag_on_head="$(git tag --points-at "$GITHUB_SHA" | grep -E "$semver" | sort -V | tail -n1 || true)"
-
-          if [ -n "$OVERRIDE" ]; then
-            next="$OVERRIDE"
-          elif [ -n "$tag_on_head" ]; then
-            next="$tag_on_head"
-            echo "Dispatched commit is already tagged $next; resuming that release."
-          else
-            latest="$(git tag -l | grep -E "$semver" | sort -V | tail -n1 || true)"
-            if [ -z "$latest" ]; then
-              next="v0.1.0" # first release
-            else
-              ver="${latest#v}"
-              major="${ver%%.*}"; rest="${ver#*.}"; minor="${rest%%.*}"; patch="${rest#*.}"
-              # 10# forces base-10 so a stray leading zero never triggers octal errors.
-              case "$BUMP" in
-                major) major=$((10#$major + 1)); minor=0; patch=0 ;;
-                minor) minor=$((10#$minor + 1)); patch=0 ;;
-                patch) patch=$((10#$patch + 1)) ;;
-                *) echo "Unknown bump: $BUMP" >&2; exit 1 ;;
-              esac
-              next="v${major}.${minor}.${patch}"
-            fi
-          fi
-
-          if ! printf '%s' "$next" | grep -Eq "$semver"; then
-            echo "Invalid version '$next' (expected vMAJOR.MINOR.PATCH, no leading zeros)" >&2; exit 1
-          fi
-
-          # An existing tag is valid only when it points at the dispatched commit.
-          resume=false
-          if git rev-parse -q --verify "refs/tags/$next" >/dev/null; then
-            existing="$(git rev-list -n1 "refs/tags/$next")"
-            if [ "$existing" != "$GITHUB_SHA" ]; then
-              echo "Tag $next already exists on $existing, not the dispatched commit $GITHUB_SHA." >&2
-              exit 1
-            fi
-            resume=true
-            echo "Tag $next already exists on the dispatched commit; resuming."
+          # Derivation, validation and resume detection live in a script so
+          # they are tested (scripts/release_version_test.sh). It fails closed
+          # on an invalid version, a tag on another commit, or an rc bump with
+          # no open candidate line.
+          resolved="$RUNNER_TEMP/version.env"
+          scripts/release-version.sh "$BUMP" "$OVERRIDE" "$GITHUB_SHA" > "$resolved"
+          next="$(sed -n 's/^version=//p' "$resolved")"
+          resume="$(sed -n 's/^resume=//p' "$resolved")"
+          if [ -z "$next" ] || [ -z "$resume" ]; then
+            echo "release-version.sh printed no version/resume" >&2; exit 1
           fi
 
           # Never clobber a published release. Fail closed unless the API
@@ -177,5 +147,10 @@ jobs:
           # The release body is this version's CHANGELOG.md section.
           args: release --clean --release-notes ${{ steps.notes.outputs.file }}
         env:
+          # Pin the tag GoReleaser releases. A commit promoted from a release
+          # candidate carries both v1.0.0-rc.N and v1.0.0, and GoReleaser's
+          # default `-version:refname` sort would pick the rc tag
+          # (goreleaser/goreleaser#4134).
+          GORELEASER_CURRENT_TAG: ${{ steps.version.outputs.version }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}

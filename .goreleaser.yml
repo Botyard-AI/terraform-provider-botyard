@@ -58,6 +58,11 @@ signs:
       - "${artifact}"
 
 release:
+  # vX.Y.Z-rc.N tags publish as GitHub pre-releases, which the Terraform
+  # Registry ingests as pre-releases (installed only on an exact version pin).
+  # GoReleaser already publishes a pre-release with make_latest=false, so the
+  # repository's "latest release" stays the newest stable version.
+  prerelease: auto
   extra_files:
     - glob: terraform-registry-manifest.json
       name_template: "{{ .ProjectName }}_{{ .Version }}_manifest.json"
