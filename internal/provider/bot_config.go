@@ -101,6 +101,12 @@ type botSessionModel struct {
 	WriteLockMaxHoldMs types.Int64 `tfsdk:"write_lock_max_hold_ms"`
 }
 
+// botConfigDeprecationMessage is shown when a configuration sets the OpenClaw
+// `config` block. The block keeps working until it is removed in 2.0.
+const botConfigDeprecationMessage = "The OpenClaw `config` block is deprecated and will be removed in provider 2.0. " +
+	"It still manages existing and imported OpenClaw bots as before. New bots run on the Botyard native " +
+	"runtime and are configured with `native_config`."
+
 // botConfigSchemaAttribute builds the `config` nested attribute. Leaves are
 // Optional+Computed with UseStateForUnknown; nested objects are Optional-only.
 func botConfigSchemaAttribute() schema.SingleNestedAttribute {
@@ -133,9 +139,12 @@ func botConfigSchemaAttribute() schema.SingleNestedAttribute {
 	}
 
 	return schema.SingleNestedAttribute{
-		Optional: true,
-		MarkdownDescription: "OpenClaw configuration overrides for the bot, applied via the config endpoint " +
-			"(embedded in the create request and sent to `PATCH /config` on update). Only the fields you " +
+		Optional:           true,
+		DeprecationMessage: botConfigDeprecationMessage,
+		MarkdownDescription: "**Deprecated:** removed in provider 2.0. New bots use `native_config`; this block " +
+			"still manages existing and imported OpenClaw bots. " +
+			"OpenClaw configuration overrides for the bot, applied via `PATCH /config` on update. " +
+			"Only the fields you " +
 			"set are applied over OpenClaw's defaults; omitted fields keep their server default. This block " +
 			"models the patchable config surface incrementally — `addons` and `bot_type` are not yet modeled. " +
 			"The model a bot runs on is not set here: it is derived from the bot's LLM credential links, " +
