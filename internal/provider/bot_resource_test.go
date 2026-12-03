@@ -185,9 +185,7 @@ func TestMapBotResource(t *testing.T) {
 		"name":                   {m.Name.ValueString(), "My Bot"},
 		"description":            {m.Description.ValueString(), "Platform developer"},
 		"avatar_url":             {m.AvatarURL.ValueString(), "https://ex/a.png"},
-		"namespace":              {m.Namespace.ValueString(), "bot-my-bot"},
 		"runtime_class":          {m.RuntimeClass.ValueString(), "kata_qemu"},
-		"storage_class":          {m.StorageClass.ValueString(), "cluster_default"},
 		"runtime_privilege_mode": {m.RuntimePrivilegeMode.ValueString(), "privileged"},
 		"access":                 {m.Access.ValueString(), "open"},
 		"onboarding_state":       {m.OnboardingState.ValueString(), "none"},
@@ -198,9 +196,6 @@ func TestMapBotResource(t *testing.T) {
 		if c.got != c.want {
 			t.Errorf("%s = %q, want %q", field, c.got, c.want)
 		}
-	}
-	if !m.DurableRootOwnsHome.ValueBool() {
-		t.Error("durable_root_owns_home should be true")
 	}
 	if m.ConfigGeneration.ValueInt64() != 7 {
 		t.Errorf("config_generation = %d, want 7", m.ConfigGeneration.ValueInt64())

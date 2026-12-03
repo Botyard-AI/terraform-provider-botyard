@@ -11,7 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -81,18 +80,17 @@ type BotResourceModel struct {
 	Resources          *mcpServerResourcesModel `tfsdk:"resources"`
 
 	// Server-owned identity (computed).
-	ID        types.String `tfsdk:"id"`
-	Slug      types.String `tfsdk:"slug"`
-	OrgID     types.String `tfsdk:"org_id"`
-	Namespace types.String `tfsdk:"namespace"`
+	ID    types.String `tfsdk:"id"`
+	Slug  types.String `tfsdk:"slug"`
+	OrgID types.String `tfsdk:"org_id"`
 
-	// Runtime placement. runtime_class/storage_class/durable_root_owns_home are
-	// platform-owned (computed); runtime_privilege_mode is Optional+Computed and
-	// written through PATCH /bots/{slug} (see bot_runtime_settings.go).
+	// Runtime placement. runtime_class is platform-owned (computed);
+	// runtime_privilege_mode is Optional+Computed and written through PATCH
+	// /bots/{slug} (see bot_runtime_settings.go). The API's namespace,
+	// storage_class and durable_root_owns_home are internal hosting details and
+	// deliberately not modeled (removed before 1.0).
 	RuntimeClass         types.String `tfsdk:"runtime_class"`
-	StorageClass         types.String `tfsdk:"storage_class"`
 	RuntimePrivilegeMode types.String `tfsdk:"runtime_privilege_mode"`
-	DurableRootOwnsHome  types.Bool   `tfsdk:"durable_root_owns_home"`
 
 	// Control-plane telemetry (computed).
 	Access           types.String `tfsdk:"access"`
@@ -222,18 +220,11 @@ func (r *BotResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 			runtimePrivilegeModeAttr: runtimePrivilegeModeSchemaAttribute(),
 			botResourcesAttr:         botResourcesSchemaAttribute(),
 
-			"id":        stableComputedString("Unique bot identifier (UUID)."),
-			"slug":      stableComputedString("URL-friendly bot identifier, derived from the name at creation. Used as the import ID."),
-			"org_id":    stableComputedString("Organization ID that owns the bot."),
-			"namespace": stableComputedString("Kubernetes namespace for the bot runtime."),
+			"id":     stableComputedString("Unique bot identifier (UUID)."),
+			"slug":   stableComputedString("URL-friendly bot identifier, derived from the name at creation. Used as the import ID."),
+			"org_id": stableComputedString("Organization ID that owns the bot."),
 
 			"runtime_class": stableComputedString("Container runtime class for the bot pod (e.g. `kata_qemu`, `runc`, or a cluster default). Set by the platform; not user-configurable. Switching `runtime_privilege_mode` to `privileged` can change it."),
-			"storage_class": stableComputedString("Storage class for the bot's workspace PVC. Set by the platform; not user-configurable."),
-			"durable_root_owns_home": schema.BoolAttribute{
-				Computed:            true,
-				MarkdownDescription: "Operator rollout flag for the single-block durable root layout. When true, `/home/openclaw` lives inside the durable root overlay.",
-				PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
-			},
 
 			"access":            liveComputedString("Bot visibility within its organization (`open` or `restricted`)."),
 			"desired_state":     liveComputedString("Control-plane desired lifecycle state."),
@@ -719,13 +710,10 @@ func mapBotResource(b *client.Bot, m *BotResourceModel) {
 	m.ID = types.StringValue(b.Id)
 	m.Slug = types.StringValue(b.Slug)
 	m.OrgID = types.StringValue(b.OrgId)
-	m.Namespace = types.StringValue(b.Namespace)
 
 	m.RuntimeClass = types.StringValue(string(b.RuntimeClass))
-	m.StorageClass = types.StringValue(string(b.StorageClass))
 	m.RuntimePrivilegeMode = types.StringValue(string(b.RuntimePrivilegeMode))
 	m.AutoSuspendEnabled = types.BoolValue(b.AutoSuspendEnabled)
-	m.DurableRootOwnsHome = types.BoolValue(b.DurableRootOwnsHome)
 
 	m.HostingType = types.StringValue(string(b.HostingType))
 	m.Harness = types.StringValue(string(b.Harness))
