@@ -71,7 +71,7 @@ func TestBotDataSource_ClientRoundTripWithAuth(t *testing.T) {
 		t.Fatalf("JSON200 is nil (status %d, body %q)", resp.StatusCode(), string(resp.Body))
 	}
 
-	model := botToModel(resp.JSON200)
+	model := botToModel(mustDecodeBot(t, resp.Body))
 	cases := map[string]struct{ got, want string }{
 		"slug":             {model.Slug.ValueString(), "my-bot"},
 		"id":               {model.ID.ValueString(), "b-123"},

@@ -115,12 +115,16 @@ func (d *BotDataSource) Read(ctx context.Context, req datasource.ReadRequest, re
 		return
 	}
 
-	state := botToModel(apiResp.JSON200)
+	bot, ok := decodeBotResponse(apiResp.Body, fmt.Sprintf("Reading bot %q", slug), &resp.Diagnostics)
+	if !ok {
+		return
+	}
+	state := botToModel(bot)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
-// botToModel maps an API BotResponse into the data-source state model.
-func botToModel(b *client.BotResponse) BotDataSourceModel {
+// botToModel maps a decoded bot response into the data-source state model.
+func botToModel(b *client.Bot) BotDataSourceModel {
 	return BotDataSourceModel{
 		Slug:                 types.StringValue(b.Slug),
 		ID:                   types.StringValue(b.Id),

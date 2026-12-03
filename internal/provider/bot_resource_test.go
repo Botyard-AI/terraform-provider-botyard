@@ -152,7 +152,7 @@ func TestBuildBotUpdateBody_ClearsWithNull(t *testing.T) {
 
 func TestMapBotResource(t *testing.T) {
 	ts := time.Date(2026, 7, 20, 10, 0, 0, 0, time.UTC)
-	b := &client.BotResponse{
+	b := &client.Bot{BotCommon: client.BotCommon{
 		Id:                   "b-123",
 		Slug:                 "my-bot",
 		OrgId:                "org-1",
@@ -173,7 +173,7 @@ func TestMapBotResource(t *testing.T) {
 		ConfigGeneration:     7,
 		CreatedAt:            ts,
 		UpdatedAt:            ts,
-	}
+	}}
 
 	var m BotResourceModel
 	mapBotResource(b, &m)
@@ -211,11 +211,11 @@ func TestMapBotResource(t *testing.T) {
 // null (not empty string), keeping state consistent with an omitted config.
 func TestMapBotResource_NullOptionals(t *testing.T) {
 	ts := time.Date(2026, 7, 20, 10, 0, 0, 0, time.UTC)
-	b := &client.BotResponse{
+	b := &client.Bot{BotCommon: client.BotCommon{
 		Id: "b-1", Slug: "s", OrgId: "o", Name: "n", Namespace: "ns",
 		Description: nil, AvatarUrl: nil,
 		DesiredState: client.DesiredStateRunning, CreatedAt: ts, UpdatedAt: ts,
-	}
+	}}
 	var m BotResourceModel
 	mapBotResource(b, &m)
 	if !m.Description.IsNull() {
@@ -227,12 +227,12 @@ func TestMapBotResource_NullOptionals(t *testing.T) {
 }
 
 func TestBotReadDisposition(t *testing.T) {
-	live := &client.BotResponse{DesiredState: client.DesiredStateRunning}
-	tombstone := &client.BotResponse{DesiredState: client.DesiredStateDeleted}
+	live := &client.Bot{BotCommon: client.BotCommon{DesiredState: client.DesiredStateRunning}}
+	tombstone := &client.Bot{BotCommon: client.BotCommon{DesiredState: client.DesiredStateDeleted}}
 	cases := []struct {
 		name   string
 		status int
-		body   *client.BotResponse
+		body   *client.Bot
 		want   botReadResult
 	}{
 		{"live 200", 200, live, botReadOK},
@@ -320,7 +320,7 @@ func TestBotResource_CreateRoundTripWithAuth(t *testing.T) {
 	}
 
 	var m BotResourceModel
-	mapBotResource(resp.JSON201, &m)
+	mapBotResource(mustDecodeBot(t, resp.Body), &m)
 	if m.Slug.ValueString() != "my-bot" || m.ID.ValueString() != "b-123" {
 		t.Errorf("mapped slug/id = %q/%q", m.Slug.ValueString(), m.ID.ValueString())
 	}
@@ -402,7 +402,11 @@ func TestBotResource_ReadRoundTrip(t *testing.T) {
 			if err != nil {
 				t.Fatalf("GetBot...: %v", err)
 			}
-			if got := botReadDisposition(resp.StatusCode(), resp.JSON200); got != tc.want {
+			var bot *client.Bot
+			if resp.JSON200 != nil {
+				bot = mustDecodeBot(t, resp.Body)
+			}
+			if got := botReadDisposition(resp.StatusCode(), bot); got != tc.want {
 				t.Errorf("disposition = %d, want %d (status %d)", got, tc.want, resp.StatusCode())
 			}
 		})

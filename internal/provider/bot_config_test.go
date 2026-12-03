@@ -283,7 +283,7 @@ func TestBotResource_UpdateConfigRoundTrip(t *testing.T) {
 	}
 	// The merged response mapped back through the union-aware adapter.
 	mapDiags := &diag.Diagnostics{}
-	mapBotDesiredConfig(got.Harness, &got.DesiredConfig, cfg, nil, mapDiags)
+	mapBotDesiredConfig(got, cfg, nil, mapDiags)
 	if mapDiags.HasError() {
 		t.Fatalf("mapBotDesiredConfig: %v", mapDiags.Errors())
 	}
@@ -345,11 +345,14 @@ func TestBotResource_CreateWithConfigRoundTrip(t *testing.T) {
 		t.Fatalf("JSON201 nil (status %d)", resp.StatusCode())
 	}
 	sentCfg := decodeSub(t, decodeObj(t, gotBodyRaw)["config"])
-	if jsonStr(t, sentCfg["bot_type"]) != "native" || jsonStr(t, decodeSub(t, sentCfg["tool_search"])["mode"]) != "auto" {
+	// NativeConfigPatch no longer has `bot_type` and forbids extra keys; the
+	// API drops a legacy one, and the harness selects the shape.
+	_, hasBotType := sentCfg["bot_type"]
+	if hasBotType || jsonStr(t, decodeSub(t, sentCfg["tool_search"])["mode"]) != "auto" {
 		t.Errorf("create body config = %s", decodeObj(t, gotBodyRaw)["config"])
 	}
 	mapDiags := &diag.Diagnostics{}
-	mapBotDesiredConfig(resp.JSON201.Harness, &resp.JSON201.DesiredConfig, nil, plan.NativeConfig, mapDiags)
+	mapBotDesiredConfig(mustDecodeBot(t, resp.Body), nil, plan.NativeConfig, mapDiags)
 	if mapDiags.HasError() {
 		t.Fatalf("mapBotDesiredConfig: %v", mapDiags.Errors())
 	}
@@ -366,22 +369,27 @@ func TestBotResource_CreateWithConfigRoundTrip(t *testing.T) {
 // (after) — and, critically, refuses a mismatched block loudly instead of
 // mapping it through the wrong mapper as an empty no-op.
 
-// unionDC decodes a raw desired_config JSON object into the generated union
-// wrapper, the same way the client does on a real response.
-func unionDC(t *testing.T, raw string) *client.BotResponse_DesiredConfig {
+// botWithDC decodes a bot response of the given harness carrying a raw
+// desired_config, the same way the provider decodes a real response.
+func botWithDC(t *testing.T, harness client.BotHarness, desiredConfig string) *client.Bot {
 	t.Helper()
-	dc := &client.BotResponse_DesiredConfig{}
-	if err := dc.UnmarshalJSON([]byte(raw)); err != nil {
-		t.Fatalf("decode desired_config: %v", err)
+	return mustDecodeBot(t, []byte(`{"harness":"`+string(harness)+`","desired_config":`+desiredConfig+`}`))
+}
+
+func mustDecodeBot(t *testing.T, body []byte) *client.Bot {
+	t.Helper()
+	b, err := client.DecodeBot(body)
+	if err != nil {
+		t.Fatalf("decode bot: %v (body %s)", err, body)
 	}
-	return dc
+	return b
 }
 
 func TestMapBotDesiredConfig_OpenClaw(t *testing.T) {
-	dc := unionDC(t, `{"bot_type":"openclaw","thinking_default":"high"}`)
+	dc := `{"bot_type":"openclaw","thinking_default":"high"}`
 	cfg := &botConfigModel{}
 	diags := &diag.Diagnostics{}
-	mapBotDesiredConfig(client.BotHarnessOpenclaw, dc, cfg, nil, diags)
+	mapBotDesiredConfig(botWithDC(t, client.BotHarnessOpenclaw, dc), cfg, nil, diags)
 	if diags.HasError() {
 		t.Fatalf("unexpected diags: %v", diags.Errors())
 	}
@@ -392,19 +400,19 @@ func TestMapBotDesiredConfig_OpenClaw(t *testing.T) {
 
 // Botyard stopped sending `bot_type` (PlatDev #3898): the harness alone routes.
 func TestMapBotDesiredConfig_RoutesOnHarnessWithoutBotType(t *testing.T) {
-	oc := unionDC(t, `{"thinking_default":"high"}`)
+	oc := `{"thinking_default":"high"}`
 	cfg := &botConfigModel{}
 	diags := &diag.Diagnostics{}
-	mapBotDesiredConfig(client.BotHarnessOpenclaw, oc, cfg, nil, diags)
+	mapBotDesiredConfig(botWithDC(t, client.BotHarnessOpenclaw, oc), cfg, nil, diags)
 	if diags.HasError() || cfg.ThinkingDefault.ValueString() != "high" {
 		t.Fatalf("openclaw without bot_type: diags=%v thinking_default=%q",
 			diags.Errors(), cfg.ThinkingDefault.ValueString())
 	}
 
-	nc := unionDC(t, `{"model":{"model":"gpt-5.4"}}`)
+	nc := `{"model":{"model":"gpt-5.4"}}`
 	native := &botNativeConfigModel{}
 	diags = &diag.Diagnostics{}
-	mapBotDesiredConfig(client.BotHarnessBotyardNative, nc, nil, native, diags)
+	mapBotDesiredConfig(botWithDC(t, client.BotHarnessBotyardNative, nc), nil, native, diags)
 	if diags.HasError() || native.ModelName.ValueString() != "gpt-5.4" {
 		t.Fatalf("native without bot_type: diags=%v model_name=%q",
 			diags.Errors(), native.ModelName.ValueString())
@@ -415,12 +423,12 @@ func TestMapBotDesiredConfig_RoutesOnHarnessWithoutBotType(t *testing.T) {
 // `desired_config` for it at all. Declaring a block is an error; not declaring
 // one is the ordinary identity-only case.
 func TestMapBotDesiredConfig_ClaudeCodeHasNoConfig(t *testing.T) {
-	var bot client.BotResponse
-	if err := json.Unmarshal([]byte(`{"harness":"claude_code","hosting_type":"self_hosted"}`), &bot); err != nil {
+	bot, err := client.DecodeBot([]byte(`{"harness":"claude_code","hosting_type":"self_hosted"}`))
+	if err != nil {
 		t.Fatalf("a response without desired_config must decode: %v", err)
 	}
 	diags := &diag.Diagnostics{}
-	mapBotDesiredConfig(bot.Harness, &bot.DesiredConfig, nil, nil, diags)
+	mapBotDesiredConfig(bot, nil, nil, diags)
 	if diags.HasError() {
 		t.Fatalf("undeclared config must be a no-op, got: %v", diags.Errors())
 	}
@@ -430,9 +438,35 @@ func TestMapBotDesiredConfig_ClaudeCodeHasNoConfig(t *testing.T) {
 	} {
 		cfg, native := declare()
 		diags := &diag.Diagnostics{}
-		mapBotDesiredConfig(bot.Harness, &bot.DesiredConfig, cfg, native, diags)
+		mapBotDesiredConfig(bot, cfg, native, diags)
 		if !diags.HasError() {
 			t.Errorf("a declared %s block on a Claude Code bot must error", name)
+		}
+	}
+}
+
+// A harness this provider version does not model must not break the bot's
+// identity: with no config block declared there is nothing variant-specific to
+// read, so it is a no-op. Declaring a block names the harness in the error.
+func TestMapBotDesiredConfig_UnknownHarness(t *testing.T) {
+	bot := botWithDC(t, client.BotHarness("hermes"), `{"anything":true}`)
+	diags := &diag.Diagnostics{}
+	mapBotDesiredConfig(bot, nil, nil, diags)
+	if diags.HasError() {
+		t.Fatalf("undeclared config on an unknown harness must be a no-op, got: %v", diags.Errors())
+	}
+	for name, declare := range map[string]func() (*botConfigModel, *botNativeConfigModel){
+		"config":        func() (*botConfigModel, *botNativeConfigModel) { return &botConfigModel{}, nil },
+		"native_config": func() (*botConfigModel, *botNativeConfigModel) { return nil, &botNativeConfigModel{} },
+	} {
+		cfg, native := declare()
+		diags := &diag.Diagnostics{}
+		mapBotDesiredConfig(bot, cfg, native, diags)
+		if !diags.HasError() {
+			t.Fatalf("a declared %s block on an unknown harness must error", name)
+		}
+		if got := diags.Errors()[0]; got.Summary() != "Unsupported bot harness" || !strings.Contains(got.Detail(), `"hermes"`) {
+			t.Errorf("%s: want an Unsupported bot harness error naming the harness, got %q: %q", name, got.Summary(), got.Detail())
 		}
 	}
 }
@@ -441,10 +475,10 @@ func TestMapBotDesiredConfig_ClaudeCodeHasNoConfig(t *testing.T) {
 // a silent no-op: the block models the OpenClaw shape only, and mapping through
 // it would plan a diff forever.
 func TestMapBotDesiredConfig_NativeIsRefused(t *testing.T) {
-	dc := unionDC(t, `{"bot_type":"native","prompt_template":"default"}`)
+	dc := `{"bot_type":"native","prompt_template":"default"}`
 	cfg := &botConfigModel{}
 	diags := &diag.Diagnostics{}
-	mapBotDesiredConfig(client.BotHarnessBotyardNative, dc, cfg, nil, diags)
+	mapBotDesiredConfig(botWithDC(t, client.BotHarnessBotyardNative, dc), cfg, nil, diags)
 	if !diags.HasError() {
 		t.Fatal("a native desired_config with a declared config block must error")
 	}
@@ -453,9 +487,9 @@ func TestMapBotDesiredConfig_NativeIsRefused(t *testing.T) {
 // But a native bot whose config is NOT declared is fine: this resource can
 // manage a native bot's name/description/avatar without touching its config.
 func TestMapBotDesiredConfig_NilCfgNoopEvenForNative(t *testing.T) {
-	dc := unionDC(t, `{"bot_type":"native","prompt_template":"default"}`)
+	dc := `{"bot_type":"native","prompt_template":"default"}`
 	diags := &diag.Diagnostics{}
-	mapBotDesiredConfig(client.BotHarnessBotyardNative, dc, nil, nil, diags)
+	mapBotDesiredConfig(botWithDC(t, client.BotHarnessBotyardNative, dc), nil, nil, diags)
 	if diags.HasError() {
 		t.Fatalf("undeclared config must be a no-op, got: %v", diags.Errors())
 	}

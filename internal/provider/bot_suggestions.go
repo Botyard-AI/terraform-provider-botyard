@@ -128,9 +128,9 @@ func addBotOwnerForbiddenError(diags *diag.Diagnostics, attr path.Path, slug str
 			attr, slug, describeAPIError(body)))
 }
 
-// optOutFromBot returns the flag carried on a BotResponse. ok is false when the
+// optOutFromBot returns the flag carried on a bot response. ok is false when the
 // API did not send it (older than v1.7.2256).
-func optOutFromBot(b *client.BotResponse) (types.Bool, bool) {
+func optOutFromBot(b *client.Bot) (types.Bool, bool) {
 	if b == nil || b.SuggestionsOptOut == nil {
 		return types.BoolNull(), false
 	}
@@ -142,7 +142,7 @@ func optOutFromBot(b *client.BotResponse) (types.Bool, bool) {
 // is what the server holds, not an assumed default); an omitted one is taken
 // from latest, the last BotResponse of the create, with no extra request.
 func (r *BotResource) applySuggestionsOptOutOnCreate(ctx context.Context, slug string, planned types.Bool,
-	latest *client.BotResponse, diags *diag.Diagnostics,
+	latest *client.Bot, diags *diag.Diagnostics,
 ) types.Bool {
 	if !planned.IsUnknown() && !planned.IsNull() {
 		got, _ := r.writeSuggestionsOptOut(ctx, slug, planned.ValueBool(), diags)
@@ -173,7 +173,7 @@ func (r *BotResource) applySuggestionsOptOutOnUpdate(ctx context.Context, slug s
 // response. Only without the field does it fall back to the suggestions GET,
 // where Forbidden keeps the prior value and a failure has already added an
 // error.
-func (r *BotResource) refreshSuggestionsOptOut(ctx context.Context, b *client.BotResponse, prior types.Bool, diags *diag.Diagnostics) types.Bool {
+func (r *BotResource) refreshSuggestionsOptOut(ctx context.Context, b *client.Bot, prior types.Bool, diags *diag.Diagnostics) types.Bool {
 	if got, ok := optOutFromBot(b); ok {
 		return got
 	}

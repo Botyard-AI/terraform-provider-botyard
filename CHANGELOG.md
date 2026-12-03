@@ -15,6 +15,7 @@ a version.
 ### Changed
 
 - `botyard_bot_soul` now manages the soul of a self-hosted native bot (`harness = "botyard_native"`, `hosting_type = "self_hosted"`) as well as a hosted one. The platform composes a native bot's soul into every turn server-side, so a write takes effect on the self-hosted daemon's next turn with nothing copied to its machine. OpenClaw and Claude Code bots are still refused, as is any hosting type the provider does not recognize. (#64)
+- The vendored API spec and generated client are re-synced canonically from the Botyard API. Bot responses are now a union discriminated by `harness`; the provider decodes them through one hand-written reader, so resources and data sources behave as before. A bot on a harness this provider version does not model no longer fails to read: its shared fields (identity, state, hosting) are managed normally, and only a declared `config` / `native_config` block on it errors, naming the harness. Creating a native bot no longer sends the legacy `bot_type` key in its config, which the API already ignored.
 
 ## [0.9.0] - 2026-12-02
 

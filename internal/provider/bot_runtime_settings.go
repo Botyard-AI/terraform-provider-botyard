@@ -228,7 +228,7 @@ func modifyBotResourcesPlan(ctx context.Context, plan BotResourceModel, cfg BotR
 // create call could not carry: the settings the configuration declares and the
 // created bot does not already hold. withResources is set when the create call
 // could not take `resources` (a pack create). Nil when nothing is needed.
-func runtimeSettingsAfterCreateBody(want runtimeSettings, created *client.BotResponse, withResources bool) ([]byte, error) {
+func runtimeSettingsAfterCreateBody(want runtimeSettings, created *client.Bot, withResources bool) ([]byte, error) {
 	body := map[string]json.RawMessage{}
 	if known(want.autoSuspend) && want.autoSuspend.ValueBool() != created.AutoSuspendEnabled {
 		body[autoSuspendEnabledAttr] = rawBool(want.autoSuspend)
@@ -255,7 +255,7 @@ func runtimeSettingsAfterCreateBody(want runtimeSettings, created *client.BotRes
 // any, and returns the bot to map into state: the PATCH response, or the
 // created bot when nothing was sent. ok=false means the PATCH failed and a
 // diagnostic was recorded; the caller still records the (existing) bot.
-func (r *BotResource) applyRuntimeSettingsAfterCreate(ctx context.Context, want runtimeSettings, created *client.BotResponse, withResources bool, diags *diag.Diagnostics) (*client.BotResponse, bool) {
+func (r *BotResource) applyRuntimeSettingsAfterCreate(ctx context.Context, want runtimeSettings, created *client.Bot, withResources bool, diags *diag.Diagnostics) (*client.Bot, bool) {
 	body, err := runtimeSettingsAfterCreateBody(want, created, withResources)
 	if err != nil {
 		diags.AddError("Error encoding bot runtime settings", err.Error())
@@ -273,7 +273,7 @@ func (r *BotResource) applyRuntimeSettingsAfterCreate(ctx context.Context, want 
 
 // patchBot sends PATCH /bots/{slug}. A 403 from the owner gate gets the D6
 // diagnostic; anything else non-200 a generic one.
-func (r *BotResource) patchBot(ctx context.Context, slug string, body []byte, diags *diag.Diagnostics) (*client.BotResponse, bool) {
+func (r *BotResource) patchBot(ctx context.Context, slug string, body []byte, diags *diag.Diagnostics) (*client.Bot, bool) {
 	apiResp, err := r.data.client.UpdateBotV1OrgsOrgIdBotsBotSlugPatchWithBodyWithResponse(
 		ctx, r.data.orgID, slug, "application/json", bytes.NewReader(body))
 	if err != nil {
@@ -289,14 +289,14 @@ func (r *BotResource) patchBot(ctx context.Context, slug string, body []byte, di
 		}
 		return nil, false
 	}
-	return apiResp.JSON200, true
+	return decodeBotResponse(apiResp.Body, "Update", diags)
 }
 
 // checkpointRuntimeSettings records, on a copy of cp, the runtime settings an
 // applied PATCH now holds. Update calls it right after the PATCH so that a
 // later failure (the config PATCH) does not leave state claiming the old
 // values: the next apply would then resend them and restart the bot again.
-func checkpointRuntimeSettings(cp BotResourceModel, plan BotResourceModel, b *client.BotResponse) BotResourceModel {
+func checkpointRuntimeSettings(cp BotResourceModel, plan BotResourceModel, b *client.Bot) BotResourceModel {
 	cp.AutoSuspendEnabled = types.BoolValue(b.AutoSuspendEnabled)
 	cp.RuntimePrivilegeMode = types.StringValue(string(b.RuntimePrivilegeMode))
 	cp.RuntimeClass = types.StringValue(string(b.RuntimeClass))
@@ -322,11 +322,15 @@ func (r *BotResource) liveResources(ctx context.Context, slug string, diags *dia
 			fmt.Sprintf("Read returned HTTP %d: %s", apiResp.StatusCode(), describeAPIError(apiResp.Body)))
 		return nil, false
 	}
-	if apiResp.JSON200.Resources == nil {
+	bot, ok := decodeBotResponse(apiResp.Body, "Read", diags)
+	if !ok {
+		return nil, false
+	}
+	if bot.Resources == nil {
 		return nil, true
 	}
 	m := &mcpServerResourcesModel{}
-	mapResources(*apiResp.JSON200.Resources, m)
+	mapResources(*bot.Resources, m)
 	return m, true
 }
 
@@ -334,7 +338,7 @@ func (r *BotResource) liveResources(ctx context.Context, slug string, diags *dia
 // `resources` was sent, what the bot actually holds: its effective resources
 // when the response carried them, otherwise null. A configured quantity that
 // never reached the API must not be saved as if it had.
-func settleUnsentResources(b *client.BotResponse, m *mcpServerResourcesModel) {
+func settleUnsentResources(b *client.Bot, m *mcpServerResourcesModel) {
 	if m == nil {
 		return
 	}
@@ -350,7 +354,7 @@ func settleUnsentResources(b *client.BotResponse, m *mcpServerResourcesModel) {
 // mapBotResources refreshes a declared `resources` block from the bot's
 // effective resources. A nil response value (a transient, not yet
 // materialised bot) leaves the block as it is.
-func mapBotResources(b *client.BotResponse, m *mcpServerResourcesModel) {
+func mapBotResources(b *client.Bot, m *mcpServerResourcesModel) {
 	if m == nil || b.Resources == nil {
 		return
 	}

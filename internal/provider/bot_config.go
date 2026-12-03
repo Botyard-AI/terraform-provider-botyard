@@ -316,7 +316,7 @@ const (
 	botTypeNative = "native"
 )
 
-// mapBotDesiredConfig refreshes the modeled config from a BotResponse's
+// mapBotDesiredConfig refreshes the modeled config from a bot response's
 // `desired_config`, routing on the bot's `harness` to whichever block the
 // practitioner declared.
 //
@@ -337,8 +337,7 @@ const (
 // shape. Same reasoning as botyard_skill refusing a non-`custom` provider in
 // Read.
 func mapBotDesiredConfig(
-	harness client.BotHarness,
-	dc *client.BotResponse_DesiredConfig,
+	b *client.Bot,
 	cfg *botConfigModel,
 	native *botNativeConfigModel,
 	diags *diag.Diagnostics,
@@ -347,7 +346,7 @@ func mapBotDesiredConfig(
 		return
 	}
 
-	switch harness {
+	switch b.Harness {
 	case client.BotHarnessOpenclaw:
 		if cfg == nil {
 			diags.AddError("Bot config type does not match the declared block",
@@ -356,7 +355,7 @@ func mapBotDesiredConfig(
 					"identity without its config.")
 			return
 		}
-		oc, err := dc.AsOpenClawBotConfig()
+		oc, err := b.OpenClawDesiredConfig()
 		if err != nil {
 			diags.AddError("Unreadable bot config",
 				"The API returned an OpenClaw desired_config that could not be decoded: "+err.Error())
@@ -371,7 +370,7 @@ func mapBotDesiredConfig(
 					"block to manage this bot's identity without its config.")
 			return
 		}
-		nc, err := dc.AsNativeBotConfig()
+		nc, err := b.NativeDesiredConfig()
 		if err != nil {
 			diags.AddError("Unreadable bot config",
 				"The API returned a native desired_config that could not be decoded: "+err.Error())
@@ -386,7 +385,7 @@ func mapBotDesiredConfig(
 		diags.AddError("Unsupported bot harness",
 			fmt.Sprintf("This bot's harness is %q, which this provider version does not model. "+
 				"Remove the `config` / `native_config` block to manage this bot's identity without its "+
-				"config, or upgrade the provider.", harness))
+				"config, or upgrade the provider.", b.Harness))
 	}
 }
 
