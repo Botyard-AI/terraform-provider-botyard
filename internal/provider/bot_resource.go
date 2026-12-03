@@ -704,12 +704,10 @@ const (
 	harnessNative   = "botyard_native"
 )
 
-// buildDeclaredConfigUpdatePatch selects the existing sparse PATCH serializer.
-// Creation does not call this helper; it projects generated variant fields.
-func buildDeclaredConfigUpdatePatch(plan BotResourceModel) json.RawMessage {
-	return buildDeclaredConfigUpdatePatchFrom(plan, nil)
-}
-
+// buildDeclaredConfigUpdatePatchFrom selects the existing sparse PATCH
+// serializer. `prior` is the state's native_config (nil when there is none),
+// which decides whether an undeclared host_policy is cleared. Creation does not
+// call this helper; it projects generated variant fields.
 func buildDeclaredConfigUpdatePatchFrom(plan BotResourceModel, prior *botNativeConfigModel) json.RawMessage {
 	if plan.NativeConfig != nil {
 		return buildNativeConfigPatchFrom(plan.NativeConfig, prior)
