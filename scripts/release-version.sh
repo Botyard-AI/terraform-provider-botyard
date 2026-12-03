@@ -60,6 +60,17 @@ case "$bump" in
   *) die "Unknown bump: $bump" ;;
 esac
 
+is_stable() { [[ "$1" =~ $stable_re ]]; }
+is_rc() { [[ "$1" =~ $rc_re ]]; }
+
+# Validate the whole explicit version before anything else reads it. Bash's
+# =~ anchors ^/$ to the entire string, unlike grep, which matches per line and
+# would accept "v1.0.0-rc.1<newline>anything" while the workflow later parses
+# only the first output line.
+if [ -n "$override" ] && ! is_stable "$override" && ! is_rc "$override"; then
+  die "Invalid version (expected vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-rc.N, no leading zeros, one line)"
+fi
+
 tag_on_head="$(git tag --points-at "$sha" | newest "$kind_re")"
 
 if [ -n "$override" ]; then
@@ -93,12 +104,12 @@ else
   fi
 fi
 
-if printf '%s' "$next" | grep -Eq "$rc_re"; then
+if is_rc "$next"; then
   base="${next%-rc.*}"
   if tag_exists "$base"; then
     die "$base is already tagged; a release candidate for it would sort below the release."
   fi
-elif ! printf '%s' "$next" | grep -Eq "$stable_re"; then
+elif ! is_stable "$next"; then
   die "Invalid version '$next' (expected vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-rc.N, no leading zeros)"
 fi
 

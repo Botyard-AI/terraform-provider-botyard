@@ -72,7 +72,8 @@ with these differences:
   `-rc.N` (N ≥ 1, no leading zeros) is accepted, and a candidate for an
   already-tagged version (`v0.9.0-rc.1` after `v0.9.0`) is refused.
 - **GitHub release.** GoReleaser marks it a **pre-release** (`prerelease: auto`)
-  and never the repository's latest release (`make_latest`).
+  and never the repository's latest release (GoReleaser sets
+  `make_latest=false` for pre-releases).
 - **Changelog.** A candidate has its **own** section and link reference; it
   never reuses the final version's section, whose compare link would name a
   tag that does not exist yet:

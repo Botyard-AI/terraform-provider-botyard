@@ -101,6 +101,12 @@ for v in v1.0.0-rc1 v1.0.0-rc.0 v1.0.0-rc.01 v1.0.0-beta.1 v1.0.0-RC.1 v1.0.0-rc
   v1.0.0+meta v1.0.0-rc.1+meta v1.09.0 1.0.0 v1.0; do
   expect_fail "invalid explicit $v" "Invalid version" patch "$v"
 done
+# Multiline input: a valid first line must not smuggle a second one through
+# (grep would match per line, and the workflow reads only version=/resume=).
+nl=$'\n'
+for v in "v1.0.0-rc.1${nl}v0.9.9" "v0.9.5${nl}resume=true" "junk${nl}v0.9.5" "v0.9.5${nl}"; do
+  expect_fail "multiline explicit $(printf '%s' "$v" | tr '\n' '|')" "Invalid version" patch "$v"
+done
 
 # --- bump=rc ----------------------------------------------------------------
 fresh
