@@ -65,13 +65,15 @@ func (a *fakeSelfHostedBotAPI) wireLog() []string {
 	return append([]string(nil), a.wire...)
 }
 
-func (a *fakeSelfHostedBotAPI) storedPolicy() map[string]any {
+// storedPolicy is the stored policy's top-level fields, each still raw JSON
+// so an explicit null stays distinguishable from an absent key.
+func (a *fakeSelfHostedBotAPI) storedPolicy() map[string]json.RawMessage {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.policy == nil {
 		return nil
 	}
-	var m map[string]any
+	var m map[string]json.RawMessage
 	if err := json.Unmarshal(a.policy, &m); err != nil {
 		a.t.Errorf("decode stored policy: %v", err)
 	}
@@ -178,12 +180,21 @@ func (a *fakeSelfHostedBotAPI) applyConfig(r *http.Request) {
 	}
 }
 
+// fakeSelfHostedDesiredConfig is the native desired_config the fake returns.
+// HostPolicy is kept raw: the fake stores exactly what was written.
+type fakeSelfHostedDesiredConfig struct {
+	BotType    string          `json:"bot_type"`
+	Model      fakeModelRef    `json:"model"`
+	ToolSearch fakeToolSearch  `json:"tool_search"`
+	HostPolicy json.RawMessage `json:"host_policy"`
+}
+
 func (a *fakeSelfHostedBotAPI) writeBot(w http.ResponseWriter, status int) {
-	dc := map[string]any{
-		"bot_type":    "native",
-		"model":       fakeModelRef{Provider: "botyard", Model: "m"},
-		"tool_search": fakeToolSearch{Mode: a.mode, AutoThresholdPercent: 40},
-		"host_policy": a.policy, // nil marshals as null
+	dc := fakeSelfHostedDesiredConfig{
+		BotType:    "native",
+		Model:      fakeModelRef{Provider: "botyard", Model: "m"},
+		ToolSearch: fakeToolSearch{Mode: a.mode, AutoThresholdPercent: 40},
+		HostPolicy: a.policy, // a nil RawMessage marshals as null
 	}
 	dcRaw, err := json.Marshal(dc)
 	if err != nil {
@@ -324,8 +335,8 @@ func TestHostPolicy_SelfHostedRoundTrip(t *testing.T) {
 					func(*terraform.State) error {
 						p := api.storedPolicy()
 						for _, k := range []string{"root", "child_oom_score_adj", "browser"} {
-							if v, ok := p[k]; !ok || v != nil {
-								return fmt.Errorf("stored %s = %v (present %v), want explicit null", k, v, ok)
+							if v, ok := p[k]; !ok || string(v) != "null" {
+								return fmt.Errorf("stored %s = %s (present %v), want explicit null", k, v, ok)
 							}
 						}
 						return nil
@@ -373,7 +384,7 @@ func TestHostPolicy_SelfHostedRoundTrip(t *testing.T) {
 					expectWire(api, "object", "object", "null"),
 					func(*terraform.State) error {
 						if p := api.storedPolicy(); p != nil {
-							return fmt.Errorf("server still holds %v after host_policy was removed", p)
+							return fmt.Errorf("server still holds a policy with %d fields after host_policy was removed", len(p))
 						}
 						return nil
 					},
@@ -416,7 +427,7 @@ func TestHostPolicy_NullClears(t *testing.T) {
 }
 
 // TestHostPolicy_PlanTimeRejections: everything here fails at plan, before any
-// request, so the daemon never receives a policy that would crash-loop it.
+// request, so the platform never stores a policy the daemon would refuse.
 func TestHostPolicy_PlanTimeRejections(t *testing.T) {
 	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
 	api, srv := newFakeSelfHostedBotAPI(t)
@@ -507,18 +518,18 @@ func TestHostPolicy_PlanTimeRejections(t *testing.T) {
 
 // TestHostPolicy_Import: a self-hosted bot whose policy was set outside
 // Terraform imports with that policy, and the matching config plans clean.
+// Matching it does not make Terraform its owner: nothing was written, so
+// dropping the declaration afterwards leaves the policy on the bot.
 // Import saves the bot as protected, so the import and the clean plan use the
 // default (protected) config. A last flag-only step turns protection off,
 // without an API write, so the post-test destroy can delete it.
 func TestHostPolicy_Import(t *testing.T) {
 	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
 	api, srv := newFakeSelfHostedBotAPI(t)
-	// A full server-side dump, the way the API serializes a stored policy.
-	api.seed(`{"service_owner":"native","enabled":["read","write","exec","service_status"],` +
-		`"root":null,"allow_sudo":false,"sudo_executables":[],"child_oom_score_adj":null,"browser":null}`)
+	api.seed(hpSeed)
 	const addr = "botyard_bot.hp"
-	unprotected := hostPolicyTestConfig(srv.URL, "self_hosted", hpMinimal)
-	config := hostPolicyProtected(unprotected)
+	config := hostPolicyProtected(hostPolicyTestConfig(srv.URL, "self_hosted", hpMinimal))
+	dropped := hostPolicyTestConfig(srv.URL, "self_hosted", `tool_search = { mode = "always" }`)
 
 	resource.UnitTest(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -560,12 +571,130 @@ func TestHostPolicy_Import(t *testing.T) {
 				Check: expectWire(api),
 			},
 			{
-				Config: unprotected,
+				Config: hostPolicyProtected(dropped),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckNoResourceAttr(addr, "native_config.host_policy"),
+					expectWire(api, "omitted"),
+					expectStoredPolicy(api, true),
+				),
+			},
+			{
+				Config: dropped,
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr(addr, "deletion_protection", "false"),
-					expectWire(api),
+					expectWire(api, "omitted"),
 				),
 			},
 		},
 	})
+}
+
+// TestHostPolicy_ImportOmitted: importing a bot whose policy was set outside
+// Terraform, into a configuration that does not declare one, must not clear
+// it. The import only observed the policy; Terraform never wrote it.
+func TestHostPolicy_ImportOmitted(t *testing.T) {
+	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
+	api, srv := newFakeSelfHostedBotAPI(t)
+	api.seed(hpSeed)
+	const addr = "botyard_bot.hp"
+	unprotected := hostPolicyTestConfig(srv.URL, "self_hosted", `tool_search = { mode = "always" }`)
+	config := hostPolicyProtected(unprotected)
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:             config,
+				ResourceName:       addr,
+				ImportState:        true,
+				ImportStateId:      "hp-probe",
+				ImportStatePersist: true,
+			},
+			{
+				Config: config,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(addr, "native_config.tool_search.mode", "always"),
+					resource.TestCheckNoResourceAttr(addr, "native_config.host_policy"),
+					expectWire(api, "omitted"),
+					expectStoredPolicy(api, true),
+				),
+			},
+			{
+				Config: config,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				Config: unprotected,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(addr, "deletion_protection", "false"),
+					expectWire(api, "omitted"),
+					expectStoredPolicy(api, true),
+				),
+			},
+		},
+	})
+}
+
+// TestHostPolicy_ImportThenOwn: once Terraform writes a declared policy over
+// an imported one, it owns it, and removing the declaration clears it.
+func TestHostPolicy_ImportThenOwn(t *testing.T) {
+	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
+	api, srv := newFakeSelfHostedBotAPI(t)
+	api.seed(hpSeed)
+	const addr = "botyard_bot.hp"
+	full := hostPolicyProtected(hostPolicyTestConfig(srv.URL, "self_hosted", hpFull))
+	unprotected := hostPolicyTestConfig(srv.URL, "self_hosted", `tool_search = { mode = "off" }`)
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:             full,
+				ResourceName:       addr,
+				ImportState:        true,
+				ImportStateId:      "hp-probe",
+				ImportStatePersist: true,
+			},
+			{
+				Config: full,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(addr, "native_config.host_policy.root", "/srv/bot"),
+					expectWire(api, "object"),
+				),
+			},
+			{
+				Config: hostPolicyProtected(unprotected),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckNoResourceAttr(addr, "native_config.host_policy"),
+					expectWire(api, "object", "null"),
+					expectStoredPolicy(api, false),
+				),
+			},
+			{
+				Config: unprotected,
+				Check:  expectWire(api, "object", "null"),
+			},
+		},
+	})
+}
+
+// hpSeed is a full server-side dump of hpMinimal, the way the API serializes
+// a stored policy.
+const hpSeed = `{"service_owner":"native","enabled":["read","write","exec","service_status"],` +
+	`"root":null,"allow_sudo":false,"sudo_executables":[],"child_oom_score_adj":null,"browser":null}`
+
+// expectStoredPolicy checks whether the fake API still holds a policy.
+func expectStoredPolicy(api *fakeSelfHostedBotAPI, want bool) resource.TestCheckFunc {
+	return func(*terraform.State) error {
+		p := api.storedPolicy()
+		if got := p != nil; got != want {
+			return fmt.Errorf("server holds a policy: %v, want %v", got, want)
+		}
+		if want && string(p["service_owner"]) != `"native"` {
+			return fmt.Errorf("stored service_owner = %s, want the seeded \"native\"", p["service_owner"])
+		}
+		return nil
+	}
 }

@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 
@@ -157,16 +158,71 @@ func TestValidateHostPolicyHosting(t *testing.T) {
 }
 
 func TestWarnHostPolicyLeftInPlace(t *testing.T) {
-	state := &BotResourceModel{NativeConfig: &botNativeConfigModel{HostPolicy: minimalHostPolicyModel()}}
-	var diags diag.Diagnostics
-	warnHostPolicyLeftInPlace(BotResourceModel{}, state, &diags)
-	if diags.WarningsCount() != 1 {
-		t.Errorf("native_config removed: %d warnings, want 1", diags.WarningsCount())
+	held := &BotResourceModel{NativeConfig: &botNativeConfigModel{HostPolicy: minimalHostPolicyModel()}}
+	declared := BotResourceModel{NativeConfig: &botNativeConfigModel{HostPolicy: minimalHostPolicyModel()}}
+	for name, tc := range map[string]struct {
+		plan     BotResourceModel
+		state    *BotResourceModel
+		observed bool
+		want     int
+	}{
+		"native_config removed":                {BotResourceModel{}, held, false, 1},
+		"host_policy removed (cleared)":        {BotResourceModel{NativeConfig: &botNativeConfigModel{}}, held, false, 0},
+		"still declared":                       {declared, held, false, 0},
+		"observed, not declared":               {BotResourceModel{NativeConfig: &botNativeConfigModel{}}, held, true, 1},
+		"observed, native_config never stated": {BotResourceModel{}, held, true, 1},
+		"observed, declared":                   {declared, held, true, 0},
+		"nothing held":                         {BotResourceModel{}, &BotResourceModel{}, true, 0},
+		"create":                               {BotResourceModel{}, nil, false, 0},
+	} {
+		var diags diag.Diagnostics
+		warnHostPolicyLeftInPlace(tc.plan, tc.state, tc.observed, &diags)
+		if diags.WarningsCount() != tc.want || diags.HasError() {
+			t.Errorf("%s: %v, want %d warning(s)", name, diags, tc.want)
+		}
 	}
-	diags = nil
-	warnHostPolicyLeftInPlace(BotResourceModel{NativeConfig: &botNativeConfigModel{}}, state, &diags)
-	if len(diags) != 0 {
-		t.Errorf("host_policy removed inside native_config: %v, want nothing (it is cleared)", diags)
+}
+
+func TestHostPolicyObservedMarker(t *testing.T) {
+	ctx := context.Background()
+	p := fakePrivate{}
+	var diags diag.Diagnostics
+	if hostPolicyObserved(ctx, p, &diags) {
+		t.Fatal("observed with no marker")
+	}
+	setHostPolicyObserved(ctx, p, true, &diags)
+	if !hostPolicyObserved(ctx, p, &diags) {
+		t.Fatal("marker set but not observed")
+	}
+	if !json.Valid(p[hostPolicyObservedKey]) {
+		t.Fatalf("marker %q is not JSON; private state requires it", p[hostPolicyObservedKey])
+	}
+	setHostPolicyObserved(ctx, p, false, &diags)
+	if _, ok := p[hostPolicyObservedKey]; ok || hostPolicyObserved(ctx, p, &diags) {
+		t.Fatal("clearing the marker left it in place")
+	}
+	if diags.HasError() {
+		t.Fatal(diags)
+	}
+}
+
+func TestOwnedPrior(t *testing.T) {
+	prior := &botNativeConfigModel{HostPolicy: minimalHostPolicyModel()}
+	if got := ownedPrior(prior, false); got != prior {
+		t.Error("an owned prior must pass through unchanged")
+	}
+	got := ownedPrior(prior, true)
+	if got.HostPolicy != nil {
+		t.Error("an observed policy must not count as prior: leaving it undeclared would clear it")
+	}
+	if prior.HostPolicy == nil {
+		t.Error("ownedPrior must not modify the state it was given")
+	}
+	if ownedPrior(nil, true) != nil {
+		t.Error("no prior stays no prior")
+	}
+	if v, send := hostPolicyPatchValue(nil, ownedPrior(prior, true).HostPolicy); send {
+		t.Errorf("undeclared observed policy is sent (%v); want omitted", v)
 	}
 }
 

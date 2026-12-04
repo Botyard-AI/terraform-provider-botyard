@@ -399,7 +399,7 @@ func (r *BotResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 		// Import starts from a slug alone: no id has been read yet.
 		importing := state.ID.IsNull() || state.ID.IsUnknown()
 		if importing {
-			adoptImportedHostPolicy(bot, &state)
+			setHostPolicyObserved(ctx, resp.Private, adoptImportedHostPolicy(bot, &state), &resp.Diagnostics)
 		}
 		declaredAvatar := state.AvatarURL
 		mapBotResource(bot, &state)
@@ -426,6 +426,10 @@ func (r *BotResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 		// Imported bots and state saved by an earlier provider have no value:
 		// both are protected, so persist the default instead of planning it.
 		normalizeDeletionProtection(&state)
+		if declaredHostPolicy(state) == nil {
+			// Nothing observed is left in state to protect from clearing.
+			setHostPolicyObserved(ctx, resp.Private, false, &resp.Diagnostics)
+		}
 		resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 		// A refresh that finds the runtime unclassified records that too, so a
 		// later -replace or replace_triggered_by is refused.
@@ -538,11 +542,20 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	// response for the final state mapping.
 	final := patched
 	if plan.Config != nil || plan.NativeConfig != nil {
-		cfgResp, ok := r.updateBotConfigFrom(ctx, state.Slug.ValueString(), plan, state.NativeConfig, &resp.Diagnostics)
+		// An import-observed policy is not Terraform's to clear: leaving it
+		// undeclared omits it from the write (see hostPolicyObservedKey).
+		observed := hostPolicyObserved(ctx, req.Private, &resp.Diagnostics)
+		prior := ownedPrior(state.NativeConfig, observed)
+		cfgResp, ok := r.updateBotConfigFrom(ctx, state.Slug.ValueString(), plan, prior, &resp.Diagnostics)
 		if !ok {
 			return
 		}
 		final = cfgResp
+		if observed && declaredHostPolicy(plan) != nil {
+			// Terraform has now written the policy: it owns it from here,
+			// even if a later step of this update fails.
+			setHostPolicyObserved(ctx, resp.Private, false, &resp.Diagnostics)
+		}
 	}
 
 	declaredAvatar := plan.AvatarURL
@@ -569,8 +582,11 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 		return
 	}
 	// Every write and every mapping succeeded: only now may an opt-out of
-	// deletion protection reach state, and then the private record.
+	// deletion protection reach state, and then the private record. The
+	// planned policy is now either written (owned) or undeclared and gone
+	// from state, so nothing observed remains.
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	setHostPolicyObserved(ctx, resp.Private, false, &resp.Diagnostics)
 }
 
 // updateBotConfig applies the declared config via PATCH /config. The body wraps

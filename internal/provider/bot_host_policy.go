@@ -328,11 +328,23 @@ func requireAbsolute(p path.Path, v types.String, diags *diag.Diagnostics) {
 		"The daemon refuses to start with a relative browser path; \""+v.ValueString()+"\" is not absolute.")
 }
 
-// warnHostPolicyLeftInPlace explains that dropping the whole native_config
-// block does not clear a managed host_policy: no config is written then.
-func warnHostPolicyLeftInPlace(plan BotResourceModel, state *BotResourceModel, diags *diag.Diagnostics) {
-	if state == nil || declaredHostPolicy(*state) == nil || plan.NativeConfig != nil {
+// warnHostPolicyLeftInPlace explains a plan that stops tracking a stored
+// policy without clearing it. Two plans do that: dropping the whole
+// native_config block, and (observed) not declaring a policy that was only
+// read on import, which Terraform never wrote and so does not clear.
+func warnHostPolicyLeftInPlace(plan BotResourceModel, state *BotResourceModel, observed bool, diags *diag.Diagnostics) {
+	if state == nil || declaredHostPolicy(*state) == nil || declaredHostPolicy(plan) != nil {
 		return
+	}
+	if observed {
+		diags.AddAttributeWarning(path.Root("native_config"), "host_policy is left in place",
+			"The bot's host policy was read on import and has never been written by Terraform. With no "+
+				"`host_policy` declared, Terraform stops tracking it but leaves it on the bot. To clear it with "+
+				"Terraform, declare a policy and apply it first; removing it after that clears it.")
+		return
+	}
+	if plan.NativeConfig != nil {
+		return // removing host_policy alone clears it
 	}
 	diags.AddAttributeWarning(path.Root("native_config"), "host_policy is left in place",
 		"Removing the `native_config` block stops managing the bot's host policy but does not clear it: the "+
@@ -340,15 +352,45 @@ func warnHostPolicyLeftInPlace(plan BotResourceModel, state *BotResourceModel, d
 			"(or set it to null) and apply that first.")
 }
 
-// --- Wire mapping -------------------------------------------------------------
+// hostPolicyObservedKey marks a policy that is in state only because import
+// read it. Observing a policy is not owning it: until Terraform writes a
+// declared policy, an undeclared one is left alone rather than cleared.
+// A matching declaration plans no change, so ownership passes on the first
+// write that carries the policy, not at import.
+const hostPolicyObservedKey = "host_policy_observed"
 
-// hostPolicyWire renders a declared host_policy as the whole generated
-// HostPolicy: every scalar field present, unset nullable scalars as explicit
-// null. An unset `browser`, `browser.helper`, `browser.view` or
-// `browser.allow_unsandboxed` is omitted rather than sent as null: the PATCH
-// replaces the whole policy, so omission already means "no browser", and the
-// API's acceptance of an explicit `browser: null` is a read-back courtesy, not
-// a write contract. Leaves are known at apply time (configuration or defaults).
+func hostPolicyObserved(ctx context.Context, p privateGetter, diags *diag.Diagnostics) bool {
+	if p == nil {
+		return false
+	}
+	raw, d := p.GetKey(ctx, hostPolicyObservedKey)
+	diags.Append(d...)
+	return string(raw) == "true"
+}
+
+func setHostPolicyObserved(ctx context.Context, p privateSetter, observed bool, diags *diag.Diagnostics) {
+	if p == nil {
+		return
+	}
+	var v []byte // nil removes the key
+	if observed {
+		v = []byte("true")
+	}
+	diags.Append(p.SetKey(ctx, hostPolicyObservedKey, v)...)
+}
+
+// ownedPrior is the prior native_config as far as Terraform owns it: an
+// observed, never-written policy is dropped, so leaving it undeclared omits
+// host_policy from the write instead of clearing it.
+func ownedPrior(prior *botNativeConfigModel, observed bool) *botNativeConfigModel {
+	if prior == nil || !observed {
+		return prior
+	}
+	owned := *prior
+	owned.HostPolicy = nil
+	return &owned
+}
+
 func hostPolicyWire(hp *botHostPolicyModel) client.HostPolicy {
 	var w client.HostPolicy
 	setNullableString(&w.ServiceOwner, hp.ServiceOwner)
@@ -472,16 +514,19 @@ func mapHostPolicy(hp *client.HostPolicy) *botHostPolicyModel {
 // adoptImportedHostPolicy makes an import of a self-hosted native bot carry
 // its stored host policy, so a configuration that declares the same policy
 // plans no change. Hosted bots, and bots without a policy, import as before.
-func adoptImportedHostPolicy(b *client.Bot, state *BotResourceModel) {
+// It reports whether it adopted one: the caller records that as observed,
+// not owned (hostPolicyObservedKey).
+func adoptImportedHostPolicy(b *client.Bot, state *BotResourceModel) bool {
 	if b.Harness != client.BotHarnessBotyardNative || string(b.HostingType) != hostingSelfHosted ||
 		state.Config != nil || state.NativeConfig != nil {
-		return
+		return false
 	}
 	nc, err := b.NativeDesiredConfig()
 	if err != nil || nc.HostPolicy == nil {
-		return // an unreadable config is reported by mapBotDesiredConfig's own read
+		return false // an unreadable config is reported by mapBotDesiredConfig's own read
 	}
 	state.NativeConfig = &botNativeConfigModel{HostPolicy: mapHostPolicy(nc.HostPolicy)}
+	return true
 }
 
 // hostPolicyJSON renders the policy for the read-only `host_policy_json`.
