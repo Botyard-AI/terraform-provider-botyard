@@ -40,8 +40,9 @@ import (
 //     given, and it is writable as the typed `host_policy` block, validated at
 //     plan time against the generated vocabulary: one unknown operation is a
 //     fatal daemon startup that crash-loops the bot (it took the hosted `jack`
-//     bot down once). On self-hosted bots it is stored only, not enforced
-//     (PlatDev #6405). See bot_host_policy.go.
+//     bot down once). On self-hosted bots the runtime gateway enforces it as
+//     requested ∩ local, and a missing one denies every policy-gated host
+//     operation (PlatDev #6405). See bot_host_policy.go.
 //
 // Surfacing them read-only is the useful middle: you can see what the platform
 // decided (and reference it in outputs) without being able to break it.

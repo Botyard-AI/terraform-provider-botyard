@@ -34,12 +34,13 @@ import (
 //     read-only `host_policy_json` there, and a declared `host_policy` is a
 //     plan-time error.
 //   - On a SELF-HOSTED bot the API stores the policy exactly as given, never
-//     healed or defaulted, so it round-trips. It is STORED ONLY: as of
-//     monorepo main e107a4cf04 nothing delivers it to the machine or enforces
-//     it. botyardd reads only its local BOTYARD_HOST_POLICY (the Helm chart's
-//     `hostPolicy`), and botyard-mcp allows host tools by assignment,
-//     capability and permission. Enforcing requested ∩ local is PlatDev #6405;
-//     until then the docs must not promise it.
+//     healed or defaulted, so it round-trips. The runtime gateway enforces it
+//     (PlatDev #6405): every host call is checked against the stored request
+//     before it reaches the machine, and a bot with no request is refused every
+//     policy-gated operation. botyardd still applies only its local
+//     BOTYARD_HOST_POLICY (the Helm chart's `hostPolicy`), so the effective
+//     policy is requested ∩ local. The gateway check ships switched off and is
+//     turned on by its own authorized change; the docs say so.
 //
 // Why it is validated at plan time: botyardd decodes a policy with unknown
 // fields and members refused, and a refusal is a fatal startup that
@@ -125,11 +126,18 @@ func hostPolicySchemaAttribute() schema.SingleNestedAttribute {
 		MarkdownDescription: "The host policy this bot **requests** from its self-hosted machine. Only " +
 			"valid with `hosting_type = \"self_hosted\"`; on a hosted bot the platform owns the policy and " +
 			"declaring this block is a plan-time error (read `host_policy_json` instead).\n\n" +
-			"**Stored, not yet enforced.** The platform stores this request exactly as given and returns it, " +
-			"but nothing applies it to a self-hosted machine yet. The daemon runs on the operator's local " +
-			"policy (`BOTYARD_HOST_POLICY`, the Helm chart's `hostPolicy` value), and host tools are allowed " +
-			"by tool assignment and permissions. Setting, changing or clearing this block does not by itself " +
-			"grant or deny any host operation.\n\n" +
+			"**Enforced by Botyard, and it only narrows.** Botyard checks every host call against this request " +
+			"before sending it to the machine, and refuses an operation the request does not enable. A call " +
+			"it admits still needs the machine's local policy (`BOTYARD_HOST_POLICY`, the Helm chart's " +
+			"`hostPolicy` value) to allow it, and the tool must be assigned to the bot. **A self-hosted bot " +
+			"with no stored `host_policy`, or with `enabled` empty, is refused every host operation the policy " +
+			"controls**, so removing this block, or setting it to null, takes host access away. A change " +
+			"applies on the bot's next host call. `root`, `child_oom_score_adj` and the browser's paths are " +
+			"stored but not compared: the machine's local policy decides them. A call Botyard refuses never " +
+			"reaches the machine, so the runtime's host-tool audit log has no line for it.\n\n" +
+			"**Being switched on.** Until Botyard turns this check on, the request is stored but not applied, " +
+			"and host tools are allowed by tool assignment and the machine's local policy. Store a policy " +
+			"covering what each self-hosted bot needs before then.\n\n" +
 			"The block is written whole on every change, never merged: a field left out is sent as its " +
 			"default or null. Removing the block, or setting `host_policy = null`, clears the stored policy. " +
 			"Removing the whole `native_config` block leaves it in place. A policy read by `terraform import` " +
@@ -163,8 +171,8 @@ func hostPolicySchemaAttribute() schema.SingleNestedAttribute {
 			},
 			"root": schema.StringAttribute{
 				Optional: true,
-				MarkdownDescription: "The file API root, an absolute path on the bot's machine. Required for " +
-					"any enabled host operation; unset means no file root.",
+				MarkdownDescription: "The file API root, an absolute path on the bot's machine. Botyard stores " +
+					"it but does not compare it: the file root the bot gets is the one in the machine's local policy.",
 			},
 			"allow_sudo": schema.BoolAttribute{
 				Optional:            true,
@@ -178,7 +186,10 @@ func hostPolicySchemaAttribute() schema.SingleNestedAttribute {
 				Computed:    true,
 				Default:     setdefault.StaticValue(emptyStringSet()),
 				MarkdownDescription: "Absolute executables allowed through sudo. Empty (the default) means " +
-					"unrestricted: granting `sudo_exec` is the decision, and this list only restricts below it.",
+					"unrestricted: granting `sudo_exec` is the decision, and this list only restricts below it. " +
+					"When it is not empty, Botyard admits only a command given as an absolute path on it, since " +
+					"it cannot resolve a bare name against the machine's `PATH`. The machine's own list is checked " +
+					"separately; the two are never merged.",
 			},
 			"child_oom_score_adj": schema.Int64Attribute{
 				Optional: true,
