@@ -140,8 +140,8 @@ func hostPolicySchemaAttribute() schema.SingleNestedAttribute {
 			"and refuses an operation the request does not enable. A bot with no stored `host_policy`, or with " +
 			"`enabled` empty, is then refused every such call. The request only narrows: a call it admits " +
 			"still needs the machine's local policy to allow it. A change applies on the bot's next host call. " +
-			"Four operations on the runtime's in-memory state never consult either policy: setting and " +
-			"clearing the important marker, and the runtime busy and maintenance queries. The check does not " +
+			"Four operations on the runtime's own state never consult either policy: setting and clearing " +
+			"the important marker, the runtime busy query, and the runtime maintenance control. The check does not " +
 			"cover a harness on the same machine that calls the runtime through its local relay; only the " +
 			"local policy applies there, so removing this block is not a revocation on that path. `root`, " +
 			"`child_oom_score_adj` and the browser's paths are stored but not compared: the machine's local " +
