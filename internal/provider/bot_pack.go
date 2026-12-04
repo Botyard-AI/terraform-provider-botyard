@@ -584,6 +584,9 @@ func (r *BotResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("hosting_type"), plan.HostingType)...)
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("harness"), plan.Harness)...)
 	}
+	// hosting_type is resolved by now: defaulted on create, saved otherwise.
+	validateHostPolicyHosting(plan, &resp.Diagnostics)
+	warnHostPolicyLeftInPlace(plan, state, hostPolicyObserved(ctx, req.Private, &resp.Diagnostics), &resp.Diagnostics)
 	modifyBotResourcesPlan(ctx, plan, cfg, state, resp)
 	if runtimeClassMayChange(plan, state) {
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("runtime_class"), types.StringUnknown())...)

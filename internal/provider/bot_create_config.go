@@ -51,7 +51,11 @@ func createNativeConfig(cfg *botNativeConfigModel) client.NativeConfigPatch {
 		}
 		patch.ToolImages.Set(value)
 	}
-	// Computed model/host_policy are deliberately not projected.
+	// A declared host_policy is sent whole; an undeclared one is omitted.
+	if v, ok := hostPolicyPatchValue(cfg.HostPolicy, nil); ok {
+		patch.HostPolicy = v
+	}
+	// The computed model is deliberately not projected.
 	return patch
 }
 

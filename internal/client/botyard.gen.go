@@ -746,6 +746,25 @@ const (
 	HeartbeatConfigEveryN6h   HeartbeatConfigEvery = "6h"
 )
 
+// Defines values for HostPolicyEnabled.
+const (
+	HostPolicyEnabledExec              HostPolicyEnabled = "exec"
+	HostPolicyEnabledPatch             HostPolicyEnabled = "patch"
+	HostPolicyEnabledProcessCancel     HostPolicyEnabled = "process_cancel"
+	HostPolicyEnabledProcessStatus     HostPolicyEnabled = "process_status"
+	HostPolicyEnabledRead              HostPolicyEnabled = "read"
+	HostPolicyEnabledServiceList       HostPolicyEnabled = "service_list"
+	HostPolicyEnabledServiceLogs       HostPolicyEnabled = "service_logs"
+	HostPolicyEnabledServiceRegister   HostPolicyEnabled = "service_register"
+	HostPolicyEnabledServiceRestart    HostPolicyEnabled = "service_restart"
+	HostPolicyEnabledServiceStart      HostPolicyEnabled = "service_start"
+	HostPolicyEnabledServiceStatus     HostPolicyEnabled = "service_status"
+	HostPolicyEnabledServiceStop       HostPolicyEnabled = "service_stop"
+	HostPolicyEnabledServiceUnregister HostPolicyEnabled = "service_unregister"
+	HostPolicyEnabledSudoExec          HostPolicyEnabled = "sudo_exec"
+	HostPolicyEnabledWrite             HostPolicyEnabled = "write"
+)
+
 // Defines values for InputModality.
 const (
 	InputModalityImage InputModality = "image"
@@ -1915,6 +1934,12 @@ const (
 	SparseHeartbeatConfigPatchEveryN30m  SparseHeartbeatConfigPatchEvery = "30m"
 	SparseHeartbeatConfigPatchEveryN5m   SparseHeartbeatConfigPatchEvery = "5m"
 	SparseHeartbeatConfigPatchEveryN6h   SparseHeartbeatConfigPatchEvery = "6h"
+)
+
+// Defines values for SparseHostPolicyServiceOwner.
+const (
+	SparseHostPolicyServiceOwnerDisabled SparseHostPolicyServiceOwner = "disabled"
+	SparseHostPolicyServiceOwnerNative   SparseHostPolicyServiceOwner = "native"
 )
 
 // Defines values for SparseOpenClawConfigPatchReasoningDefault.
@@ -3753,6 +3778,9 @@ type BotToolAssignmentResponse struct {
 
 	// McpServer MCP server name
 	McpServer *string `json:"mcp_server"`
+
+	// McpServerId The org MCP server instance the tool comes from; null for platform tools. Pair it with ``name`` to name the tool in an MCP tool policy.
+	McpServerId *string `json:"mcp_server_id"`
 
 	// Name Tool display name
 	Name string `json:"name"`
@@ -6356,6 +6384,118 @@ type HeartbeatConfigPatch struct {
 	Prompt nullable.Nullable[SparseHeartbeatConfigPatchPrompt] `json:"prompt,omitempty"`
 }
 
+// HostBrowserHelperPolicy defines model for HostBrowserHelperPolicy.
+type HostBrowserHelperPolicy struct {
+	// Node The Node executable.
+	Node string `json:"node"`
+
+	// Script The helper's entry script (`src/main.mjs`).
+	Script string `json:"script"`
+}
+
+// HostBrowserPolicy defines model for HostBrowserPolicy.
+type HostBrowserPolicy struct {
+	// AllowUnsandboxed Permit `--no-sandbox` when the probe finds the sandbox unavailable.
+	// Unset means false: an unavailable sandbox then refuses to launch.
+	AllowUnsandboxed nullable.Nullable[SparseHostBrowserPolicyAllowUnsandboxed] `json:"allow_unsandboxed,omitempty"`
+
+	// CacheDir Chrome's disk cache directory, on block-backed storage (never tmpfs or
+	// virtiofs). Unset means `/var/cache/botyard-browser`.
+	CacheDir nullable.Nullable[SparseHostBrowserPolicyCacheDir] `json:"cache_dir,omitempty"`
+
+	// Display The X display (`:N` or `:N.S`) for a headed browser; unset means
+	// headless. With `view` set the view's display wins, and this must be unset
+	// or name the same display.
+	Display nullable.Nullable[SparseHostBrowserPolicyDisplay] `json:"display,omitempty"`
+
+	// Executable The Chrome executable.
+	Executable string `json:"executable"`
+
+	// Helper The Playwright helper behind the agent-facing browser tool. Unset means
+	// the browser runs (a human can still use it) but the tool refuses.
+	Helper nullable.Nullable[SparseHostBrowserPolicyHelper] `json:"helper,omitempty"`
+
+	// LibraryPath Directories prepended through `LD_LIBRARY_PATH` (the pinned GLib), at
+	// most eight.
+	LibraryPath *[]string `json:"library_path,omitempty"`
+
+	// MmapShim The mmap shim loaded through `LD_PRELOAD`, required under Kata; unset
+	// means no preload.
+	MmapShim nullable.Nullable[SparseHostBrowserPolicyMmapShim] `json:"mmap_shim,omitempty"`
+
+	// View The human view (Xvfb, VNC and noVNC); unset means none.
+	View nullable.Nullable[SparseHostBrowserPolicyView] `json:"view,omitempty"`
+}
+
+// HostBrowserViewPolicy defines model for HostBrowserViewPolicy.
+type HostBrowserViewPolicy struct {
+	// Display The X display (`:N`, no screen) the view and the browser run on. Unset
+	// means `:99`.
+	Display nullable.Nullable[SparseHostBrowserViewPolicyDisplay] `json:"display,omitempty"`
+
+	// Novnc The noVNC static client directory, served by `websockify --web`.
+	Novnc string `json:"novnc"`
+
+	// VncPort x11vnc's loopback port. Unset means 5900. Distinct from `web_port` and
+	// from the browser's DevTools port.
+	VncPort nullable.Nullable[SparseHostBrowserViewPolicyVncPort] `json:"vnc_port,omitempty"`
+
+	// WebPort websockify's loopback port, the Bot Page target. Unset means 6080.
+	WebPort nullable.Nullable[SparseHostBrowserViewPolicyWebPort] `json:"web_port,omitempty"`
+
+	// Websockify The websockify executable.
+	Websockify string `json:"websockify"`
+
+	// X11vnc The x11vnc executable.
+	X11vnc string `json:"x11vnc"`
+
+	// Xvfb The Xvfb executable.
+	Xvfb string `json:"xvfb"`
+}
+
+// HostPolicy defines model for HostPolicy.
+type HostPolicy struct {
+	// AllowSudo Explicit host-owner opt-in for elevation through `sudo_exec`.
+	AllowSudo *bool `json:"allow_sudo,omitempty"`
+
+	// Browser The daemon-owned browser (#2880). Unset means no browser. Only acted on
+	// when `service_owner` is `native`: it is a supervised service, and the
+	// daemon refuses a browser under any other owner.
+	Browser nullable.Nullable[SparseHostPolicyBrowser] `json:"browser,omitempty"`
+
+	// ChildOomScoreAdj Linux OOM victim preference for every command the daemon spawns, a floor
+	// the daemon raises above its own score. Unset means 500. Ignored off Linux.
+	ChildOomScoreAdj nullable.Nullable[SparseHostPolicyChildOomScoreAdj] `json:"child_oom_score_adj,omitempty"`
+
+	// Enabled The daemon tools the host owner grants, by policy variant
+	// (`daemon_tools.proto`'s `policy_variant`). Empty means none, not all.
+	// Duplicates are harmless: the daemon reads a set.
+	//
+	// The `in` list repeats every `policy_variant`, in declaration order,
+	// because a rule cannot read another file's options.
+	// Core's model generator refuses to run, `--check` included, unless the
+	// two are equal, so the schema accepts exactly the members the daemon
+	// serves.
+	Enabled *[]HostPolicyEnabled `json:"enabled,omitempty"`
+
+	// Root The file API root, an absolute path. Required for any enabled host
+	// operation; unset means no file root.
+	Root nullable.Nullable[SparseHostPolicyRoot] `json:"root,omitempty"`
+
+	// ServiceOwner Native service ownership. `native`: one daemon owns a separate native
+	// service namespace. `disabled`: the native supervisor is not constructed
+	// (no turn capability, no host services). Unset means `disabled`.
+	ServiceOwner nullable.Nullable[SparseHostPolicyServiceOwner] `json:"service_owner,omitempty"`
+
+	// SudoExecutables Absolute executables allowed through sudo. Empty means unrestricted: the
+	// grant of `sudo_exec` is the decision, and this list only ever restricts
+	// below it.
+	SudoExecutables *[]string `json:"sudo_executables,omitempty"`
+}
+
+// HostPolicyEnabled defines model for HostPolicy.Enabled.
+type HostPolicyEnabled string
+
 // HostingPair One permitted “(hosting_type, harness)“ combination.
 type HostingPair struct {
 	// Harness Which agent software the bot runs.
@@ -8646,8 +8786,8 @@ type NamedPackVaultConnectionKind string
 // “extra="ignore"“ mirrors OpenClawBotConfig: old data with removed
 // fields still reads (schema evolution safety).
 type NativeBotConfig struct {
-	// HostPolicy Optional operator host policy rendered as BOTYARD_HOST_POLICY. Absent means the daemon default (service_owner disabled: no turn capability, no host services).
-	HostPolicy *map[string]interface{} `json:"host_policy"`
+	// HostPolicy Optional operator host policy rendered as BOTYARD_HOST_POLICY. On a hosted bot, an absent policy or a native one with nothing enabled is stored as the platform default (every host tool, sudo allowed); service_owner disabled turns the host off. On a self-hosted bot it is stored as given, and absent means the daemon default (service_owner disabled: no turn capability, no host services).
+	HostPolicy *HostPolicy `json:"host_policy"`
 
 	// Model A reference to a model within an OpenClaw provider.
 	//
@@ -8912,7 +9052,7 @@ type NativeBotResponseHarness string
 // are refused rather than ignored, so a client still sending the removed
 // instructions field gets a 422 instead of a silently dropped edit.
 type NativeConfigPatch struct {
-	// HostPolicy Operator host policy (service_owner disabled|native)
+	// HostPolicy Operator host policy, replaced whole (BOTYARD_HOST_POLICY); omitted means no change. On a self-hosted bot an explicit null clears it. On a hosted bot a null, or a native policy with nothing enabled, is stored as the platform default (every host tool, sudo allowed); send service_owner disabled to turn the host off.
 	HostPolicy nullable.Nullable[SparseNativeConfigPatchHostPolicy] `json:"host_policy,omitempty"`
 
 	// Model Model ref override
@@ -12354,14 +12494,64 @@ type SparseHeartbeatConfigPatchModel = string
 // SparseHeartbeatConfigPatchPrompt Custom prompt replacing the default HEARTBEAT.md reader
 type SparseHeartbeatConfigPatchPrompt = string
 
+// SparseHostBrowserPolicyAllowUnsandboxed Permit `--no-sandbox` when the probe finds the sandbox unavailable.
+// Unset means false: an unavailable sandbox then refuses to launch.
+type SparseHostBrowserPolicyAllowUnsandboxed = bool
+
+// SparseHostBrowserPolicyCacheDir Chrome's disk cache directory, on block-backed storage (never tmpfs or
+// virtiofs). Unset means `/var/cache/botyard-browser`.
+type SparseHostBrowserPolicyCacheDir = string
+
+// SparseHostBrowserPolicyDisplay The X display (`:N` or `:N.S`) for a headed browser; unset means
+// headless. With `view` set the view's display wins, and this must be unset
+// or name the same display.
+type SparseHostBrowserPolicyDisplay = string
+
+// SparseHostBrowserPolicyHelper defines model for SparseHostBrowserPolicyHelper.
+type SparseHostBrowserPolicyHelper = HostBrowserHelperPolicy
+
+// SparseHostBrowserPolicyMmapShim The mmap shim loaded through `LD_PRELOAD`, required under Kata; unset
+// means no preload.
+type SparseHostBrowserPolicyMmapShim = string
+
+// SparseHostBrowserPolicyView defines model for SparseHostBrowserPolicyView.
+type SparseHostBrowserPolicyView = HostBrowserViewPolicy
+
+// SparseHostBrowserViewPolicyDisplay The X display (`:N`, no screen) the view and the browser run on. Unset
+// means `:99`.
+type SparseHostBrowserViewPolicyDisplay = string
+
+// SparseHostBrowserViewPolicyVncPort x11vnc's loopback port. Unset means 5900. Distinct from `web_port` and
+// from the browser's DevTools port.
+type SparseHostBrowserViewPolicyVncPort = int
+
+// SparseHostBrowserViewPolicyWebPort websockify's loopback port, the Bot Page target. Unset means 6080.
+type SparseHostBrowserViewPolicyWebPort = int
+
+// SparseHostPolicyBrowser defines model for SparseHostPolicyBrowser.
+type SparseHostPolicyBrowser = HostBrowserPolicy
+
+// SparseHostPolicyChildOomScoreAdj Linux OOM victim preference for every command the daemon spawns, a floor
+// the daemon raises above its own score. Unset means 500. Ignored off Linux.
+type SparseHostPolicyChildOomScoreAdj = int
+
+// SparseHostPolicyRoot The file API root, an absolute path. Required for any enabled host
+// operation; unset means no file root.
+type SparseHostPolicyRoot = string
+
+// SparseHostPolicyServiceOwner Native service ownership. `native`: one daemon owns a separate native
+// service namespace. `disabled`: the native supervisor is not constructed
+// (no turn capability, no host services). Unset means `disabled`.
+type SparseHostPolicyServiceOwner string
+
 // SparseIdentityConfigPatchEmoji Bot identity emoji
 type SparseIdentityConfigPatchEmoji = string
 
 // SparseIdentityConfigPatchTheme Bot identity theme
 type SparseIdentityConfigPatchTheme = string
 
-// SparseNativeConfigPatchHostPolicy Operator host policy (service_owner disabled|native)
-type SparseNativeConfigPatchHostPolicy map[string]interface{}
+// SparseNativeConfigPatchHostPolicy defines model for SparseNativeConfigPatchHostPolicy.
+type SparseNativeConfigPatchHostPolicy = HostPolicy
 
 // SparseNativeConfigPatchModel A reference to a model within an OpenClaw provider.
 //
@@ -13084,6 +13274,27 @@ type ToolPolicyResponse struct {
 // ToolPolicyResponse_Rules The tool's rules.
 type ToolPolicyResponse_Rules struct {
 	union json.RawMessage
+}
+
+// ToolPolicySettingsResponse A bot's tool-policy settings. A bot nobody has set them for has every setting off.
+type ToolPolicySettingsResponse struct {
+	// PolicyRequestsEnabled Whether the bot may ask, with request_tool_policies, for parameter sets to be added to its policies on MCP server tools. Each ask is a card a person who manages the bot approves or denies; the bot never changes a policy itself.
+	PolicyRequestsEnabled bool `json:"policy_requests_enabled"`
+
+	// UpdatedAt When the settings last changed; null when never set.
+	UpdatedAt *time.Time `json:"updated_at"`
+
+	// UpdatedByActorId ID of the principal that last changed the settings; null when never set.
+	UpdatedByActorId *string `json:"updated_by_actor_id"`
+
+	// UpdatedByActorType Kind of principal that last changed the settings; null when never set.
+	UpdatedByActorType *ActorType `json:"updated_by_actor_type"`
+}
+
+// ToolPolicySettingsUpdate The bot's tool-policy settings, replaced whole.
+type ToolPolicySettingsUpdate struct {
+	// PolicyRequestsEnabled Whether the bot may ask for parameter sets to be added to its policies.
+	PolicyRequestsEnabled bool `json:"policy_requests_enabled"`
 }
 
 // ToolPolicyStatus What the saved configuration says, never whether a runtime enforces it.
@@ -14266,6 +14477,9 @@ type DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteJSONRequestBody =
 
 // UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody defines body for UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut for application/json ContentType.
 type UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody = ToolPolicyUpsertRequest
+
+// UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutJSONRequestBody defines body for UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPut for application/json ContentType.
+type UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutJSONRequestBody = ToolPolicySettingsUpdate
 
 // UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteJSONRequestBody defines body for UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDelete for application/json ContentType.
 type UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteJSONRequestBody = BotToolIds
@@ -24553,6 +24767,14 @@ type ClientInterface interface {
 
 	UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut(ctx context.Context, orgId string, botSlug string, body UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGet request
+	GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGet(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutWithBody request with any body
+	UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPut(ctx context.Context, orgId string, botSlug string, body UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteWithBody request with any body
 	UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -25810,6 +26032,42 @@ func (c *Client) UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBody
 
 func (c *Client) UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut(ctx context.Context, orgId string, botSlug string, body UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequest(c.Server, orgId, botSlug, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGet(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetRequest(c.Server, orgId, botSlug)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutRequestWithBody(c.Server, orgId, botSlug, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPut(ctx context.Context, orgId string, botSlug string, body UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutRequest(c.Server, orgId, botSlug, body)
 	if err != nil {
 		return nil, err
 	}
@@ -30025,6 +30283,101 @@ func NewUpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequestWithBody(s
 	}
 
 	operationPath := fmt.Sprintf("/v1/orgs/%s/bots/%s/tool-policies", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetRequest generates requests for GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGet
+func NewGetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetRequest(server string, orgId string, botSlug string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "bot_slug", runtime.ParamLocationPath, botSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bots/%s/tool-policy-settings", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutRequest calls the generic UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPut builder with application/json body
+func NewUpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutRequest(server string, orgId string, botSlug string, body UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutRequestWithBody(server, orgId, botSlug, "application/json", bodyReader)
+}
+
+// NewUpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutRequestWithBody generates requests for UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPut with any type of body
+func NewUpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutRequestWithBody(server string, orgId string, botSlug string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "bot_slug", runtime.ParamLocationPath, botSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bots/%s/tool-policy-settings", pathParam0, pathParam1)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -35413,6 +35766,14 @@ type ClientWithResponsesInterface interface {
 
 	UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithResponse(ctx context.Context, orgId string, botSlug string, body UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse, error)
 
+	// GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetWithResponse request
+	GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetResponse, error)
+
+	// UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutWithBodyWithResponse request with any body
+	UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse, error)
+
+	UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutWithResponse(ctx context.Context, orgId string, botSlug string, body UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse, error)
+
 	// UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteWithBodyWithResponse request with any body
 	UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteResponse, error)
 
@@ -36978,6 +37339,52 @@ func (r UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse) Status(
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *ToolPolicySettingsResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *ToolPolicySettingsResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -39916,6 +40323,32 @@ func (c *ClientWithResponses) UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPolici
 		return nil, err
 	}
 	return ParseUpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse(rsp)
+}
+
+// GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetWithResponse request returning *GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetResponse
+func (c *ClientWithResponses) GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetResponse, error) {
+	rsp, err := c.GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGet(ctx, orgId, botSlug, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetResponse(rsp)
+}
+
+// UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutWithBodyWithResponse request with arbitrary body returning *UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse
+func (c *ClientWithResponses) UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse, error) {
+	rsp, err := c.UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse(rsp)
+}
+
+func (c *ClientWithResponses) UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutWithResponse(ctx context.Context, orgId string, botSlug string, body UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse, error) {
+	rsp, err := c.UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPut(ctx, orgId, botSlug, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse(rsp)
 }
 
 // UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteWithBodyWithResponse request with arbitrary body returning *UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteResponse
@@ -42897,6 +43330,72 @@ func ParseUpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse(rsp *h
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest ToolPolicyListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetResponse parses an HTTP response from a GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetWithResponse call
+func ParseGetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetResponse(rsp *http.Response) (*GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ToolPolicySettingsResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse parses an HTTP response from a UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutWithResponse call
+func ParseUpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse(rsp *http.Response) (*UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ToolPolicySettingsResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
