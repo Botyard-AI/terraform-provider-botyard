@@ -59,11 +59,10 @@ resource "botyard_bot" "researcher" {
 }
 
 # A self-hosted native bot can request a host policy for its own machine.
-# The daemon enforces the intersection of this request and the operator's
-# local policy (the Helm chart's `hostPolicy` value), so this never grants more
-# than the machine's owner allows. Unset, the bot requests nothing.
-# Values are checked at plan time: an unknown operation would stop the bot
-# from starting. Remove `host_policy` (or set it to null) to clear it.
+# The platform stores the request; it is not yet enforced. The daemon still
+# runs on the operator's local policy (the Helm chart's `hostPolicy` value).
+# Values are checked at plan time, so the stored request is always one the
+# daemon accepts. Remove `host_policy` (or set it to null) to clear it.
 resource "botyard_bot" "workstation" {
   name         = "Workstation Assistant"
   hosting_type = "self_hosted"
@@ -348,13 +347,13 @@ Optional:
 
 Optional:
 
-- `host_policy` (Attributes) The host policy this bot **requests** from its self-hosted machine (`BOTYARD_HOST_POLICY`). Only valid with `hosting_type = "self_hosted"`; on a hosted bot the platform owns the policy and declaring this block is a plan-time error (read `host_policy_json` instead).
+- `host_policy` (Attributes) The host policy this bot **requests** from its self-hosted machine. Only valid with `hosting_type = "self_hosted"`; on a hosted bot the platform owns the policy and declaring this block is a plan-time error (read `host_policy_json` instead).
 
-This is only the platform's half. The daemon enforces the **intersection** of this requested policy and the operator's local policy on the machine (the Helm chart's `hostPolicy` value), so nothing here can grant more than the machine's owner allows. An unset policy requests nothing: no host tools and no host services.
+**Stored, not yet enforced.** The platform stores this request exactly as given and returns it, but nothing applies it to a self-hosted machine yet. The daemon runs on the operator's local policy (`BOTYARD_HOST_POLICY`, the Helm chart's `hostPolicy` value), and host tools are allowed by tool assignment and permissions. Setting, changing or clearing this block does not by itself grant or deny any host operation.
 
-The block is written whole on every change, never merged: a field left out is sent as its default or null. Removing the block, or setting `host_policy = null`, clears the stored policy. Removing the whole `native_config` block leaves it in place.
+The block is written whole on every change, never merged: a field left out is sent as its default or null. Removing the block, or setting `host_policy = null`, clears the stored policy. Removing the whole `native_config` block leaves it in place. A policy read by `terraform import` is not Terraform's to clear until Terraform has written one: left undeclared, it stays on the bot (with a plan warning).
 
-Values are validated at plan time against the API's vocabulary, because the daemon refuses an unknown key or operation at startup and the bot then fails to start. (see [below for nested schema](#nestedatt--native_config--host_policy))
+Values are validated at plan time against the API's vocabulary and the rules of the daemon's policy format, so the stored request is always one the daemon accepts. (see [below for nested schema](#nestedatt--native_config--host_policy))
 - `tool_images` (Attributes) How images returned by the bot's tools are shown to the model. Once this block is declared it owns all three fields: a field you leave out is sent as null, which resets it to the platform default. Removing the whole block leaves the last applied values in place, because the API treats an omitted `tool_images` as "no change". To return to the defaults, apply an empty block, `tool_images = {}`, first. (see [below for nested schema](#nestedatt--native_config--tool_images))
 - `tool_search` (Attributes) Tool Search: defer tool schemas out of the prompt behind a search surface instead of inlining every schema on every turn. Removing this block does NOT reset the setting: the API's target field is non-nullable with a default, so a patch that omits it means "no change" and the last applied values persist. Set the fields explicitly to change them. (see [below for nested schema](#nestedatt--native_config--tool_search))
 

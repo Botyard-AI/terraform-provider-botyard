@@ -35,11 +35,10 @@ resource "botyard_bot" "researcher" {
 }
 
 # A self-hosted native bot can request a host policy for its own machine.
-# The daemon enforces the intersection of this request and the operator's
-# local policy (the Helm chart's `hostPolicy` value), so this never grants more
-# than the machine's owner allows. Unset, the bot requests nothing.
-# Values are checked at plan time: an unknown operation would stop the bot
-# from starting. Remove `host_policy` (or set it to null) to clear it.
+# The platform stores the request; it is not yet enforced. The daemon still
+# runs on the operator's local policy (the Helm chart's `hostPolicy` value).
+# Values are checked at plan time, so the stored request is always one the
+# daemon accepts. Remove `host_policy` (or set it to null) to clear it.
 resource "botyard_bot" "workstation" {
   name         = "Workstation Assistant"
   hosting_type = "self_hosted"

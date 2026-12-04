@@ -34,13 +34,18 @@ import (
 //     read-only `host_policy_json` there, and a declared `host_policy` is a
 //     plan-time error.
 //   - On a SELF-HOSTED bot the API stores the policy exactly as given, never
-//     healed or defaulted, so it round-trips. It is only the platform's half:
-//     the daemon enforces requested ∩ the operator's local policy (the Helm
-//     chart's `hostPolicy`), and an unset policy requests nothing.
+//     healed or defaulted, so it round-trips. It is STORED ONLY: as of
+//     monorepo main e107a4cf04 nothing delivers it to the machine or enforces
+//     it. botyardd reads only its local BOTYARD_HOST_POLICY (the Helm chart's
+//     `hostPolicy`), and botyard-mcp allows host tools by assignment,
+//     capability and permission. Enforcing requested ∩ local is PlatDev #6405;
+//     until then the docs must not promise it.
 //
-// Why it is validated at plan time: botyardd decodes the policy with unknown
+// Why it is validated at plan time: botyardd decodes a policy with unknown
 // fields and members refused, and a refusal is a fatal startup that
-// crash-loops the bot (this took the `jack` bot down once). The vocabularies
+// crash-loops the bot (this took the hosted `jack` bot down once, where the
+// stored policy is rendered into the pod). Validating here keeps the stored
+// request one the daemon would accept, whatever delivers it. The vocabularies
 // (`enabled`, `service_owner`) come from the generated client
 // (internal/client/enums.gen.go), never from a list kept here. The few rules
 // the schema cannot express but the daemon refuses at startup (the
@@ -115,19 +120,21 @@ func requiredPath(desc string) schema.StringAttribute {
 func hostPolicySchemaAttribute() schema.SingleNestedAttribute {
 	return schema.SingleNestedAttribute{
 		Optional: true,
-		MarkdownDescription: "The host policy this bot **requests** from its self-hosted machine " +
-			"(`BOTYARD_HOST_POLICY`). Only valid with `hosting_type = \"self_hosted\"`; on a hosted bot the " +
-			"platform owns the policy and declaring this block is a plan-time error (read `host_policy_json` " +
-			"instead).\n\n" +
-			"This is only the platform's half. The daemon enforces the **intersection** of this requested " +
-			"policy and the operator's local policy on the machine (the Helm chart's `hostPolicy` value), so " +
-			"nothing here can grant more than the machine's owner allows. An unset policy requests nothing: " +
-			"no host tools and no host services.\n\n" +
+		MarkdownDescription: "The host policy this bot **requests** from its self-hosted machine. Only " +
+			"valid with `hosting_type = \"self_hosted\"`; on a hosted bot the platform owns the policy and " +
+			"declaring this block is a plan-time error (read `host_policy_json` instead).\n\n" +
+			"**Stored, not yet enforced.** The platform stores this request exactly as given and returns it, " +
+			"but nothing applies it to a self-hosted machine yet. The daemon runs on the operator's local " +
+			"policy (`BOTYARD_HOST_POLICY`, the Helm chart's `hostPolicy` value), and host tools are allowed " +
+			"by tool assignment and permissions. Setting, changing or clearing this block does not by itself " +
+			"grant or deny any host operation.\n\n" +
 			"The block is written whole on every change, never merged: a field left out is sent as its " +
 			"default or null. Removing the block, or setting `host_policy = null`, clears the stored policy. " +
-			"Removing the whole `native_config` block leaves it in place.\n\n" +
-			"Values are validated at plan time against the API's vocabulary, because the daemon refuses an " +
-			"unknown key or operation at startup and the bot then fails to start.",
+			"Removing the whole `native_config` block leaves it in place. A policy read by `terraform import` " +
+			"is not Terraform's to clear until Terraform has written one: left undeclared, it stays on the " +
+			"bot (with a plan warning).\n\n" +
+			"Values are validated at plan time against the API's vocabulary and the rules of the daemon's " +
+			"policy format, so the stored request is always one the daemon accepts.",
 		Attributes: map[string]schema.Attribute{
 			"service_owner": schema.StringAttribute{
 				Optional: true,
@@ -285,8 +292,8 @@ func validateHostPolicyConfig(hp *botHostPolicyModel, diags *diag.Diagnostics) {
 	bp := hostPolicyPath.AtName("browser")
 	if !hp.ServiceOwner.IsUnknown() && hp.ServiceOwner.ValueString() != string(client.SparseHostPolicyServiceOwnerNative) {
 		diags.AddAttributeError(hostPolicyPath.AtName("service_owner"), "browser requires service_owner = \"native\"",
-			"The browser is a daemon-supervised service, and the daemon refuses to start with a browser under any "+
-				"other service_owner. Set service_owner = \"native\" or remove `browser`.")
+			"The browser is a daemon-supervised service, and the daemon does not accept a policy with a browser "+
+				"under any other service_owner. Set service_owner = \"native\" or remove `browser`.")
 	}
 	requireAbsolute(bp.AtName("executable"), b.Executable, diags)
 	requireAbsolute(bp.AtName("mmap_shim"), b.MmapShim, diags)
@@ -314,8 +321,8 @@ func validateHostPolicyConfig(hp *botHostPolicyModel, diags *diag.Diagnostics) {
 		}
 		if !b.Display.IsNull() && !b.Display.IsUnknown() && !v.Display.IsUnknown() && b.Display.ValueString() != viewDisplay {
 			diags.AddAttributeError(bp.AtName("display"), "browser.display must match the view's display",
-				"With `view` set the browser runs on the view's display ("+viewDisplay+"), and the daemon refuses "+
-					"to start when browser.display names another. Leave browser.display unset or set it to "+viewDisplay+".")
+				"With `view` set the browser runs on the view's display ("+viewDisplay+"), and the daemon does not "+
+					"accept a policy whose browser.display names another. Leave browser.display unset or set it to "+viewDisplay+".")
 		}
 	}
 }
@@ -325,7 +332,7 @@ func requireAbsolute(p path.Path, v types.String, diags *diag.Diagnostics) {
 		return
 	}
 	diags.AddAttributeError(p, "Path must be absolute",
-		"The daemon refuses to start with a relative browser path; \""+v.ValueString()+"\" is not absolute.")
+		"The daemon does not accept a relative browser path; \""+v.ValueString()+"\" is not absolute.")
 }
 
 // warnHostPolicyLeftInPlace explains a plan that stops tracking a stored
