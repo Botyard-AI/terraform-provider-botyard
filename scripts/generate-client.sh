@@ -120,7 +120,7 @@ OMITEMPTY_FIELDS=("BotCreate.credentials" "BotCreate.resources")
 #     expected_revision on every save.
 INT64_FIELDS=("ToolPolicyResponse.revision" "ToolPolicyUpsert.expected_revision")
 
-# String enums whose member list is emitted to enums.gen.go (scripts/enum-values.py),
+# String enums whose member list is emitted to enums.gen.go (scripts/enum_values.py),
 # for plan-time validators that must accept exactly the API's vocabulary.
 # oapi-codegen generates the constants but no list of them.
 #   - HostPolicy.enabled / service_owner: native_config.host_policy. An unknown
@@ -131,7 +131,7 @@ ENUM_FIELDS=("HostPolicy.enabled" "HostPolicy.service_owner")
 # `generate-client.sh --check-enums` only verifies enums.gen.go against the
 # vendored spec (no node or network), for CI.
 if [[ "${1:-}" == "--check-enums" ]]; then
-  exec python3 "$ROOT/scripts/enum-values.py" --check "$SPEC" "$CLIENT_DIR/enums.gen.go" "${ENUM_FIELDS[@]}"
+  exec python3 "$ROOT/scripts/enum_values.py" --check "$SPEC" "$CLIENT_DIR/enums.gen.go" "${ENUM_FIELDS[@]}"
 fi
 
 OAPI_CODEGEN_VERSION="v2.4.1"
@@ -158,7 +158,7 @@ echo ">> generate client"
 ( cd "$CLIENT_DIR" && go run "github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@${OAPI_CODEGEN_VERSION}" -config config.yaml "$tmp_30" )
 
 echo ">> enum values (${ENUM_FIELDS[*]})"
-python3 "$ROOT/scripts/enum-values.py" "$SPEC" "$CLIENT_DIR/enums.gen.go" "${ENUM_FIELDS[@]}"
+python3 "$ROOT/scripts/enum_values.py" "$SPEC" "$CLIENT_DIR/enums.gen.go" "${ENUM_FIELDS[@]}"
 
 echo ">> gofmt"
 gofmt -w "$CLIENT_DIR/botyard.gen.go" "$CLIENT_DIR/enums.gen.go"

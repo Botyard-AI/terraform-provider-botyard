@@ -1,26 +1,16 @@
 #!/usr/bin/env python3
-"""Tests for scripts/enum-values.py.
+"""Tests for scripts/enum_values.py.
 
 Run: python3 scripts/enum_values_test.py
 """
 
-import importlib.util
 import json
 import pathlib
 import tempfile
 import unittest
-from typing import Union
 
-_MOD_PATH = pathlib.Path(__file__).with_name("enum-values.py")
-_spec = importlib.util.spec_from_file_location("enum_values", _MOD_PATH)
-assert _spec and _spec.loader
-ev = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(ev)
-
-# The same aliases as enum-values.py. They are repeated here because the module
-# is loaded from a hyphenated filename, which a static checker cannot import.
-JSONValue = Union[None, bool, int, float, str, list["JSONValue"], dict[str, "JSONValue"]]
-JSONObject = dict[str, JSONValue]
+import enum_values as ev
+from enum_values import JSONObject
 
 
 def spec_with(props: JSONObject, extra: JSONObject | None = None) -> JSONObject:

@@ -19,6 +19,10 @@ crash.*.log
 .terraformrc
 terraform.rc
 
+# Python bytecode (scripts/)
+__pycache__/
+*.pyc
+
 # Editors / OS
 .idea/
 .vscode/
