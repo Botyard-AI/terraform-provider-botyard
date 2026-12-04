@@ -207,6 +207,8 @@ func (a *fakeSelfHostedBotAPI) writeBot(w http.ResponseWriter, status int) {
 	_, _ = w.Write(b)
 }
 
+// hostPolicyTestConfig is an unprotected bot (deletion_protection = false), so
+// the post-test destroy can delete it. hostPolicyProtected removes the opt-out.
 func hostPolicyTestConfig(endpoint, hosting, nativeBody string) string {
 	native := ""
 	if nativeBody != "" {
@@ -226,11 +228,18 @@ provider "botyard" {
 }
 
 resource "botyard_bot" "hp" {
+  deletion_protection = false
   name         = "hp-probe"
   hosting_type = %q
   harness      = "botyard_native"
 %s}
 `, endpoint, hosting, native)
+}
+
+// hostPolicyProtected is config with the deletion_protection opt-out removed:
+// the default, protected bot.
+func hostPolicyProtected(config string) string {
+	return strings.Replace(config, "  deletion_protection = false\n", "", 1)
 }
 
 const hpMinimal = `host_policy = {
@@ -498,6 +507,9 @@ func TestHostPolicy_PlanTimeRejections(t *testing.T) {
 
 // TestHostPolicy_Import: a self-hosted bot whose policy was set outside
 // Terraform imports with that policy, and the matching config plans clean.
+// Import saves the bot as protected, so the import and the clean plan use the
+// default (protected) config. A last flag-only step turns protection off,
+// without an API write, so the post-test destroy can delete it.
 func TestHostPolicy_Import(t *testing.T) {
 	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
 	api, srv := newFakeSelfHostedBotAPI(t)
@@ -505,7 +517,8 @@ func TestHostPolicy_Import(t *testing.T) {
 	api.seed(`{"service_owner":"native","enabled":["read","write","exec","service_status"],` +
 		`"root":null,"allow_sudo":false,"sudo_executables":[],"child_oom_score_adj":null,"browser":null}`)
 	const addr = "botyard_bot.hp"
-	config := hostPolicyTestConfig(srv.URL, "self_hosted", hpMinimal)
+	unprotected := hostPolicyTestConfig(srv.URL, "self_hosted", hpMinimal)
+	config := hostPolicyProtected(unprotected)
 
 	resource.UnitTest(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -545,6 +558,13 @@ func TestHostPolicy_Import(t *testing.T) {
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
 				Check: expectWire(api),
+			},
+			{
+				Config: unprotected,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(addr, "deletion_protection", "false"),
+					expectWire(api),
+				),
 			},
 		},
 	})
