@@ -7,6 +7,11 @@ resource "botyard_bot" "support" {
 
   # Hide skill and tool suggestions for this bot.
   suggestions_opt_out = true
+
+  # Bots are protected from deletion and replacement by default. To destroy
+  # or recreate this one, set deletion_protection = false and apply that on
+  # its own first.
+  # deletion_protection = false
 }
 
 # Hosted bots use the native runtime by default. Declare native_config for

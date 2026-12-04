@@ -543,7 +543,7 @@ func (r *BotResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 		var state BotResourceModel
 		resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 		if !resp.Diagnostics.HasError() {
-			allowLegacyBotDeletion(state, &resp.Diagnostics)
+			allowBotDeletion(state, &resp.Diagnostics)
 		}
 		return // destroy
 	}
@@ -574,6 +574,12 @@ func (r *BotResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	// After the OpenClaw refusal, so an OpenClaw bot is not unprotected only
+	// to find it cannot be replaced at all.
+	guardBotReplacement(ctx, plan, state, req, resp)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	if state == nil {
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("hosting_type"), plan.HostingType)...)
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("harness"), plan.Harness)...)
@@ -581,6 +587,10 @@ func (r *BotResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 	modifyBotResourcesPlan(ctx, plan, cfg, state, resp)
 	if runtimeClassMayChange(plan, state) {
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("runtime_class"), types.StringUnknown())...)
+	}
+	// Last, so it sees the finished plan.
+	if state != nil && !resp.Diagnostics.HasError() {
+		isolateDeletionProtectionChange(ctx, *state, req, resp)
 	}
 }
 

@@ -321,6 +321,10 @@ func (a *fakeRuntimeBotAPI) writeBot(w http.ResponseWriter, status int) {
 }
 
 func runtimeTestConfig(endpoint, attrs string) string {
+	return unprotectedBotConfig(protectedRuntimeTestConfig(endpoint, attrs))
+}
+
+func protectedRuntimeTestConfig(endpoint, attrs string) string {
 	return fmt.Sprintf(`
 provider "botyard" {
   endpoint = %q
@@ -564,7 +568,7 @@ func TestBotRuntimeSettings_Import(t *testing.T) {
 	const addr = "botyard_bot.b"
 	importStep := func(attrs string) resource.TestStep {
 		return resource.TestStep{
-			Config:             runtimeTestConfig(srv.URL, attrs),
+			Config:             protectedRuntimeTestConfig(srv.URL, attrs),
 			ResourceName:       addr,
 			ImportState:        true,
 			ImportStateId:      "rt-probe",
@@ -583,24 +587,28 @@ func TestBotRuntimeSettings_Import(t *testing.T) {
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			importStep(""),
-			{Config: runtimeTestConfig(srv.URL, ""), PlanOnly: true},
+			{Config: protectedRuntimeTestConfig(srv.URL, ""), PlanOnly: true},
+			// Unprotect for the post-test destroy.
+			{Config: runtimeTestConfig(srv.URL, "")},
 		},
 	})
-	api.exists = true // the post-test destroy deleted it
+	// The post-test destroy deleted it, and the unprotect step PATCHed it.
+	api.exists, api.patches = true, nil
 	resource.UnitTest(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			importStep(settings),
-			{Config: runtimeTestConfig(srv.URL, settings), PlanOnly: true},
-			{Config: runtimeTestConfig(srv.URL, sized), PlanOnly: true, ExpectNonEmptyPlan: true},
+			{Config: protectedRuntimeTestConfig(srv.URL, settings), PlanOnly: true},
+			{Config: protectedRuntimeTestConfig(srv.URL, sized), PlanOnly: true, ExpectNonEmptyPlan: true},
 			{
-				Config: runtimeTestConfig(srv.URL, sized),
+				Config: protectedRuntimeTestConfig(srv.URL, sized),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr(addr, "resources.cpu_limit", "1"),
 					resource.TestCheckResourceAttr(addr, "resources.memory_limit", "2Gi"),
 					api.wantPatches(1, ""),
 				),
 			},
+			{Config: runtimeTestConfig(srv.URL, sized)},
 		},
 	})
 }
@@ -672,7 +680,8 @@ func TestBotOwnerForbidden_ConfigAndDelete(t *testing.T) {
 	st := tfsdk.State{Schema: sch}
 	// This test exercises API ownership after runtime classification; null
 	// harness protection is covered separately by the deletion guard matrix.
-	if d := st.Set(ctx, &BotResourceModel{Name: types.StringValue("rt-probe"), Slug: types.StringValue("rt-probe"), Harness: types.StringValue(harnessNative)}); d.HasError() {
+	// Unprotected, so the delete reaches the API's ownership check.
+	if d := st.Set(ctx, &BotResourceModel{Name: types.StringValue("rt-probe"), Slug: types.StringValue("rt-probe"), Harness: types.StringValue(harnessNative), DeletionProtection: types.BoolValue(false)}); d.HasError() {
 		t.Fatalf("state: %v", d)
 	}
 	resp := fwresource.DeleteResponse{State: st}

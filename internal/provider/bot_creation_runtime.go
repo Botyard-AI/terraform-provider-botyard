@@ -13,31 +13,11 @@ import (
 
 const legacyBotPlanKey = "botyard_existing_openclaw"
 
-// Delete receives the original state even when Core hides tainted state during
-// planning. Only a previously applied, known-true opt-in permits legacy deletion.
-func allowLegacyBotDeletion(state BotResourceModel, diags *diag.Diagnostics) bool {
-	switch client.BotHarness(state.Harness.ValueString()) {
-	case client.BotHarnessBotyardNative, client.BotHarnessClaudeCode:
-		return true
-	case client.BotHarnessOpenclaw:
-		if state.AllowLegacyDeletion.ValueBool() {
-			return true
-		}
-		diags.AddError("Legacy bot deletion is protected",
-			"Deletion of an existing OpenClaw bot is blocked by default, including deletion during replacement. For intentional deletion, set allow_legacy_deletion = true and apply that change first. If the resource is tainted, untaint it before applying the opt-in. This does not enable OpenClaw creation or migration.")
-	default:
-		// ValueString is empty for null/unknown, including pre-harness states.
-		// An opt-in permits legacy deletion, not deletion of an unclassified bot.
-		diags.AddError("Bot runtime must be classified before deletion",
-			"The saved harness is absent, unknown, or unsupported, so deletion is blocked. Refresh the existing bot using a provider that recognizes its runtime (terraform apply -refresh-only without -refresh=false), then review the saved harness before retrying deletion. allow_legacy_deletion cannot bypass runtime classification; a classified OpenClaw bot still requires a separately applied opt-in.")
-	}
-	return false
-}
-
 // Core replans replacements with null prior state but carries PlannedPrivate
 // from the first plan into PriorPrivate. Preserve the legacy identity across
 // that boundary so lifecycle-triggered replacements cannot look like new bots.
-// Ordinary destroy plans return before this hook and use the saved-state deletion guard.
+// Ordinary destroy plans return before this hook and use the saved-state
+// deletion guard (allowBotDeletion).
 func protectLegacyBotReplacement(ctx context.Context, state *BotResourceModel, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if state != nil {
 		if resp.Private != nil {
@@ -56,7 +36,7 @@ func protectLegacyBotReplacement(ctx context.Context, state *BotResourceModel, r
 	resp.Diagnostics.Append(diags...)
 	if len(marker) != 0 {
 		resp.Diagnostics.AddError("OpenClaw is existing-bots-only",
-			"Terraform requested replacement of an existing OpenClaw bot. Replacement is refused before deletion, including lifecycle-triggered replacements. Existing bot updates remain supported; intentional deletion requires a previously applied allow_legacy_deletion opt-in. Create a separate native bot instead.")
+			"Terraform requested replacement of an existing OpenClaw bot. Replacement is refused before deletion, including lifecycle-triggered replacements. Existing bot updates remain supported; intentional deletion requires a previously applied deletion_protection = false. Create a separate native bot instead.")
 	}
 }
 

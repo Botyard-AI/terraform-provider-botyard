@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 // `namespace`, `storage_class` and `durable_root_owns_home` were removed from
@@ -142,6 +143,12 @@ func TestBotState_InternalHostingAttrsDroppedOnUpgrade(t *testing.T) {
 	}
 
 	// An unchanged configuration plans as a no-op: no diff, no replacement.
+	// Terraform refreshes before it plans, and Read records the
+	// deletion_protection default that pre-1.0 state never saved, so plan
+	// against that refreshed state. Only a -refresh=false plan shows the
+	// default being recorded, until one apply after the upgrade (CHANGELOG).
+	refreshed := objectFromJSON(t, typ, strings.Replace(stripped,
+		`"harness": "botyard_native",`, `"harness": "botyard_native", "deletion_protection": true,`, 1))
 	config := objectFromJSON(t, typ, `{
 		"name": "native-probe",
 		"hosting_type": "hosted",
@@ -150,8 +157,8 @@ func TestBotState_InternalHostingAttrsDroppedOnUpgrade(t *testing.T) {
 	}`)
 	pResp, err := srv.PlanResourceChange(ctx, &tfprotov6.PlanResourceChangeRequest{
 		TypeName:         botTypeName,
-		PriorState:       uResp.UpgradedState,
-		ProposedNewState: dynamicValue(t, typ, proposedNewState(t, botSchema(t).Attributes, config, upgraded)),
+		PriorState:       dynamicValue(t, typ, refreshed),
+		ProposedNewState: dynamicValue(t, typ, proposedNewState(t, botSchema(t).Attributes, config, refreshed)),
 		Config:           dynamicValue(t, typ, config),
 	})
 	if err != nil {
@@ -162,8 +169,8 @@ func TestBotState_InternalHostingAttrsDroppedOnUpgrade(t *testing.T) {
 	if err != nil {
 		t.Fatalf("decoding planned state: %v", err)
 	}
-	if !planned.Equal(upgraded) {
-		t.Errorf("plan after upgrade is not a no-op:\n got: %s\nwant: %s", planned, upgraded)
+	if !planned.Equal(refreshed) {
+		t.Errorf("plan after upgrade is not a no-op:\n got: %s\nwant: %s", planned, refreshed)
 	}
 	if len(pResp.RequiresReplace) != 0 {
 		t.Errorf("plan after upgrade requires replacement of %v", pResp.RequiresReplace)
@@ -182,7 +189,9 @@ var internalAttrsUpgradeBaselines = []string{"0.8.0", "0.9.0"}
 //  1. the baseline release (from the Registry) creates a native bot whose
 //     state carries namespace, storage_class and durable_root_owns_home;
 //  2. this build loads that state and plans the unchanged configuration as a
-//     no-op;
+//     no-op. The plan is a refreshed one, applied: pre-1.0 state never saved
+//     the deletion_protection default, so a -refresh=false plan records it
+//     until one apply after the upgrade, as the CHANGELOG says;
 //  3. a no-change apply rewrites state through this build, which is what clears
 //     the stale keys (the harness reads state with `terraform show -json`,
 //     which decodes raw state WITHOUT the provider's upgrade pass, so it would
@@ -219,7 +228,13 @@ func testInternalHostingAttrsUpgradeFrom(t *testing.T, version string) {
 				resource.TestCheckResourceAttr(addr, "durable_root_owns_home", "false"),
 			),
 		},
-		{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: auto, PlanOnly: true},
+		// Not PlanOnly: the testing framework then also asserts a
+		// -refresh=false plan, which records deletion_protection (see 2.).
+		{
+			ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+			Config:                   auto,
+			ConfigPlanChecks:         resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
+		},
 		{
 			ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 			Config:                   auto,
@@ -241,14 +256,18 @@ func testInternalHostingAttrsUpgradeFrom(t *testing.T, version string) {
 			ExpectError:              regexp.MustCompile(`Unsupported attribute`),
 		})
 	}
-	// Back to a valid config, so the post-test destroy can plan.
+	// Back to a valid config, unprotected so the post-test destroy can run.
+	// That update sends the declared native_config, so count writes before it.
+	var writes int
+	var refused []string
 	steps = append(steps, resource.TestStep{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: auto, PlanOnly: true,
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedBotConfig(auto),
+		PreConfig: func() { writes, refused = api.stats() },
 	})
 
 	resource.UnitTest(t, resource.TestCase{Steps: steps})
 
-	if writes, refused := api.stats(); len(refused) > 0 || writes != 1 {
+	if len(refused) > 0 || writes != 1 {
 		t.Fatalf("config writes = %d (want only the v%s create), refused = %v", writes, version, refused)
 	}
 }

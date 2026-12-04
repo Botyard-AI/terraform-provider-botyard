@@ -31,6 +31,11 @@ resource "botyard_bot" "support" {
 
   # Hide skill and tool suggestions for this bot.
   suggestions_opt_out = true
+
+  # Bots are protected from deletion and replacement by default. To destroy
+  # or recreate this one, set deletion_protection = false and apply that on
+  # its own first.
+  # deletion_protection = false
 }
 
 # Hosted bots use the native runtime by default. Declare native_config for
@@ -193,12 +198,12 @@ output "triage_host_policy" {
 
 ### Optional
 
-- `allow_legacy_deletion` (Boolean) Explicit opt-in to delete an existing OpenClaw bot. Defaults to protected when omitted or false. Set true and apply that change before intentional deletion; merely adding it to a destroy command does not update saved state. This provider-only setting is never sent to the API. Absent, unknown, or unsupported saved harness values block deletion even with this opt-in; refresh to classify the runtime first. Native and external bot deletion is unchanged.
 - `auto_suspend_enabled` (Boolean) Whether the platform may suspend the bot after a period without human activity. When omitted, Terraform reads the current value and leaves it alone.
 
 Setting it to `false` requires a plan that allows opting out of auto-suspend; on other plans the API refuses the change. This is the owner's stored preference: a plan that enforces auto-suspend still suspends the bot.
 - `avatar_url` (String) Avatar image URL (a DiceBear data URI or a custom URL). Optional — the API stores no avatar when omitted. Removing it from the config clears the stored value (sends JSON null).
 - `config` (Attributes, Deprecated) **Deprecated:** removed in provider 2.0. New bots use `native_config`; this block still manages existing and imported OpenClaw bots. OpenClaw configuration overrides for the bot, applied via `PATCH /config` on update. Only the fields you set are applied over OpenClaw's defaults; omitted fields keep their server default. This block models the patchable config surface incrementally — `addons` and `bot_type` are not yet modeled. The model a bot runs on is not set here: it is derived from the bot's LLM credential links, managed with `botyard_bot_credential_assignment` (`scope = "llm"`, ordered by `ordinal`, with an optional `default_model`). (see [below for nested schema](#nestedatt--config))
+- `deletion_protection` (Boolean) Protects the bot from deletion and replacement. Defaults to `true`: while the saved value is `true`, any plan that would destroy the bot fails, including `terraform destroy`, removing the resource from the configuration, and changes that force replacement (`name`, `hosting_type`, `harness`, `-replace`, `replace_triggered_by`). A tainted bot is refused at apply time instead, because Terraform hides tainted state from the provider while planning. To delete or replace the bot intentionally, set `false` and apply that change on its own first: the check reads the saved state, so turning it off in the same plan as the destroy or replacement still fails. A change to this attribute alone is saved to state without calling the Botyard API, and turning it off together with any other change to the bot is refused at plan time. A bot whose saved `harness` is missing or unrecognized is never deleted or replaced, even with `false`. Imported bots and state from earlier provider versions are protected. Provider-only: never sent to the API.
 - `description` (String) Short human-facing description / role for the bot (max 500 chars). Display metadata only — not injected into the bot's system prompt. Omit to leave unset.
 - `harness` (String) Which agent software this bot runs: `botyard_native` (default for new hosted bots), or `claude_code` for external bots. `openclaw` is supported for existing bots only and cannot be selected for new creation. Immutable: a configured change forces replacement, which loses bot history. Upgrading preserves existing/imported runtime state when omitted. Use `native_config` for native bots; existing OpenClaw bots may keep `config`.
 - `hosting_type` (String) Who runs this bot's runtime: `hosted` (default) or `self_hosted`. Immutable — changing it forces replacement. Must form a permitted pair with `harness`; the API enforces the allowlist behind `GET /orgs/{org_id}/bots/hosting-options`.

@@ -42,7 +42,23 @@ type fakeNativeBotAPI struct {
 	writes   int
 	deletes  int
 	reads    int
-	refused  []string
+	creates  int
+	// failPatch makes the bot metadata PATCH fail with a 500, to test what
+	// a failed update leaves in state.
+	failPatch bool
+	// unreadableConfig makes the config PATCH answer 200 with a valid bot
+	// whose desired_config cannot be decoded.
+	unreadableConfig bool
+	// respondMode, when set, is the tool_search mode the config PATCH
+	// reports back instead of the one it applied: a well-typed response
+	// that does not match the plan.
+	respondMode string
+	// patches counts bot metadata PATCH requests, failed ones included.
+	patches int
+	// harness, when set, is the harness the fake reports instead of the
+	// one its shape implies, e.g. one this provider does not recognize.
+	harness string
+	refused []string
 }
 
 const fakeLegacyPromptTemplate = "legacy server-side soul"
@@ -91,14 +107,33 @@ func (a *fakeNativeBotAPI) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.exists = true
+		a.creates++
 		a.writeBot(w, http.StatusCreated)
 	case r.Method == http.MethodGet && r.URL.Path == bot && a.exists:
 		a.reads++
 		a.writeBot(w, http.StatusOK)
 	case r.Method == http.MethodPatch && r.URL.Path == bot && a.exists:
+		a.patches++
+		if a.failPatch {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte(`{"detail":"injected failure"}`))
+			return
+		}
 		a.writeBot(w, http.StatusOK)
 	case r.Method == http.MethodPatch && r.URL.Path == bot+"/config" && a.exists:
 		if !a.applyConfig(w, r) {
+			return
+		}
+		if a.unreadableConfig {
+			a.writeBotWithConfig(w, http.StatusOK, json.RawMessage(`"unreadable"`))
+			return
+		}
+		if a.respondMode != "" {
+			applied := a.mode
+			a.mode = a.respondMode
+			a.writeBot(w, http.StatusOK)
+			a.mode = applied
 			return
 		}
 		a.writeBot(w, http.StatusOK)
@@ -240,6 +275,12 @@ type fakeOpenClawDesiredConfig struct {
 }
 
 func (a *fakeNativeBotAPI) writeBot(w http.ResponseWriter, status int) {
+	a.writeBotWithConfig(w, status, nil)
+}
+
+// writeBotWithConfig writes the bot, with desiredConfig in place of the
+// fake's own desired_config when it is not nil.
+func (a *fakeNativeBotAPI) writeBotWithConfig(w http.ResponseWriter, status int, desiredConfig json.RawMessage) {
 	dc := fakeNativeDesiredConfig{
 		BotType:    "native",
 		Model:      fakeModelRef{Provider: "botyard", Model: "m"},
@@ -265,6 +306,12 @@ func (a *fakeNativeBotAPI) writeBot(w http.ResponseWriter, status int) {
 	}
 	if err != nil {
 		a.t.Errorf("encode desired_config: %v", err)
+	}
+	if desiredConfig != nil {
+		dcRaw = desiredConfig
+	}
+	if a.harness != "" {
+		harness = a.harness
 	}
 	b, err := json.Marshal(fakeNativeBot{
 		ID: "b-1", Slug: "native-probe", OrgID: "org-1", ClusterID: "c-1",
@@ -333,12 +380,13 @@ resource "botyard_bot" "native" {
 `, endpoint, configBody)
 }
 
-// Opt in with a separate apply before cleanup; old-provider configurations
-// deliberately cannot contain an attribute their released schema does not know.
-func legacyDeletionOptInConfig(endpoint string) string {
+// Turn deletion protection off with a separate apply before cleanup;
+// old-provider configurations deliberately cannot contain an attribute their
+// released schema does not know.
+func unprotectedOpenClawConfig(endpoint string) string {
 	config := openClawTestConfig(endpoint, "")
 	config = strings.Replace(config, "  config = {\n    \n  }\n", "", 1)
-	return strings.Replace(config, `  name         = "native-probe"`, "  allow_legacy_deletion = true\n"+`  name         = "native-probe"`, 1)
+	return strings.Replace(config, `  name         = "native-probe"`, "  deletion_protection = false\n"+`  name         = "native-probe"`, 1)
 }
 
 // TestNativePromptRemoved_UpgradeFromV050 drives real Terraform core through
@@ -386,7 +434,7 @@ func TestNativePromptRemoved_UpgradeFromV050(t *testing.T) {
 				PreConfig:                api.setCurrent,
 				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 				Config:                   auto,
-				PlanOnly:                 true,
+				ConfigPlanChecks:         emptyRefreshedPlan,
 			},
 			{
 				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -421,6 +469,7 @@ func TestNativePromptRemoved_UpgradeFromV050(t *testing.T) {
 				Config:                   always,
 				PlanOnly:                 true,
 			},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedBotConfig(always)},
 		},
 	})
 
@@ -447,6 +496,8 @@ func TestNativePromptRemoved_UpgradeFromV060(t *testing.T) {
 	auto := nativePromptTestConfig(srv.URL, `tool_search = { mode = "auto" }`)
 	const addr = "botyard_bot.native"
 
+	var writes int
+	var refused []string
 	resource.UnitTest(t, resource.TestCase{
 		Steps: []resource.TestStep{
 			{
@@ -462,17 +513,13 @@ func TestNativePromptRemoved_UpgradeFromV060(t *testing.T) {
 				),
 			},
 			{
+				// A no-change apply: the refreshed plan is empty. It writes state
+				// through this build, which is what clears the stale keys; the
+				// harness reads state with `terraform show -json` right after, so
+				// this step fails if it did not.
 				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 				Config:                   auto,
-				PlanOnly:                 true,
-			},
-			{
-				// A no-change apply. It writes state through this build, which is
-				// what clears the stale keys; the harness reads state with
-				// `terraform show -json` right after, so this step fails if it did
-				// not.
-				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-				Config:                   auto,
+				ConfigPlanChecks:         emptyRefreshedPlan,
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckNoResourceAttr(addr, "native_config.prompt_template"),
 					resource.TestCheckResourceAttr(addr, "native_config.tool_search.mode", "auto"),
@@ -483,10 +530,13 @@ func TestNativePromptRemoved_UpgradeFromV060(t *testing.T) {
 				Config:                   auto,
 				PlanOnly:                 true,
 			},
+			// Unprotect for the post-test destroy. That update sends the
+			// declared native_config, so count writes before it.
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedBotConfig(auto), PreConfig: func() { writes, refused = api.stats() }},
 		},
 	})
 
-	if writes, refused := api.stats(); len(refused) > 0 || writes != 1 {
+	if len(refused) > 0 || writes != 1 {
 		t.Fatalf("config writes = %d (want only the v0.6.0 create), refused = %v", writes, refused)
 	}
 }
@@ -554,6 +604,7 @@ func TestNativeToolImages_RoundTrip(t *testing.T) {
 				ExpectError: regexp.MustCompile(`Invalid Attribute Value`),
 			},
 			{Config: empty, PlanOnly: true},
+			{Config: unprotectedBotConfig(empty)},
 		},
 	})
 }
@@ -587,7 +638,7 @@ func TestConfigModelRemoved_UpgradeFromV060(t *testing.T) {
 					resource.TestCheckResourceAttr(addr, "config.thinking_default", "high"),
 				),
 			},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: without, PlanOnly: true},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: without, ConfigPlanChecks: emptyRefreshedPlan},
 			// Leftover block: dropped by core before the provider sees it.
 			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: withModel, PlanOnly: true},
 			{
@@ -595,7 +646,7 @@ func TestConfigModelRemoved_UpgradeFromV060(t *testing.T) {
 				Config:                   without,
 				Check:                    resource.TestCheckNoResourceAttr(addr, "config.model.primary.model"),
 			},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacyDeletionOptInConfig(srv.URL)},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedBotConfig(without)},
 		},
 	})
 
@@ -625,7 +676,7 @@ func TestConfigToolSearch_RoundTrip(t *testing.T) {
 					resource.TestCheckResourceAttr(addr, "config.tool_search.auto_threshold_percent", "10"),
 				),
 			},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: openClawTestConfig(srv.URL, `tool_search = { mode = "always" }`), PlanOnly: true},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: openClawTestConfig(srv.URL, `tool_search = { mode = "always" }`), ConfigPlanChecks: emptyRefreshedPlan},
 			{
 				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 				Config:                   openClawTestConfig(srv.URL, `tool_search = { mode = "off" }`),
@@ -646,7 +697,7 @@ func TestConfigToolSearch_RoundTrip(t *testing.T) {
 				ExpectError:              regexp.MustCompile(`OpenClaw is existing-bots-only`),
 			},
 			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: openClawTestConfig(srv.URL, `tool_search = { mode = "off" }`), PlanOnly: true},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacyDeletionOptInConfig(srv.URL)},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedBotConfig(openClawTestConfig(srv.URL, `tool_search = { mode = "off" }`))},
 		},
 	})
 }
@@ -691,7 +742,7 @@ func TestNativeDefault_TerraformLegacyUpgradeRefusesReplacement(t *testing.T) {
 					},
 					{
 						ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-						Config:                   legacy, PlanOnly: true,
+						Config:                   legacy, ConfigPlanChecks: emptyRefreshedPlan,
 						PreConfig: func() {
 							api.mu.Lock()
 							defer api.mu.Unlock()
@@ -700,7 +751,7 @@ func TestNativeDefault_TerraformLegacyUpgradeRefusesReplacement(t *testing.T) {
 							}
 						},
 					},
-					{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacyDeletionOptInConfig(srv.URL)},
+					{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedBotConfig(legacy)},
 				},
 			})
 		})
@@ -738,14 +789,14 @@ func TestNativeDefault_TerraformLegacyReplaceTriggeredBy(t *testing.T) {
 					Steps: []resource.TestStep{
 						{ExternalProviders: map[string]resource.ExternalProvider{"botyard": {Source: "Botyard-AI/botyard", VersionConstraint: "0.8.0"}}, Config: initial},
 						{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: changed, PlanOnly: true, ExpectError: regexp.MustCompile(`OpenClaw is existing-bots-only`)},
-						{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: initial, PlanOnly: true, PreConfig: func() {
+						{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: initial, ConfigPlanChecks: emptyRefreshedPlan, PreConfig: func() {
 							api.mu.Lock()
 							defer api.mu.Unlock()
 							if !api.exists || api.writes != 1 || api.deletes != 0 {
 								t.Errorf("lifecycle replacement changed legacy bot: exists=%v writes=%d deletes=%d", api.exists, api.writes, api.deletes)
 							}
 						}},
-						{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacyDeletionOptInConfig(srv.URL)},
+						{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedBotConfig(initial)},
 					},
 				})
 			})
@@ -773,9 +824,9 @@ func TestNativeDefault_TerraformLegacyTaintedReplacementProtected(t *testing.T) 
 		},
 		Steps: []resource.TestStep{
 			{ExternalProviders: map[string]resource.ExternalProvider{"botyard": {Source: "Botyard-AI/botyard", VersionConstraint: "0.8.0"}}, Config: legacy},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacy, Destroy: true, PlanOnly: true, ExpectError: regexp.MustCompile(`Legacy bot deletion is protected`)},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacy, Taint: []string{"botyard_bot.native"}, ExpectError: regexp.MustCompile(`Legacy bot deletion is protected`)},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacyDeletionOptInConfig(srv.URL), PreConfig: func() {
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacy, Destroy: true, PlanOnly: true, ExpectError: regexp.MustCompile(`Bot is protected from deletion`)},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacy, Taint: []string{"botyard_bot.native"}, ExpectError: regexp.MustCompile(`Bot is protected from deletion`)},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedOpenClawConfig(srv.URL), PreConfig: func() {
 				api.mu.Lock()
 				defer api.mu.Unlock()
 				if !api.exists || api.writes != 1 || api.deletes != 0 {
@@ -783,24 +834,25 @@ func TestNativeDefault_TerraformLegacyTaintedReplacementProtected(t *testing.T) 
 				}
 				untaintLegacyTestBot(t, testDir)
 			}},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacyDeletionOptInConfig(srv.URL), Check: resource.TestCheckResourceAttr("botyard_bot.native", "allow_legacy_deletion", "true")},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedOpenClawConfig(srv.URL), Check: resource.TestCheckResourceAttr("botyard_bot.native", "deletion_protection", "false")},
 			// Removing or explicitly revoking a previously applied opt-in
 			// restores protection; the flag is provider state, not API config.
 			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacy},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacy, Destroy: true, PlanOnly: true, ExpectError: regexp.MustCompile(`Legacy bot deletion is protected`)},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: strings.Replace(legacyDeletionOptInConfig(srv.URL), "allow_legacy_deletion = true", "allow_legacy_deletion = false", 1), Check: resource.TestCheckResourceAttr("botyard_bot.native", "allow_legacy_deletion", "false")},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacy, Destroy: true, PlanOnly: true, ExpectError: regexp.MustCompile(`Legacy bot deletion is protected`)},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacyDeletionOptInConfig(srv.URL)},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacyDeletionOptInConfig(srv.URL), Destroy: true},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacy, Destroy: true, PlanOnly: true, ExpectError: regexp.MustCompile(`Bot is protected from deletion`)},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: strings.Replace(unprotectedOpenClawConfig(srv.URL), "deletion_protection = false", "deletion_protection = true", 1), Check: resource.TestCheckResourceAttr("botyard_bot.native", "deletion_protection", "true")},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacy, Destroy: true, PlanOnly: true, ExpectError: regexp.MustCompile(`Bot is protected from deletion`)},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedOpenClawConfig(srv.URL)},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedOpenClawConfig(srv.URL), Destroy: true},
 		},
 	})
 }
 
-// A native bot must remain replaceable; the private marker is legacy-only.
+// An unprotected native bot remains replaceable through a lifecycle trigger;
+// the protected case is TestDeletionProtection_TerraformNativeLifecycle.
 func TestNativeDefault_TerraformNativeLifecycleReplacement(t *testing.T) {
 	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
 	api, srv := newFakeNativeBotAPI(t)
-	config := strings.Replace(nativePromptTestConfig(srv.URL, `tool_search = { mode = "off" }`),
+	config := strings.Replace(unprotectedBotConfig(nativePromptTestConfig(srv.URL, `tool_search = { mode = "off" }`)),
 		`  name         = "native-probe"`, "  lifecycle { replace_triggered_by = [terraform_data.trigger] }\n"+`  name         = "native-probe"`, 1)
 	resource.UnitTest(t, resource.TestCase{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Steps: []resource.TestStep{
 		{Config: config + "\nresource \"terraform_data\" \"trigger\" { input = \"before\" }\n"},
@@ -838,7 +890,7 @@ func TestConfigBlocks_AddedToExistingBot(t *testing.T) {
 					Check:                    resource.TestCheckResourceAttr(addr, "config.tool_search.auto_threshold_percent", "10"),
 				},
 				{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: openClawTestConfig(oc.URL, "thinking_default = \"high\"\n    tool_search = { mode = \"always\" }"), PlanOnly: true},
-				{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacyDeletionOptInConfig(oc.URL)},
+				{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedBotConfig(openClawTestConfig(oc.URL, "thinking_default = \"high\"\n    tool_search = { mode = \"always\" }"))},
 			},
 		})
 	})
@@ -877,12 +929,13 @@ func TestNativeDefault_TerraformCreateAndRejectLegacy(t *testing.T) {
 				),
 			},
 			{Config: implicit, PlanOnly: true},
+			{Config: unprotectedBotConfig(implicit)},
 		},
 	})
 }
 
-// v0.3.0 has no harness in saved state. A no-refresh destroy must not infer
-// native from omitted configuration, and opt-in cannot classify a runtime.
+// v0.3.0 saved neither harness nor deletion_protection. A no-refresh destroy
+// of that state is protected and refused without any API call.
 func TestNativeDefault_TerraformUnclassifiedLegacyNoRefresh(t *testing.T) {
 	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
 	api, srv := newFakeOpenClawBotAPI(t)
@@ -911,7 +964,7 @@ func TestNativeDefault_TerraformUnclassifiedLegacyNoRefresh(t *testing.T) {
 				readsBefore = api.reads
 				return nil
 			}},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacy, Destroy: true, PlanOnly: true, ExpectError: regexp.MustCompile(`Bot runtime must be classified before deletion`)},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacy, Destroy: true, PlanOnly: true, ExpectError: regexp.MustCompile(`Bot is protected from deletion`)},
 			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacy, PreConfig: func() {
 				// Re-enable Terraform's normal refresh only after proving refusal
 				// issued no reads, writes, or deletes against unclassified state.
@@ -922,9 +975,9 @@ func TestNativeDefault_TerraformUnclassifiedLegacyNoRefresh(t *testing.T) {
 					t.Errorf("no-refresh refusal: exists=%v writes=%d deletes=%d reads=%d before=%d", api.exists, api.writes, api.deletes, api.reads, readsBefore)
 				}
 			}, Check: resource.TestCheckResourceAttr("botyard_bot.native", "harness", "openclaw")},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacy, Destroy: true, PlanOnly: true, ExpectError: regexp.MustCompile(`Legacy bot deletion is protected`)},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacyDeletionOptInConfig(srv.URL)},
-			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacyDeletionOptInConfig(srv.URL), Destroy: true},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: legacy, Destroy: true, PlanOnly: true, ExpectError: regexp.MustCompile(`Bot is protected from deletion`)},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedOpenClawConfig(srv.URL)},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: unprotectedOpenClawConfig(srv.URL), Destroy: true},
 		},
 	})
 }

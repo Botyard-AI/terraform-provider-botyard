@@ -278,6 +278,12 @@ func packBotConfig(endpoint, extra string) string {
 }
 
 func packBotConfigMode(endpoint, mode, extra string) string {
+	return unprotectedBotConfig(protectedPackBotConfig(endpoint, mode, extra))
+}
+
+// protectedPackBotConfig omits deletion_protection, as released providers
+// require.
+func protectedPackBotConfig(endpoint, mode, extra string) string {
 	return fmt.Sprintf(`
 provider "botyard" {
   endpoint = %q
@@ -363,7 +369,7 @@ func TestBotPack_Lifecycle(t *testing.T) {
 				ImportStateId:     "pack-probe",
 				ImportStateVerify: true,
 				// Create-time choices are not readable back; everything else is.
-				ImportStateVerifyIgnore:              []string{"pack.settings", "pack.connections", "native_config"},
+				ImportStateVerifyIgnore:              []string{"pack.settings", "pack.connections", "native_config", "deletion_protection"},
 				ImportStateVerifyIdentifierAttribute: "slug",
 			},
 			{
@@ -686,13 +692,14 @@ func TestBotPack_StateUpgradeFromReleases(t *testing.T) {
 		t.Run(version, func(t *testing.T) {
 			t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
 			api, srv := newFakePackBotAPI(t)
-			cfg := `
+			header := `
 terraform {
   required_providers {
     botyard = { source = "Botyard-AI/botyard" }
   }
 }
-` + packBotConfig(srv.URL, "")
+`
+			cfg := header + protectedPackBotConfig(srv.URL, "auto", "")
 			resource.UnitTest(t, resource.TestCase{
 				Steps: []resource.TestStep{
 					{
@@ -716,6 +723,8 @@ terraform {
 							return nil
 						},
 					},
+					// Unprotect for the post-test destroy.
+					{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: header + packBotConfig(srv.URL, "")},
 				},
 			})
 		})
@@ -792,7 +801,7 @@ func TestBotPack_ImportSelectsInstall(t *testing.T) {
 			ImportState:                          true,
 			ImportStateId:                        id,
 			ImportStateVerify:                    true,
-			ImportStateVerifyIgnore:              []string{"pack.settings", "pack.connections", "native_config"},
+			ImportStateVerifyIgnore:              []string{"pack.settings", "pack.connections", "native_config", "deletion_protection"},
 			ImportStateVerifyIdentifierAttribute: "slug",
 		}
 	}
@@ -825,7 +834,7 @@ func TestBotPack_ImportWithoutInstalls(t *testing.T) {
 				ImportState:                          true,
 				ImportStateId:                        "pack-probe",
 				ImportStateVerify:                    true,
-				ImportStateVerifyIgnore:              []string{"native_config"},
+				ImportStateVerifyIgnore:              []string{"native_config", "deletion_protection"},
 				ImportStateVerifyIdentifierAttribute: "slug",
 			},
 		},

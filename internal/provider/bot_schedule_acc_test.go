@@ -23,6 +23,7 @@ func TestAccBotSchedule(t *testing.T) {
 	cfg := func(timing, extra string) string {
 		return fmt.Sprintf(`
 resource "botyard_bot" "b" {
+  deletion_protection = false
   name = %q
 }
 
