@@ -35,11 +35,12 @@ resource "botyard_bot" "researcher" {
 }
 
 # A self-hosted native bot can request a host policy for its own machine.
-# Botyard refuses any host operation the request does not enable, and the
-# machine's local policy (the Helm chart's `hostPolicy` value) must allow it
-# too. A self-hosted bot with no requested policy can use no policy-gated host
-# operation. Botyard is switching this check on; until then the request is
-# stored but not applied.
+# The platform stores the request; it is not applied until Botyard enables its
+# requested-policy check, and until then the machine's local policy (the Helm
+# chart's `hostPolicy` value) alone decides. Once the check is on, Botyard
+# refuses a policy-gated host call the request does not enable, and a bot with
+# no requested policy is refused every such call. It never covers a harness
+# using the runtime's local relay on the same machine.
 # Plan-time checks cover the API's schema and three daemon rules (browser owner,
 # absolute paths, display match); the daemon checks more when it loads a policy.
 # Remove `host_policy` (or set it to null) to clear it.

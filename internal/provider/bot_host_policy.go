@@ -34,13 +34,17 @@ import (
 //     read-only `host_policy_json` there, and a declared `host_policy` is a
 //     plan-time error.
 //   - On a SELF-HOSTED bot the API stores the policy exactly as given, never
-//     healed or defaulted, so it round-trips. The runtime gateway enforces it
-//     (PlatDev #6405): every host call is checked against the stored request
+//     healed or defaulted, so it round-trips. The runtime gateway can enforce
+//     it (PlatDev #6405), but the check ships OFF and is turned on by its own
+//     authorized change; until then the request is stored only and the docs
+//     must lead with that. Once on, each policy-gated gateway call for a
+//     self-hosted Botyard-native runtime is checked against the stored request
 //     before it reaches the machine, and a bot with no request is refused every
-//     policy-gated operation. botyardd still applies only its local
-//     BOTYARD_HOST_POLICY (the Helm chart's `hostPolicy`), so the effective
-//     policy is requested ∩ local. The gateway check ships switched off and is
-//     turned on by its own authorized change; the docs say so.
+//     such call. The marker, runtime-busy and runtime-maintenance operations
+//     are policy-independent, and a same-machine harness on the local relay is
+//     not covered. botyardd still applies only its local BOTYARD_HOST_POLICY
+//     (the Helm chart's `hostPolicy`), so the effective policy is
+//     requested ∩ local.
 //
 // Why it is validated at plan time: botyardd decodes a policy with unknown
 // fields and members refused, and a refusal is a fatal startup that
@@ -126,18 +130,23 @@ func hostPolicySchemaAttribute() schema.SingleNestedAttribute {
 		MarkdownDescription: "The host policy this bot **requests** from its self-hosted machine. Only " +
 			"valid with `hosting_type = \"self_hosted\"`; on a hosted bot the platform owns the policy and " +
 			"declaring this block is a plan-time error (read `host_policy_json` instead).\n\n" +
-			"**Enforced by Botyard, and it only narrows.** Botyard checks every host call against this request " +
-			"before sending it to the machine, and refuses an operation the request does not enable. A call " +
-			"it admits still needs the machine's local policy (`BOTYARD_HOST_POLICY`, the Helm chart's " +
-			"`hostPolicy` value) to allow it, and the tool must be assigned to the bot. **A self-hosted bot " +
-			"with no stored `host_policy`, or with `enabled` empty, is refused every host operation the policy " +
-			"controls**, so removing this block, or setting it to null, takes host access away. A change " +
-			"applies on the bot's next host call. `root`, `child_oom_score_adj` and the browser's paths are " +
-			"stored but not compared: the machine's local policy decides them. A call Botyard refuses never " +
-			"reaches the machine, so the runtime's host-tool audit log has no line for it.\n\n" +
-			"**Being switched on.** Until Botyard turns this check on, the request is stored but not applied, " +
-			"and host tools are allowed by tool assignment and the machine's local policy. Store a policy " +
-			"covering what each self-hosted bot needs before then.\n\n" +
+			"**Stored, and not applied until Botyard enables its requested-policy check.** Until then, the " +
+			"platform stores this request exactly as given and returns it, and setting, changing or clearing " +
+			"it grants or takes away nothing: the machine's local policy (`BOTYARD_HOST_POLICY`, the Helm " +
+			"chart's `hostPolicy` value) alone decides what the runtime performs. Store a policy covering what " +
+			"each self-hosted bot needs before the check is on.\n\n" +
+			"**Once the check is on**, Botyard's runtime gateway checks each policy-gated host call it sends to " +
+			"a self-hosted Botyard-native runtime against this request, before the call reaches the machine, " +
+			"and refuses an operation the request does not enable. A bot with no stored `host_policy`, or with " +
+			"`enabled` empty, is then refused every such call. The request only narrows: a call it admits " +
+			"still needs the machine's local policy to allow it. A change applies on the bot's next host call. " +
+			"Four operations on the runtime's in-memory state never consult either policy: setting and " +
+			"clearing the important marker, and the runtime busy and maintenance queries. The check does not " +
+			"cover a harness on the same machine that calls the runtime through its local relay; only the " +
+			"local policy applies there, so removing this block is not a revocation on that path. `root`, " +
+			"`child_oom_score_adj` and the browser's paths are stored but not compared: the machine's local " +
+			"policy decides them. A call Botyard refuses never reaches the machine, so the runtime's host-tool " +
+			"audit log has no line for it.\n\n" +
 			"The block is written whole on every change, never merged: a field left out is sent as its " +
 			"default or null. Removing the block, or setting `host_policy = null`, clears the stored policy. " +
 			"Removing the whole `native_config` block leaves it in place. A policy read by `terraform import` " +
@@ -187,9 +196,9 @@ func hostPolicySchemaAttribute() schema.SingleNestedAttribute {
 				Default:     setdefault.StaticValue(emptyStringSet()),
 				MarkdownDescription: "Absolute executables allowed through sudo. Empty (the default) means " +
 					"unrestricted: granting `sudo_exec` is the decision, and this list only restricts below it. " +
-					"When it is not empty, Botyard admits only a command given as an absolute path on it, since " +
-					"it cannot resolve a bare name against the machine's `PATH`. The machine's own list is checked " +
-					"separately; the two are never merged.",
+					"Once Botyard enables its requested-policy check, a non-empty list admits only a command given " +
+					"as an absolute path on it, since Botyard cannot resolve a bare name against the machine's " +
+					"`PATH`. The machine's own list is checked separately; the two are never merged.",
 			},
 			"child_oom_score_adj": schema.Int64Attribute{
 				Optional: true,
