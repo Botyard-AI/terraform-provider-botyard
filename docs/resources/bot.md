@@ -59,8 +59,12 @@ resource "botyard_bot" "researcher" {
 }
 
 # A self-hosted native bot can request a host policy for its own machine.
-# The platform stores the request; it is not yet enforced. The daemon still
-# runs on the operator's local policy (the Helm chart's `hostPolicy` value).
+# The platform stores the request; it is not applied until Botyard enables its
+# requested-policy check, and until then the machine's local policy (the Helm
+# chart's `hostPolicy` value) alone decides. Once the check is on, Botyard
+# refuses a policy-gated host call the request does not enable, and a bot with
+# no requested policy is refused every such call. It never covers a harness
+# using the runtime's local relay on the same machine.
 # Plan-time checks cover the API's schema and three daemon rules (browser owner,
 # absolute paths, display match); the daemon checks more when it loads a policy.
 # Remove `host_policy` (or set it to null) to clear it.
@@ -350,7 +354,9 @@ Optional:
 
 - `host_policy` (Attributes) The host policy this bot **requests** from its self-hosted machine. Only valid with `hosting_type = "self_hosted"`; on a hosted bot the platform owns the policy and declaring this block is a plan-time error (read `host_policy_json` instead).
 
-**Stored, not yet enforced.** The platform stores this request exactly as given and returns it, but nothing applies it to a self-hosted machine yet. The daemon runs on the operator's local policy (`BOTYARD_HOST_POLICY`, the Helm chart's `hostPolicy` value), and host tools are allowed by tool assignment and permissions. Setting, changing or clearing this block does not by itself grant or deny any host operation.
+**Stored, and not applied until Botyard enables its requested-policy check.** Until then, the platform stores this request exactly as given and returns it, and setting, changing or clearing it grants or takes away nothing: the machine's local policy (`BOTYARD_HOST_POLICY`, the Helm chart's `hostPolicy` value) alone decides what the runtime performs. Store a policy covering what each self-hosted bot needs before the check is on.
+
+**Once the check is on**, Botyard's runtime gateway checks each policy-gated host call it sends to a self-hosted Botyard-native runtime against this request, before the call reaches the machine, and refuses an operation the request does not enable. A bot with no stored `host_policy`, or with `enabled` empty, is then refused every such call. The request only narrows: a call it admits still needs the machine's local policy to allow it. A change applies on the bot's next host call. Four operations on the runtime's own state never consult either policy: setting and clearing the important marker, the runtime busy query, and the runtime maintenance control. The check does not cover a harness on the same machine that calls the runtime through its local relay; only the local policy applies there, so removing this block is not a revocation on that path. `root`, `child_oom_score_adj` and the browser's paths are stored but not compared: the machine's local policy decides them. A call Botyard refuses never reaches the machine, so the runtime's host-tool audit log has no line for it.
 
 The block is written whole on every change, never merged: a field left out is sent as its default or null. Removing the block, or setting `host_policy = null`, clears the stored policy. Removing the whole `native_config` block leaves it in place. A policy read by `terraform import` is not Terraform's to clear until Terraform has written one: left undeclared, it stays on the bot (with a plan warning).
 
@@ -373,9 +379,9 @@ Optional:
 - `browser` (Attributes) The daemon-owned browser. Unset means no browser. Requires `service_owner = "native"`. Every path must be absolute. (see [below for nested schema](#nestedatt--native_config--host_policy--browser))
 - `child_oom_score_adj` (Number) Linux OOM victim preference for every command the daemon spawns, from 1 to 1000. Unset means 500. Ignored off Linux.
 - `enabled` (Set of String) The daemon tools this bot requests, by policy variant: `read`, `write`, `patch`, `exec`, `process_status`, `process_cancel`, `sudo_exec`, `service_register`, `service_start`, `service_stop`, `service_restart`, `service_status`, `service_list`, `service_logs`, `service_unregister`. Empty (the default) means none, not all.
-- `root` (String) The file API root, an absolute path on the bot's machine. Required for any enabled host operation; unset means no file root.
+- `root` (String) The file API root, an absolute path on the bot's machine. Botyard stores it but does not compare it: the file root the bot gets is the one in the machine's local policy.
 - `service_owner` (String) Native service ownership: `native` (one daemon owns a separate native service namespace) or `disabled` (no turn capability, no host services). Unset means `disabled`.
-- `sudo_executables` (Set of String) Absolute executables allowed through sudo. Empty (the default) means unrestricted: granting `sudo_exec` is the decision, and this list only restricts below it.
+- `sudo_executables` (Set of String) Absolute executables allowed through sudo. Empty (the default) means unrestricted: granting `sudo_exec` is the decision, and this list only restricts below it. Once Botyard enables its requested-policy check, a non-empty list admits only a command given as an absolute path on it, since Botyard cannot resolve a bare name against the machine's `PATH`. The machine's own list is checked separately; the two are never merged.
 
 <a id="nestedatt--native_config--host_policy--browser"></a>
 ### Nested Schema for `native_config.host_policy.browser`
