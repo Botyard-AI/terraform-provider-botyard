@@ -44,12 +44,14 @@ import (
 // Why it is validated at plan time: botyardd decodes a policy with unknown
 // fields and members refused, and a refusal is a fatal startup that
 // crash-loops the bot (this took the hosted `jack` bot down once, where the
-// stored policy is rendered into the pod). Validating here keeps the stored
-// request one the daemon would accept, whatever delivers it. The vocabularies
-// (`enabled`, `service_owner`) come from the generated client
-// (internal/client/enums.gen.go), never from a list kept here. The few rules
-// the schema cannot express but the daemon refuses at startup (the
-// `_DAEMON_ONLY` fixtures of proto/testdata/host_policy) are checked in
+// stored policy is rendered into the pod). Validating here refuses, before
+// anything is stored, the mistakes we know the daemon refuses. It is a scoped
+// check, not a guarantee the daemon accepts the policy: the daemon checks more
+// when it loads one (display syntax, for example), and those checks stay the
+// daemon's. The vocabularies (`enabled`, `service_owner`) come from the
+// generated client (internal/client/enums.gen.go), never from a list kept here.
+// The three rules the schema cannot express but the daemon refuses at startup
+// (the `_DAEMON_ONLY` fixtures of proto/testdata/host_policy) are checked in
 // validateHostPolicyConfig.
 //
 // Why it is always written whole: the API replaces host_policy whole
@@ -133,8 +135,12 @@ func hostPolicySchemaAttribute() schema.SingleNestedAttribute {
 			"Removing the whole `native_config` block leaves it in place. A policy read by `terraform import` " +
 			"is not Terraform's to clear until Terraform has written one: left undeclared, it stays on the " +
 			"bot (with a plan warning).\n\n" +
-			"Values are validated at plan time against the API's vocabulary and the rules of the daemon's " +
-			"policy format, so the stored request is always one the daemon accepts.",
+			"At plan time the provider checks values against the API's schema (the `enabled` and " +
+			"`service_owner` vocabularies, ranges, required fields) and three rules of the daemon's policy " +
+			"format: a `browser` requires `service_owner = \"native\"`, every browser, helper and view path " +
+			"must be absolute, and `browser.display` must match the view's display. The daemon checks more " +
+			"when it loads a policy (for example the syntax of a display name), so passing these checks does " +
+			"not guarantee the daemon accepts it.",
 		Attributes: map[string]schema.Attribute{
 			"service_owner": schema.StringAttribute{
 				Optional: true,

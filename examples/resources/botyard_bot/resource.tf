@@ -37,8 +37,9 @@ resource "botyard_bot" "researcher" {
 # A self-hosted native bot can request a host policy for its own machine.
 # The platform stores the request; it is not yet enforced. The daemon still
 # runs on the operator's local policy (the Helm chart's `hostPolicy` value).
-# Values are checked at plan time, so the stored request is always one the
-# daemon accepts. Remove `host_policy` (or set it to null) to clear it.
+# Plan-time checks cover the API's schema and three daemon rules (browser owner,
+# absolute paths, display match); the daemon checks more when it loads a policy.
+# Remove `host_policy` (or set it to null) to clear it.
 resource "botyard_bot" "workstation" {
   name         = "Workstation Assistant"
   hosting_type = "self_hosted"
