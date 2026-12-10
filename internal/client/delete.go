@@ -105,3 +105,15 @@ func (c *ClientWithResponses) RemoveMcpServerMember(ctx context.Context, orgID, 
 func (c *ClientWithResponses) DeleteSchedule(ctx context.Context, orgID, botSlug, scheduleID string) (int, []byte, error) {
 	return deleteStatus(c.DeleteScheduleV1OrgsOrgIdBotsBotSlugSchedulesScheduleIdDelete(ctx, orgID, botSlug, scheduleID))
 }
+
+// RevokeBotWorkloadIdentities revokes workload identities by id, returning the
+// HTTP status and raw body without body parsing (see the package note above).
+// It is a POST rather than a DELETE because revocation is soft: the API keeps
+// the row, as REVOKED, for history and audit. 200 on success, including for an
+// id that was already revoked. The call is all or none: if any id is not a
+// workload identity in the org, nothing is revoked and it returns 404, which a
+// caller revoking a single id treats as already-gone.
+func (c *ClientWithResponses) RevokeBotWorkloadIdentities(ctx context.Context, orgID string, ids []string) (int, []byte, error) {
+	return deleteStatus(c.RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotsWorkloadIdentitiesRevokePost(
+		ctx, orgID, WorkloadIdentityRevokeRequest{Ids: ids}))
+}
