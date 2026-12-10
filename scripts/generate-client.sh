@@ -14,7 +14,7 @@ CLIENT_DIR="$ROOT/internal/client"
 SPEC="$CLIENT_DIR/openapi.json"
 
 # Tags the generated client covers. Widen as resources are added.
-KEEP_TAGS=(bots mcp-servers secret-policies skills bot-tools credentials tools bot-templates workforces suggestions packs schedules bot-files bot-tool-policies bot-devices)
+KEEP_TAGS=(bots mcp-servers secret-policies skills bot-tools credentials tools bot-templates workforces suggestions packs schedules bot-files bot-tool-policies bot-devices bot-workload-identities)
 
 # Paths dropped even though their tag is kept:
 #   - The MCP catalog endpoints pull in McpCatalogFormField schemas whose inline
@@ -34,7 +34,8 @@ KEEP_TAGS=(bots mcp-servers secret-policies skills bot-tools credentials tools b
 #     the botyard_skill managed resource. Still excluded:
 #       * /skills/search — the filter-DSL search endpoint; the singular
 #         botyard_skill data source filters the plain list by slug instead.
-#       * org credential CRUD-by-id + presets/oauth/test; the secret-bearing
+#       * org credential CRUD-by-id + presets/oauth (including the Codex device
+#         sign-in start/poll/cancel)/test; the secret-bearing
 #         bot-private create/delete; reorder; the per-link model PATCH — all out
 #         of scope for read-only discovery (see the credential_assignment notes).
 # Re-include either when the corresponding (authoring/secret-bearing) surface is
@@ -63,6 +64,8 @@ EXCLUDE_PATHS=(
   "/v1/orgs/{org_id}/credentials/{credential_id}"
   "/v1/orgs/{org_id}/credentials/{credential_id}/oauth/start"
   "/v1/orgs/{org_id}/credentials/{credential_id}/oauth/tokens"
+  "/v1/orgs/{org_id}/credentials/{credential_id}/oauth/device"
+  "/v1/orgs/{org_id}/credentials/{credential_id}/oauth/device/poll"
   "/v1/orgs/{org_id}/credentials/{credential_id}/test"
   "/v1/orgs/{org_id}/bots/{bot_slug}/credentials/private"
   "/v1/orgs/{org_id}/bots/{bot_slug}/credentials/private/{credential_id}"
