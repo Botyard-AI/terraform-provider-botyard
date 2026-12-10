@@ -3569,6 +3569,253 @@
         }
       }
     },
+    "/v1/orgs/{org_id}/bots/workload-identities": {
+      "post": {
+        "tags": [
+          "bot-workload-identities"
+        ],
+        "summary": "Create Bot Workload Identities",
+        "description": "Register workload identities for bots, all or none.\n\nEach identity binds a bot to an exact OIDC `(issuer, subject, audience)`\ntuple. A workload presenting a token with those claims, signed by the\nissuer's published keys, can then exchange it for a runtime session as the\nbot. Returns the new identities in request order.\n\nAll-or-nothing, in one transaction. The whole call is refused when:\n\n* a bot is not a live bot in this org \u2192 404;\n* a bot's profile does not use device identity, or the org is not enabled\n  for it \u2192 422 / 403;\n* the same tuple appears twice in the request \u2192 422\n  `workload_identity_duplicate_in_request`;\n* a bot has an enrolled device \u2192 409 `bot_has_enrolled_device`. A bot runs\n  on a device or on workload identities, not both; revoke the device first;\n* a tuple is already active on its bot \u2192 409 `workload_identity_already_active`;\n* a bot would hold more than 4 active identities \u2192 409\n  `workload_identity_limit_reached`.\n\nRegistering an identity does not invalidate any outstanding enrollment\ntoken; redeeming one for a bot with an active identity is refused.",
+        "operationId": "create_bot_workload_identities_v1_orgs__org_id__bots_workload_identities_post",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkloadIdentityCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkloadIdentityResponse"
+                  },
+                  "title": "Response Create Bot Workload Identities V1 Orgs  Org Id  Bots Workload Identities Post"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "bot-workload-identities"
+        ],
+        "summary": "List Bot Workload Identities",
+        "description": "List the org's workload identities, newest first.\n\nFilters are ANDed. Only identities of bots the caller may see are listed:\nowners see every bot's, anyone else only those of bots they may use. A\nrestricted bot's identities are as invisible as the bot itself.",
+        "operationId": "list_bot_workload_identities_v1_orgs__org_id__bots_workload_identities_get",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "bot_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                  },
+                  "maxItems": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only identities of these bots (repeatable)",
+              "title": "Bot Ids"
+            },
+            "description": "Only identities of these bots (repeatable)"
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                  },
+                  "maxItems": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only these identities (repeatable)",
+              "title": "Ids"
+            },
+            "description": "Only these identities (repeatable)"
+          },
+          {
+            "name": "include_revoked",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include revoked identities, which are excluded by default",
+              "default": false,
+              "title": "Include Revoked"
+            },
+            "description": "Include revoked identities, which are excluded by default"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_WorkloadIdentityResponse_"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org_id}/bots/workload-identities/revoke": {
+      "post": {
+        "tags": [
+          "bot-workload-identities"
+        ],
+        "summary": "Revoke Bot Workload Identities",
+        "description": "Revoke workload identities, all or none. *** THE BOT IS NOT TOUCHED. ***\n\nA revoked identity can no longer be exchanged for a session. Revoking a\nbot's **last** active identity also ends every live session of that bot's\nworkload runtime in the same transaction, so a connected workload is\ndropped within seconds rather than at its session's expiry.\n\nIdempotent: revoking an already-revoked identity keeps its original\n`revoked_at` and is still audited. Duplicate ids are collapsed. If any id\nis not a workload identity in this org, nothing is revoked and the call\nreturns 404.\n\nDeliberately not gated on the self-hosted-native org allowlist: revocation\nmust keep working for an org that was removed from it.",
+        "operationId": "revoke_bot_workload_identities_v1_orgs__org_id__bots_workload_identities_revoke_post",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkloadIdentityRevokeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadIdentityRevokeResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/orgs/{org_id}/bots": {
       "post": {
         "tags": [
@@ -38997,6 +39244,12 @@
             "$ref": "#/components/schemas/BotDeviceEnrollmentTokenInvalidatedContent"
           },
           {
+            "$ref": "#/components/schemas/BotWorkloadIdentityCreatedContent"
+          },
+          {
+            "$ref": "#/components/schemas/BotWorkloadIdentityRevokedContent"
+          },
+          {
             "$ref": "#/components/schemas/BotDeviceEnrollmentTokenReplayedContent"
           },
           {
@@ -39129,6 +39382,8 @@
             "bot_runtime.tool_policy.updated": "#/components/schemas/BotToolPolicyUpdatedContent",
             "bot_runtime.tool_policy_settings.updated": "#/components/schemas/BotToolPolicySettingsUpdatedContent",
             "bot_runtime.user_view_act.accepted": "#/components/schemas/BotRuntimeUserViewActAcceptedContent",
+            "bot_workload_identity.created": "#/components/schemas/BotWorkloadIdentityCreatedContent",
+            "bot_workload_identity.revoked": "#/components/schemas/BotWorkloadIdentityRevokedContent",
             "conversation.message.redacted": "#/components/schemas/ConversationMessageRedactedContent",
             "conversation.page_context.redacted": "#/components/schemas/ConversationPageContextRedactedContent",
             "conversation.questionnaire.submitted": "#/components/schemas/ConversationQuestionnaireSubmittedContent",
@@ -39702,6 +39957,8 @@
           "bot_device.enrolled",
           "bot_device.revoked",
           "bot_device.enrollment_token.invalidated",
+          "bot_workload_identity.created",
+          "bot_workload_identity.revoked",
           "bot_device.enrollment_token.replayed",
           "bot_device.assertion.denied",
           "billing.starter_credit_device.granted",
@@ -48578,6 +48835,86 @@
         ],
         "title": "BotVaultEntryResponse",
         "description": "A Runtime Vault entry as seen from a single bot's perspective.\n\n``assigned`` reflects an explicit ``BotSecretPolicyLink`` row; ``available``\nis the effective access (``assigned`` OR ``allow_all_bots``)."
+      },
+      "BotWorkloadIdentityCreatedContent": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "const": "bot_workload_identity.created",
+            "title": "Event Type",
+            "default": "bot_workload_identity.created"
+          },
+          "workload_identity_id": {
+            "type": "string",
+            "title": "Workload Identity Id"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workload_identity_id",
+          "issuer",
+          "subject",
+          "audience"
+        ],
+        "title": "BotWorkloadIdentityCreatedContent",
+        "description": "Typed content for registering a trusted OIDC workload identity on a bot.\n\nThe tuple is recorded in full: it is configuration, not a credential, and\n\"which cluster identity could act as this bot\" is the question the trail\nanswers."
+      },
+      "BotWorkloadIdentityRevokedContent": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "const": "bot_workload_identity.revoked",
+            "title": "Event Type",
+            "default": "bot_workload_identity.revoked"
+          },
+          "workload_identity_id": {
+            "type": "string",
+            "title": "Workload Identity Id"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience"
+          },
+          "newly_revoked": {
+            "type": "boolean",
+            "title": "Newly Revoked"
+          },
+          "revoked_session_count": {
+            "type": "integer",
+            "title": "Revoked Session Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "workload_identity_id",
+          "issuer",
+          "subject",
+          "audience",
+          "newly_revoked"
+        ],
+        "title": "BotWorkloadIdentityRevokedContent",
+        "description": "Typed content for revoking a workload identity.\n\n``revoked_session_count`` is the number of live sessions of the bot's\ndeviceless runtime this revoke ended. It is non-zero only on the event of\nthe bot's last active identity, so summing it over a batch never counts a\nsession twice."
       },
       "BotsFromPacks": {
         "properties": {
@@ -91325,6 +91662,44 @@
         ],
         "title": "PaginatedResponse[ToolServabilityResponse]"
       },
+      "PaginatedResponse_WorkloadIdentityResponse_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkloadIdentityResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Total number of items matching the query"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "description": "Whether more items exist beyond this page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "PaginatedResponse[WorkloadIdentityResponse]"
+      },
       "PaginationParams": {
         "properties": {
           "limit": {
@@ -117505,6 +117880,230 @@
         "title": "WorkforceViewUpdate",
         "description": "Sparse update for a caller-owned stored view."
       },
+      "WorkloadIdentityCreateRequest": {
+        "properties": {
+          "identities": {
+            "items": {
+              "$ref": "#/components/schemas/WorkloadIdentityInput"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Identities",
+            "description": "Identities to register"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identities"
+        ],
+        "title": "WorkloadIdentityCreateRequest",
+        "description": "Identities to register, all or none.\n\nA list, per the repo's batch convention: one identity is a list of one. The\ncall is one transaction: if any identity is refused, none is registered."
+      },
+      "WorkloadIdentityInput": {
+        "properties": {
+          "bot_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+            "title": "Bot Id",
+            "description": "Bot in this org the identity authenticates as"
+          },
+          "issuer": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "^[\\x21-\\x7E]+$",
+            "title": "Issuer",
+            "description": "OIDC issuer URL, compared exactly against the token's `iss` claim. Must be `https` with a host and no query, fragment or credentials"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[\\x21-\\x7E]+$",
+            "title": "Subject",
+            "description": "Expected `sub` claim, compared exactly. For a Kubernetes service account: `system:serviceaccount:<namespace>:<name>`"
+          },
+          "audience": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[\\x21-\\x7E]+$",
+            "title": "Audience",
+            "description": "Expected `aud` claim, compared exactly. Defaults to `botyard`",
+            "default": "botyard"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bot_id",
+          "issuer",
+          "subject"
+        ],
+        "title": "WorkloadIdentityInput",
+        "description": "One identity to register."
+      },
+      "WorkloadIdentityResponse": {
+        "properties": {
+          "workload_identity_id": {
+            "type": "string",
+            "title": "Workload Identity Id",
+            "description": "Unique workload identity identifier (UUID)"
+          },
+          "bot_id": {
+            "type": "string",
+            "title": "Bot Id",
+            "description": "Bot this identity authenticates as"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer",
+            "description": "OIDC issuer URL"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject",
+            "description": "Expected `sub` claim"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience",
+            "description": "Expected `aud` claim"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkloadIdentityStatus",
+            "description": "ACTIVE or REVOKED"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "When the identity was registered"
+          },
+          "created_by_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By User Id",
+            "description": "User who registered it; null when an API key did"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At",
+            "description": "When it was revoked"
+          },
+          "revoked_by_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked By User Id",
+            "description": "User who revoked it; null when an API key did or it is active"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At",
+            "description": "Last successful token exchange with this identity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workload_identity_id",
+          "bot_id",
+          "issuer",
+          "subject",
+          "audience",
+          "status",
+          "created_at"
+        ],
+        "title": "WorkloadIdentityResponse",
+        "description": "One registered workload identity."
+      },
+      "WorkloadIdentityRevokeRequest": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Ids",
+            "description": "IDs of workload identities in this org"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "WorkloadIdentityRevokeRequest",
+        "description": "Identities to revoke, all or none.\n\nDuplicate ids are collapsed. If any id is not a workload identity in this\norg, nothing is revoked and the call returns 404."
+      },
+      "WorkloadIdentityRevokeResponse": {
+        "properties": {
+          "identities": {
+            "items": {
+              "$ref": "#/components/schemas/WorkloadIdentityResponse"
+            },
+            "type": "array",
+            "title": "Identities",
+            "description": "Every requested identity, in request order, after the call"
+          },
+          "revoked_count": {
+            "type": "integer",
+            "title": "Revoked Count",
+            "description": "Identities this call moved from ACTIVE to REVOKED"
+          },
+          "revoked_session_count": {
+            "type": "integer",
+            "title": "Revoked Session Count",
+            "description": "Live runtime sessions ended because a bot was left with no active workload identity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identities",
+          "revoked_count",
+          "revoked_session_count"
+        ],
+        "title": "WorkloadIdentityRevokeResponse",
+        "description": "What the revoke did."
+      },
+      "WorkloadIdentityStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "revoked"
+        ],
+        "title": "WorkloadIdentityStatus",
+        "description": "Lifecycle of one registered workload identity.\n\nTwo members only. A row is ``ACTIVE`` from the instant it is created and\nrevocation is soft (status plus ``revoked_at``), so history and audit stay\njoinable. A revoked row never comes back: registering the same tuple again\ncreates a new row."
+      },
       "WorkspaceRef": {
         "properties": {
           "provider": {
@@ -121390,6 +121989,9 @@
     },
     {
       "name": "audit-events"
+    },
+    {
+      "name": "bot-workload-identities"
     },
     {
       "name": "bots"
