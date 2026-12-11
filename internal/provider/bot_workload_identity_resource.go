@@ -323,7 +323,7 @@ func (r *BotWorkloadIdentityResource) getBot(ctx context.Context, slugOrID strin
 // model stays in state, with a warning: its shared fields are all the
 // resource needs, and dropping it would make the next apply register a
 // duplicate of an identity that may still be live.
-func (r *BotWorkloadIdentityResource) getIdentity(ctx context.Context, id string, diags *diag.Diagnostics) *client.WorkloadIdentity {
+func (r *BotWorkloadIdentityResource) getIdentity(ctx context.Context, id string, diags *diag.Diagnostics) *client.DecodedWorkloadIdentity {
 	items, status, body, err := r.data.client.ListBotWorkloadIdentitiesByID(ctx, r.data.orgID, []string{id}, false)
 	if err != nil && status == 0 {
 		diags.AddError("Error reading bot workload identity", fmt.Sprintf("Reading workload identity %s failed: %s", id, err))
@@ -361,7 +361,7 @@ func (r *BotWorkloadIdentityResource) getIdentity(ctx context.Context, id string
 	return nil
 }
 
-func setWorkloadIdentityModel(m *BotWorkloadIdentityResourceModel, wi *client.WorkloadIdentity) {
+func setWorkloadIdentityModel(m *BotWorkloadIdentityResourceModel, wi *client.DecodedWorkloadIdentity) {
 	created := wi.CreatedAt
 	m.ID = types.StringValue(wi.WorkloadIdentityID)
 	m.BotID = types.StringValue(wi.BotID)

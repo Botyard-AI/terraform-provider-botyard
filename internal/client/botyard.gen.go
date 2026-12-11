@@ -10560,23 +10560,6 @@ type PackVersionSummary struct {
 // publishers and a public marketplace need no remodelling.
 type PackVisibility string
 
-// PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus defines model for PaginatedResponse_Annotated_Union_ActiveWorkloadIdentity__RevokedWorkloadIdentity___FieldInfo_annotation_NoneType__required_True__discriminator__status____.
-type PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus struct {
-	// HasMore Whether more items exist beyond this page
-	HasMore bool                                                                                                                                                `json:"has_more"`
-	Items   []PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item `json:"items"`
-	Limit   int                                                                                                                                                 `json:"limit"`
-	Offset  int                                                                                                                                                 `json:"offset"`
-
-	// Total Total number of items matching the query
-	Total int `json:"total"`
-}
-
-// PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item defines model for PaginatedResponse_Annotated_Union_ActiveWorkloadIdentity__RevokedWorkloadIdentity___FieldInfo_annotation_NoneType__required_True__discriminator__status____.items.Item.
-type PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item struct {
-	union json.RawMessage
-}
-
 // PaginatedResponseBotListItem defines model for PaginatedResponse_BotListItem_.
 type PaginatedResponseBotListItem struct {
 	// HasMore Whether more items exist beyond this page
@@ -10644,6 +10627,18 @@ type PaginatedResponseToolServabilityResponse struct {
 	Items   []ToolServabilityResponse `json:"items"`
 	Limit   int                       `json:"limit"`
 	Offset  int                       `json:"offset"`
+
+	// Total Total number of items matching the query
+	Total int `json:"total"`
+}
+
+// PaginatedResponseWorkloadIdentity defines model for PaginatedResponse_WorkloadIdentity_.
+type PaginatedResponseWorkloadIdentity struct {
+	// HasMore Whether more items exist beyond this page
+	HasMore bool               `json:"has_more"`
+	Items   []WorkloadIdentity `json:"items"`
+	Limit   int                `json:"limit"`
+	Offset  int                `json:"offset"`
 
 	// Total Total number of items matching the query
 	Total int `json:"total"`
@@ -14411,6 +14406,11 @@ type WorkforceViewUpdate struct {
 	State *WorkforceViewState `json:"state,omitempty"`
 }
 
+// WorkloadIdentity defines model for WorkloadIdentity.
+type WorkloadIdentity struct {
+	union json.RawMessage
+}
+
 // WorkloadIdentityCreateRequest Identities to register, all or none.
 //
 // A list, per the repo's batch convention: one identity is a list of one. The
@@ -14428,7 +14428,7 @@ type WorkloadIdentityInput struct {
 	// BotId Bot in this org the identity authenticates as
 	BotId string `json:"bot_id"`
 
-	// Issuer OIDC issuer URL, compared exactly against the token's `iss` claim. Must be `https` with a host and no query, fragment or credentials
+	// Issuer OIDC issuer URL, compared exactly against the token's `iss` claim. Must be `https` with a valid DNS host name or IP address, an optional valid port, a path of valid URI syntax, and no query, fragment or credentials. Stored exactly as sent
 	Issuer string `json:"issuer"`
 
 	// Subject Expected `sub` claim, compared exactly. For a Kubernetes service account: `system:serviceaccount:<namespace>:<name>`
@@ -14447,18 +14447,13 @@ type WorkloadIdentityRevokeRequest struct {
 // WorkloadIdentityRevokeResponse What the revoke did.
 type WorkloadIdentityRevokeResponse struct {
 	// Identities Every requested identity, in request order, after the call
-	Identities []WorkloadIdentityRevokeResponse_Identities_Item `json:"identities"`
+	Identities []WorkloadIdentity `json:"identities"`
 
 	// RevokedCount Identities this call moved from ACTIVE to REVOKED
 	RevokedCount int `json:"revoked_count"`
 
 	// RevokedSessionCount Live runtime sessions ended because a bot was left with no active workload identity
 	RevokedSessionCount int `json:"revoked_session_count"`
-}
-
-// WorkloadIdentityRevokeResponse_Identities_Item defines model for WorkloadIdentityRevokeResponse.identities.Item.
-type WorkloadIdentityRevokeResponse_Identities_Item struct {
-	union json.RawMessage
 }
 
 // WorkspaceStorageMetrics defines model for WorkspaceStorageMetrics.
@@ -14491,10 +14486,10 @@ type ListBotToolUsageV1OrgsOrgIdBotToolUsageGetParams struct {
 
 // ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetParams defines parameters for ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGet.
 type ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetParams struct {
-	// BotIds Only identities of these bots (repeatable)
+	// BotIds Only identities of these bots. Repeat the parameter for each bot (1-100 values). Omit it for every bot. A UUID repeated, in any letter case, counts once
 	BotIds *[]string `form:"bot_ids,omitempty" json:"bot_ids,omitempty"`
 
-	// Ids Only these identities (repeatable)
+	// Ids Only these identities. Repeat the parameter for each id (1-100 values). Omit it for every identity. A UUID repeated, in any letter case, counts once
 	Ids *[]string `form:"ids,omitempty" json:"ids,omitempty"`
 
 	// IncludeRevoked Include revoked identities, which are excluded by default
@@ -22855,95 +22850,6 @@ func (t *PackVersionConnectionPreview_Connections_Item) UnmarshalJSON(b []byte) 
 	return err
 }
 
-// AsActiveWorkloadIdentity returns the union data inside the PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item as a ActiveWorkloadIdentity
-func (t PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item) AsActiveWorkloadIdentity() (ActiveWorkloadIdentity, error) {
-	var body ActiveWorkloadIdentity
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromActiveWorkloadIdentity overwrites any union data inside the PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item as the provided ActiveWorkloadIdentity
-func (t *PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item) FromActiveWorkloadIdentity(v ActiveWorkloadIdentity) error {
-	v.Status = "active"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeActiveWorkloadIdentity performs a merge with any union data inside the PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item, using the provided ActiveWorkloadIdentity
-func (t *PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item) MergeActiveWorkloadIdentity(v ActiveWorkloadIdentity) error {
-	v.Status = "active"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsRevokedWorkloadIdentity returns the union data inside the PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item as a RevokedWorkloadIdentity
-func (t PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item) AsRevokedWorkloadIdentity() (RevokedWorkloadIdentity, error) {
-	var body RevokedWorkloadIdentity
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromRevokedWorkloadIdentity overwrites any union data inside the PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item as the provided RevokedWorkloadIdentity
-func (t *PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item) FromRevokedWorkloadIdentity(v RevokedWorkloadIdentity) error {
-	v.Status = "revoked"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeRevokedWorkloadIdentity performs a merge with any union data inside the PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item, using the provided RevokedWorkloadIdentity
-func (t *PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item) MergeRevokedWorkloadIdentity(v RevokedWorkloadIdentity) error {
-	v.Status = "revoked"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item) Discriminator() (string, error) {
-	var discriminator struct {
-		Discriminator string `json:"status"`
-	}
-	err := json.Unmarshal(t.union, &discriminator)
-	return discriminator.Discriminator, err
-}
-
-func (t PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item) ValueByDiscriminator() (interface{}, error) {
-	discriminator, err := t.Discriminator()
-	if err != nil {
-		return nil, err
-	}
-	switch discriminator {
-	case "active":
-		return t.AsActiveWorkloadIdentity()
-	case "revoked":
-		return t.AsRevokedWorkloadIdentity()
-	default:
-		return nil, errors.New("unknown discriminator value: " + discriminator)
-	}
-}
-
-func (t PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
 // AsPlannedMcpConnection returns the union data inside the PlannedInstall_Connections_Item as a PlannedMcpConnection
 func (t PlannedInstall_Connections_Item) AsPlannedMcpConnection() (PlannedMcpConnection, error) {
 	var body PlannedMcpConnection
@@ -24854,23 +24760,23 @@ func (t *ToolsConfig_ElevatedAllowFrom_Item) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// AsActiveWorkloadIdentity returns the union data inside the WorkloadIdentityRevokeResponse_Identities_Item as a ActiveWorkloadIdentity
-func (t WorkloadIdentityRevokeResponse_Identities_Item) AsActiveWorkloadIdentity() (ActiveWorkloadIdentity, error) {
+// AsActiveWorkloadIdentity returns the union data inside the WorkloadIdentity as a ActiveWorkloadIdentity
+func (t WorkloadIdentity) AsActiveWorkloadIdentity() (ActiveWorkloadIdentity, error) {
 	var body ActiveWorkloadIdentity
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromActiveWorkloadIdentity overwrites any union data inside the WorkloadIdentityRevokeResponse_Identities_Item as the provided ActiveWorkloadIdentity
-func (t *WorkloadIdentityRevokeResponse_Identities_Item) FromActiveWorkloadIdentity(v ActiveWorkloadIdentity) error {
+// FromActiveWorkloadIdentity overwrites any union data inside the WorkloadIdentity as the provided ActiveWorkloadIdentity
+func (t *WorkloadIdentity) FromActiveWorkloadIdentity(v ActiveWorkloadIdentity) error {
 	v.Status = "active"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeActiveWorkloadIdentity performs a merge with any union data inside the WorkloadIdentityRevokeResponse_Identities_Item, using the provided ActiveWorkloadIdentity
-func (t *WorkloadIdentityRevokeResponse_Identities_Item) MergeActiveWorkloadIdentity(v ActiveWorkloadIdentity) error {
+// MergeActiveWorkloadIdentity performs a merge with any union data inside the WorkloadIdentity, using the provided ActiveWorkloadIdentity
+func (t *WorkloadIdentity) MergeActiveWorkloadIdentity(v ActiveWorkloadIdentity) error {
 	v.Status = "active"
 	b, err := json.Marshal(v)
 	if err != nil {
@@ -24882,23 +24788,23 @@ func (t *WorkloadIdentityRevokeResponse_Identities_Item) MergeActiveWorkloadIden
 	return err
 }
 
-// AsRevokedWorkloadIdentity returns the union data inside the WorkloadIdentityRevokeResponse_Identities_Item as a RevokedWorkloadIdentity
-func (t WorkloadIdentityRevokeResponse_Identities_Item) AsRevokedWorkloadIdentity() (RevokedWorkloadIdentity, error) {
+// AsRevokedWorkloadIdentity returns the union data inside the WorkloadIdentity as a RevokedWorkloadIdentity
+func (t WorkloadIdentity) AsRevokedWorkloadIdentity() (RevokedWorkloadIdentity, error) {
 	var body RevokedWorkloadIdentity
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromRevokedWorkloadIdentity overwrites any union data inside the WorkloadIdentityRevokeResponse_Identities_Item as the provided RevokedWorkloadIdentity
-func (t *WorkloadIdentityRevokeResponse_Identities_Item) FromRevokedWorkloadIdentity(v RevokedWorkloadIdentity) error {
+// FromRevokedWorkloadIdentity overwrites any union data inside the WorkloadIdentity as the provided RevokedWorkloadIdentity
+func (t *WorkloadIdentity) FromRevokedWorkloadIdentity(v RevokedWorkloadIdentity) error {
 	v.Status = "revoked"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeRevokedWorkloadIdentity performs a merge with any union data inside the WorkloadIdentityRevokeResponse_Identities_Item, using the provided RevokedWorkloadIdentity
-func (t *WorkloadIdentityRevokeResponse_Identities_Item) MergeRevokedWorkloadIdentity(v RevokedWorkloadIdentity) error {
+// MergeRevokedWorkloadIdentity performs a merge with any union data inside the WorkloadIdentity, using the provided RevokedWorkloadIdentity
+func (t *WorkloadIdentity) MergeRevokedWorkloadIdentity(v RevokedWorkloadIdentity) error {
 	v.Status = "revoked"
 	b, err := json.Marshal(v)
 	if err != nil {
@@ -24910,7 +24816,7 @@ func (t *WorkloadIdentityRevokeResponse_Identities_Item) MergeRevokedWorkloadIde
 	return err
 }
 
-func (t WorkloadIdentityRevokeResponse_Identities_Item) Discriminator() (string, error) {
+func (t WorkloadIdentity) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"status"`
 	}
@@ -24918,7 +24824,7 @@ func (t WorkloadIdentityRevokeResponse_Identities_Item) Discriminator() (string,
 	return discriminator.Discriminator, err
 }
 
-func (t WorkloadIdentityRevokeResponse_Identities_Item) ValueByDiscriminator() (interface{}, error) {
+func (t WorkloadIdentity) ValueByDiscriminator() (interface{}, error) {
 	discriminator, err := t.Discriminator()
 	if err != nil {
 		return nil, err
@@ -24933,12 +24839,12 @@ func (t WorkloadIdentityRevokeResponse_Identities_Item) ValueByDiscriminator() (
 	}
 }
 
-func (t WorkloadIdentityRevokeResponse_Identities_Item) MarshalJSON() ([]byte, error) {
+func (t WorkloadIdentity) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
 }
 
-func (t *WorkloadIdentityRevokeResponse_Identities_Item) UnmarshalJSON(b []byte) error {
+func (t *WorkloadIdentity) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -37079,7 +36985,7 @@ func (r ListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse) StatusCode() int {
 type ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetResponse struct {
 	Body                          []byte
 	HTTPResponse                  *http.Response
-	JSON200                       *PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus
+	JSON200                       *PaginatedResponseWorkloadIdentity
 	ApplicationproblemJSONDefault *ProblemDetails
 }
 
@@ -37102,11 +37008,8 @@ func (r ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetResponse) St
 type CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostResponse struct {
 	Body                          []byte
 	HTTPResponse                  *http.Response
-	JSON201                       *[]CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPost_201_Item
+	JSON201                       *[]WorkloadIdentity
 	ApplicationproblemJSONDefault *ProblemDetails
-}
-type CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPost_201_Item struct {
-	union json.RawMessage
 }
 
 // Status returns HTTPResponse.Status
@@ -42760,7 +42663,7 @@ func ParseListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetResponse(r
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus
+		var dest PaginatedResponseWorkloadIdentity
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -42793,7 +42696,7 @@ func ParseCreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostRespons
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest []CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPost_201_Item
+		var dest []WorkloadIdentity
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
