@@ -83,8 +83,10 @@ func (r *BotWorkloadIdentityResource) Schema(_ context.Context, _ resource.Schem
 			"Each resource is one identity. A bot may hold at most 4 active identities. " +
 			"A bot authenticates either with an enrolled device or with workload identities, never both: " +
 			"creating an identity for a bot that has an enrolled device fails until that device is revoked.\n\n" +
-			"The API has no update, so changing any argument replaces the identity: the new one is registered and the old one revoked. " +
+			"The API has no update, so changing any argument replaces the identity. " +
 			"Destroying the resource revokes the identity, which ends the bot's live runtime sessions if it was the bot's last active identity. " +
+			"By default Terraform revokes the old identity before registering the new one, so a replacement of a bot's only identity interrupts its runtime; " +
+			"set `lifecycle { create_before_destroy = true }` to register the new identity first (the bot then briefly holds both, which counts toward the limit of 4). " +
 			"An identity revoked outside Terraform is removed from state on refresh and registered again on the next apply.\n\n" +
 			"**Requirements:** the organization must be on Botyard's self-hosted allowlist, and the provider's API key needs the **Owner** role " +
 			"(`bot:bot.create`) to create and revoke identities. Reading needs `bot:bot.read`.\n\n" +
