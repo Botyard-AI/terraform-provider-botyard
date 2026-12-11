@@ -177,6 +177,7 @@ func (p *BotyardProvider) Resources(_ context.Context) []func() resource.Resourc
 		NewBotSkillAssignmentResource,
 		NewBotToolAssignmentResource,
 		NewBotToolPolicyResource,
+		NewBotWorkloadIdentityResource,
 		NewMcpServerResource,
 		NewMcpServerMemberResource,
 		NewSkillResource,

@@ -31,6 +31,7 @@ those.
 | [`botyard_bot_credential_assignment`](https://registry.terraform.io/providers/Botyard-AI/botyard/latest/docs/resources/bot_credential_assignment) | Which organization credentials a bot uses, per scope | [Provider credentials](https://docs.botyard.io/docs/provider-credentials) |
 | [`botyard_bot_skill_assignment`](https://registry.terraform.io/providers/Botyard-AI/botyard/latest/docs/resources/bot_skill_assignment) | Which skills are assigned to a bot | — |
 | [`botyard_bot_tool_assignment`](https://registry.terraform.io/providers/Botyard-AI/botyard/latest/docs/resources/bot_tool_assignment) | Which tools are assigned to a bot | — |
+| [`botyard_bot_workload_identity`](https://registry.terraform.io/providers/Botyard-AI/botyard/latest/docs/resources/bot_workload_identity) | An OIDC workload identity a self-hosted bot's runtime authenticates with instead of an enrolled device | — |
 | [`botyard_skill`](https://registry.terraform.io/providers/Botyard-AI/botyard/latest/docs/resources/skill) | An organization skill and its files | — |
 | [`botyard_mcp_server`](https://registry.terraform.io/providers/Botyard-AI/botyard/latest/docs/resources/mcp_server) | An organization MCP server | [MCP setup templates](https://docs.botyard.io/docs/mcp-setup-templates) |
 | [`botyard_mcp_server_member`](https://registry.terraform.io/providers/Botyard-AI/botyard/latest/docs/resources/mcp_server_member) | One member of an MCP server's member list | [MCP setup templates](https://docs.botyard.io/docs/mcp-setup-templates) |

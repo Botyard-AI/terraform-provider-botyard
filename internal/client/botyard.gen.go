@@ -24,6 +24,11 @@ const (
 	BearerAuthScopes = "BearerAuth.Scopes"
 )
 
+// Defines values for ActiveWorkloadIdentityStatus.
+const (
+	ActiveWorkloadIdentityStatusActive ActiveWorkloadIdentityStatus = "active"
+)
+
 // Defines values for ActorType.
 const (
 	ActorTypeApiKey      ActorType = "api_key"
@@ -1752,6 +1757,11 @@ const (
 	ResourceWorkflowRun          Resource = "workflow_run"
 )
 
+// Defines values for RevokedWorkloadIdentityStatus.
+const (
+	RevokedWorkloadIdentityStatusRevoked RevokedWorkloadIdentityStatus = "revoked"
+)
+
 // Defines values for RunActionKind.
 const (
 	RunActionKindRun RunActionKind = "run"
@@ -2272,6 +2282,39 @@ type ActiveHoursConfigPatch struct {
 	// ToTime End time in HH:MM format
 	ToTime nullable.Nullable[SparseActiveHoursConfigPatchToTime] `json:"to_time,omitempty"`
 }
+
+// ActiveWorkloadIdentity A workload identity that can currently be exchanged for a session.
+type ActiveWorkloadIdentity struct {
+	// Audience Expected `aud` claim
+	Audience string `json:"audience"`
+
+	// BotId Bot this identity authenticates as
+	BotId string `json:"bot_id"`
+
+	// CreatedAt When the identity was registered
+	CreatedAt time.Time `json:"created_at"`
+
+	// CreatedByUserId User who registered it; null when an API key did
+	CreatedByUserId *string `json:"created_by_user_id"`
+
+	// Issuer OIDC issuer URL
+	Issuer string `json:"issuer"`
+
+	// LastUsedAt Last successful token exchange with this identity; null if never used
+	LastUsedAt *time.Time `json:"last_used_at"`
+
+	// Status Discriminator: the identity is active.
+	Status ActiveWorkloadIdentityStatus `json:"status"`
+
+	// Subject Expected `sub` claim
+	Subject string `json:"subject"`
+
+	// WorkloadIdentityId Unique workload identity identifier (UUID)
+	WorkloadIdentityId string `json:"workload_identity_id"`
+}
+
+// ActiveWorkloadIdentityStatus Discriminator: the identity is active.
+type ActiveWorkloadIdentityStatus string
 
 // ActorType Type of an authenticated principal or a message author.
 //
@@ -10497,6 +10540,18 @@ type PaginatedResponseToolServabilityResponse struct {
 	Total int `json:"total"`
 }
 
+// PaginatedResponseWorkloadIdentity defines model for PaginatedResponse_WorkloadIdentity_.
+type PaginatedResponseWorkloadIdentity struct {
+	// HasMore Whether more items exist beyond this page
+	HasMore bool               `json:"has_more"`
+	Items   []WorkloadIdentity `json:"items"`
+	Limit   int                `json:"limit"`
+	Offset  int                `json:"offset"`
+
+	// Total Total number of items matching the query
+	Total int `json:"total"`
+}
+
 // PaginationParams Query parameters for offset-based paginated endpoints.
 type PaginationParams struct {
 	// Limit Items per page
@@ -11495,6 +11550,45 @@ type RetryPolicy struct {
 	// Max Retries after the first attempt.
 	Max int `json:"max"`
 }
+
+// RevokedWorkloadIdentity A revoked workload identity. Revocation is final.
+type RevokedWorkloadIdentity struct {
+	// Audience Expected `aud` claim
+	Audience string `json:"audience"`
+
+	// BotId Bot this identity authenticates as
+	BotId string `json:"bot_id"`
+
+	// CreatedAt When the identity was registered
+	CreatedAt time.Time `json:"created_at"`
+
+	// CreatedByUserId User who registered it; null when an API key did
+	CreatedByUserId *string `json:"created_by_user_id"`
+
+	// Issuer OIDC issuer URL
+	Issuer string `json:"issuer"`
+
+	// LastUsedAt Last successful token exchange with this identity; null if never used
+	LastUsedAt *time.Time `json:"last_used_at"`
+
+	// RevokedAt When it was revoked
+	RevokedAt time.Time `json:"revoked_at"`
+
+	// RevokedByUserId User who revoked it; null when an API key did
+	RevokedByUserId *string `json:"revoked_by_user_id"`
+
+	// Status Discriminator: the identity is revoked.
+	Status RevokedWorkloadIdentityStatus `json:"status"`
+
+	// Subject Expected `sub` claim
+	Subject string `json:"subject"`
+
+	// WorkloadIdentityId Unique workload identity identifier (UUID)
+	WorkloadIdentityId string `json:"workload_identity_id"`
+}
+
+// RevokedWorkloadIdentityStatus Discriminator: the identity is revoked.
+type RevokedWorkloadIdentityStatus string
 
 // RunAction Nothing to ask: “run_setups“ creates the server or starts the authorisation.
 type RunAction struct {
@@ -14220,6 +14314,56 @@ type WorkforceViewUpdate struct {
 	State *WorkforceViewState `json:"state,omitempty"`
 }
 
+// WorkloadIdentity defines model for WorkloadIdentity.
+type WorkloadIdentity struct {
+	union json.RawMessage
+}
+
+// WorkloadIdentityCreateRequest Identities to register, all or none.
+//
+// A list, per the repo's batch convention: one identity is a list of one. The
+// call is one transaction: if any identity is refused, none is registered.
+type WorkloadIdentityCreateRequest struct {
+	// Identities Identities to register
+	Identities []WorkloadIdentityInput `json:"identities"`
+}
+
+// WorkloadIdentityInput One identity to register.
+type WorkloadIdentityInput struct {
+	// Audience Expected `aud` claim, compared exactly. Defaults to `botyard`
+	Audience *string `json:"audience,omitempty"`
+
+	// BotId Bot in this org the identity authenticates as
+	BotId string `json:"bot_id"`
+
+	// Issuer OIDC issuer URL, compared exactly against the token's `iss` claim. Must be `https` with a valid DNS host name or IP address, an optional valid port, a path of valid URI syntax, and no query, fragment or credentials. Stored exactly as sent
+	Issuer string `json:"issuer"`
+
+	// Subject Expected `sub` claim, compared exactly. For a Kubernetes service account: `system:serviceaccount:<namespace>:<name>`
+	Subject string `json:"subject"`
+}
+
+// WorkloadIdentityRevokeRequest Identities to revoke, all or none.
+//
+// Duplicate ids are collapsed. If any id is not a workload identity in this
+// org, nothing is revoked and the call returns 404.
+type WorkloadIdentityRevokeRequest struct {
+	// Ids IDs of workload identities in this org
+	Ids []string `json:"ids"`
+}
+
+// WorkloadIdentityRevokeResponse What the revoke did.
+type WorkloadIdentityRevokeResponse struct {
+	// Identities Every requested identity, in request order, after the call
+	Identities []WorkloadIdentity `json:"identities"`
+
+	// RevokedCount Identities this call moved from ACTIVE to REVOKED
+	RevokedCount int `json:"revoked_count"`
+
+	// RevokedSessionCount Live runtime sessions ended because a bot was left with no active workload identity
+	RevokedSessionCount int `json:"revoked_session_count"`
+}
+
 // WorkspaceStorageMetrics defines model for WorkspaceStorageMetrics.
 type WorkspaceStorageMetrics struct {
 	// AvailableBytes Bytes available to an unprivileged writer (`f_bavail`), which is what the
@@ -14246,6 +14390,20 @@ type GetBotDetailsV1OrgsOrgIdBotDetailsGetParams struct {
 type ListBotToolUsageV1OrgsOrgIdBotToolUsageGetParams struct {
 	// BotSlugs Bots to rank tools for (repeatable): slugs, or bot ids. A bot named twice is rejected with 422. All-or-nothing: a bot that does not exist, or that the caller may not see, fails the whole read with the same 404.
 	BotSlugs []string `form:"bot_slugs" json:"bot_slugs"`
+}
+
+// ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetParams defines parameters for ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGet.
+type ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetParams struct {
+	// BotIds Only identities of these bots. Repeat the parameter for each bot (1-100 values). Omit it for every bot. A UUID repeated, in any letter case, counts once
+	BotIds *[]string `form:"bot_ids,omitempty" json:"bot_ids,omitempty"`
+
+	// Ids Only these identities. Repeat the parameter for each id (1-100 values). Omit it for every identity. A UUID repeated, in any letter case, counts once
+	Ids *[]string `form:"ids,omitempty" json:"ids,omitempty"`
+
+	// IncludeRevoked Include revoked identities, which are excluded by default
+	IncludeRevoked *bool `form:"include_revoked,omitempty" json:"include_revoked,omitempty"`
+	Limit          *int  `form:"limit,omitempty" json:"limit,omitempty"`
+	Offset         *int  `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
 // ListBotsV1OrgsOrgIdBotsGetParams defines parameters for ListBotsV1OrgsOrgIdBotsGet.
@@ -14408,6 +14566,12 @@ type ListTasksV1OrgsOrgIdWorkforcesWorkforceSlugTasksGetParams struct {
 	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
 	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
 }
+
+// CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostJSONRequestBody defines body for CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPost for application/json ContentType.
+type CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostJSONRequestBody = WorkloadIdentityCreateRequest
+
+// RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostJSONRequestBody defines body for RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePost for application/json ContentType.
+type RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostJSONRequestBody = WorkloadIdentityRevokeRequest
 
 // CreateBotV1OrgsOrgIdBotsPostJSONRequestBody defines body for CreateBotV1OrgsOrgIdBotsPost for application/json ContentType.
 type CreateBotV1OrgsOrgIdBotsPostJSONRequestBody = BotCreate
@@ -24501,6 +24665,95 @@ func (t *ToolsConfig_ElevatedAllowFrom_Item) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsActiveWorkloadIdentity returns the union data inside the WorkloadIdentity as a ActiveWorkloadIdentity
+func (t WorkloadIdentity) AsActiveWorkloadIdentity() (ActiveWorkloadIdentity, error) {
+	var body ActiveWorkloadIdentity
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromActiveWorkloadIdentity overwrites any union data inside the WorkloadIdentity as the provided ActiveWorkloadIdentity
+func (t *WorkloadIdentity) FromActiveWorkloadIdentity(v ActiveWorkloadIdentity) error {
+	v.Status = "active"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeActiveWorkloadIdentity performs a merge with any union data inside the WorkloadIdentity, using the provided ActiveWorkloadIdentity
+func (t *WorkloadIdentity) MergeActiveWorkloadIdentity(v ActiveWorkloadIdentity) error {
+	v.Status = "active"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRevokedWorkloadIdentity returns the union data inside the WorkloadIdentity as a RevokedWorkloadIdentity
+func (t WorkloadIdentity) AsRevokedWorkloadIdentity() (RevokedWorkloadIdentity, error) {
+	var body RevokedWorkloadIdentity
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRevokedWorkloadIdentity overwrites any union data inside the WorkloadIdentity as the provided RevokedWorkloadIdentity
+func (t *WorkloadIdentity) FromRevokedWorkloadIdentity(v RevokedWorkloadIdentity) error {
+	v.Status = "revoked"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRevokedWorkloadIdentity performs a merge with any union data inside the WorkloadIdentity, using the provided RevokedWorkloadIdentity
+func (t *WorkloadIdentity) MergeRevokedWorkloadIdentity(v RevokedWorkloadIdentity) error {
+	v.Status = "revoked"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t WorkloadIdentity) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"status"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t WorkloadIdentity) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "active":
+		return t.AsActiveWorkloadIdentity()
+	case "revoked":
+		return t.AsRevokedWorkloadIdentity()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t WorkloadIdentity) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *WorkloadIdentity) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // RequestEditorFn  is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
 
@@ -24582,6 +24835,19 @@ type ClientInterface interface {
 
 	// ListBotToolUsageV1OrgsOrgIdBotToolUsageGet request
 	ListBotToolUsageV1OrgsOrgIdBotToolUsageGet(ctx context.Context, orgId string, params *ListBotToolUsageV1OrgsOrgIdBotToolUsageGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGet request
+	ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGet(ctx context.Context, orgId string, params *ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostWithBody request with any body
+	CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPost(ctx context.Context, orgId string, body CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostWithBody request with any body
+	RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePost(ctx context.Context, orgId string, body RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListBotsV1OrgsOrgIdBotsGet request
 	ListBotsV1OrgsOrgIdBotsGet(ctx context.Context, orgId string, params *ListBotsV1OrgsOrgIdBotsGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -25204,6 +25470,66 @@ func (c *Client) ListBotTemplatesV1OrgsOrgIdBotTemplatesGet(ctx context.Context,
 
 func (c *Client) ListBotToolUsageV1OrgsOrgIdBotToolUsageGet(ctx context.Context, orgId string, params *ListBotToolUsageV1OrgsOrgIdBotToolUsageGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListBotToolUsageV1OrgsOrgIdBotToolUsageGetRequest(c.Server, orgId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGet(ctx context.Context, orgId string, params *ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetRequest(c.Server, orgId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostRequestWithBody(c.Server, orgId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPost(ctx context.Context, orgId string, body CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostRequest(c.Server, orgId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostWithBody(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostRequestWithBody(c.Server, orgId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePost(ctx context.Context, orgId string, body RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostRequest(c.Server, orgId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -28024,6 +28350,220 @@ func NewListBotToolUsageV1OrgsOrgIdBotToolUsageGetRequest(server string, orgId s
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetRequest generates requests for ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGet
+func NewListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetRequest(server string, orgId string, params *ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bot-workload-identities", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.BotIds != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "bot_ids", runtime.ParamLocationQuery, *params.BotIds); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Ids != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "ids", runtime.ParamLocationQuery, *params.Ids); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.IncludeRevoked != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "include_revoked", runtime.ParamLocationQuery, *params.IncludeRevoked); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "limit", runtime.ParamLocationQuery, *params.Limit); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Offset != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "offset", runtime.ParamLocationQuery, *params.Offset); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostRequest calls the generic CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPost builder with application/json body
+func NewCreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostRequest(server string, orgId string, body CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostRequestWithBody(server, orgId, "application/json", bodyReader)
+}
+
+// NewCreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostRequestWithBody generates requests for CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPost with any type of body
+func NewCreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostRequestWithBody(server string, orgId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bot-workload-identities", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostRequest calls the generic RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePost builder with application/json body
+func NewRevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostRequest(server string, orgId string, body RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostRequestWithBody(server, orgId, "application/json", bodyReader)
+}
+
+// NewRevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostRequestWithBody generates requests for RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePost with any type of body
+func NewRevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostRequestWithBody(server string, orgId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bot-workload-identities/revoke", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -35582,6 +36122,19 @@ type ClientWithResponsesInterface interface {
 	// ListBotToolUsageV1OrgsOrgIdBotToolUsageGetWithResponse request
 	ListBotToolUsageV1OrgsOrgIdBotToolUsageGetWithResponse(ctx context.Context, orgId string, params *ListBotToolUsageV1OrgsOrgIdBotToolUsageGetParams, reqEditors ...RequestEditorFn) (*ListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse, error)
 
+	// ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetWithResponse request
+	ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetWithResponse(ctx context.Context, orgId string, params *ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetParams, reqEditors ...RequestEditorFn) (*ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetResponse, error)
+
+	// CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostWithBodyWithResponse request with any body
+	CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostResponse, error)
+
+	CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostWithResponse(ctx context.Context, orgId string, body CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostResponse, error)
+
+	// RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostWithBodyWithResponse request with any body
+	RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostResponse, error)
+
+	RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostWithResponse(ctx context.Context, orgId string, body RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostJSONRequestBody, reqEditors ...RequestEditorFn) (*RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostResponse, error)
+
 	// ListBotsV1OrgsOrgIdBotsGetWithResponse request
 	ListBotsV1OrgsOrgIdBotsGetWithResponse(ctx context.Context, orgId string, params *ListBotsV1OrgsOrgIdBotsGetParams, reqEditors ...RequestEditorFn) (*ListBotsV1OrgsOrgIdBotsGetResponse, error)
 
@@ -36240,6 +36793,75 @@ func (r ListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *PaginatedResponseWorkloadIdentity
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON201                       *[]WorkloadIdentity
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *WorkloadIdentityRevokeResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -39727,6 +40349,49 @@ func (c *ClientWithResponses) ListBotToolUsageV1OrgsOrgIdBotToolUsageGetWithResp
 	return ParseListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse(rsp)
 }
 
+// ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetWithResponse request returning *ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetResponse
+func (c *ClientWithResponses) ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetWithResponse(ctx context.Context, orgId string, params *ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetParams, reqEditors ...RequestEditorFn) (*ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetResponse, error) {
+	rsp, err := c.ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGet(ctx, orgId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetResponse(rsp)
+}
+
+// CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostWithBodyWithResponse request with arbitrary body returning *CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostResponse
+func (c *ClientWithResponses) CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostResponse, error) {
+	rsp, err := c.CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostWithBody(ctx, orgId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostResponse(rsp)
+}
+
+func (c *ClientWithResponses) CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostWithResponse(ctx context.Context, orgId string, body CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostResponse, error) {
+	rsp, err := c.CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPost(ctx, orgId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostResponse(rsp)
+}
+
+// RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostWithBodyWithResponse request with arbitrary body returning *RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostResponse
+func (c *ClientWithResponses) RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostWithBodyWithResponse(ctx context.Context, orgId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostResponse, error) {
+	rsp, err := c.RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostWithBody(ctx, orgId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostResponse(rsp)
+}
+
+func (c *ClientWithResponses) RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostWithResponse(ctx context.Context, orgId string, body RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostJSONRequestBody, reqEditors ...RequestEditorFn) (*RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostResponse, error) {
+	rsp, err := c.RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePost(ctx, orgId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostResponse(rsp)
+}
+
 // ListBotsV1OrgsOrgIdBotsGetWithResponse request returning *ListBotsV1OrgsOrgIdBotsGetResponse
 func (c *ClientWithResponses) ListBotsV1OrgsOrgIdBotsGetWithResponse(ctx context.Context, orgId string, params *ListBotsV1OrgsOrgIdBotsGetParams, reqEditors ...RequestEditorFn) (*ListBotsV1OrgsOrgIdBotsGetResponse, error) {
 	rsp, err := c.ListBotsV1OrgsOrgIdBotsGet(ctx, orgId, params, reqEditors...)
@@ -41741,6 +42406,105 @@ func ParseListBotToolUsageV1OrgsOrgIdBotToolUsageGetResponse(rsp *http.Response)
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest BotToolUsageResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetResponse parses an HTTP response from a ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetWithResponse call
+func ParseListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetResponse(rsp *http.Response) (*ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PaginatedResponseWorkloadIdentity
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostResponse parses an HTTP response from a CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostWithResponse call
+func ParseCreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostResponse(rsp *http.Response) (*CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest []WorkloadIdentity
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostResponse parses an HTTP response from a RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostWithResponse call
+func ParseRevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostResponse(rsp *http.Response) (*RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RevokeBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesRevokePostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkloadIdentityRevokeResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

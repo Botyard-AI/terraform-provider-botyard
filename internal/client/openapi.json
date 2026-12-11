@@ -6511,6 +6511,255 @@
         }
       }
     },
+    "/v1/orgs/{org_id}/bot-workload-identities": {
+      "post": {
+        "tags": [
+          "bot-workload-identities"
+        ],
+        "summary": "Create Bot Workload Identities",
+        "description": "Register workload identities for bots, all or none.\n\nEach identity binds a bot to an exact OIDC `(issuer, subject, audience)`\ntuple. A workload presenting a token with those claims, signed by the\nissuer's published keys, can then exchange it for a runtime session as the\nbot. Returns the new identities in request order.\n\nOnly for self-hosted Botyard native bots, in an org enabled for that\nprofile. Bots cannot call this; people and API keys can.\n\nAll-or-nothing, in one transaction. The whole call is refused when:\n\n* the caller is a bot \u2192 403;\n* the org is not enabled for self-hosted Botyard native \u2192 422;\n* a bot is not a live bot in this org \u2192 404;\n* a bot is not self-hosted Botyard native \u2192 422;\n* the same tuple appears twice in the request \u2192 422\n  `workload_identity_duplicate_in_request`;\n* a bot has an enrolled device \u2192 409 `bot_has_enrolled_device`. A bot runs\n  on a device or on workload identities, not both; revoke the device first;\n* a tuple is already active on its bot \u2192 409 `workload_identity_already_active`;\n* a bot would hold more than 4 active identities \u2192 409\n  `workload_identity_limit_reached`.\n\nRegistering an identity does not invalidate any outstanding enrollment\ntoken; redeeming one for a bot with an active identity is refused.",
+        "operationId": "create_bot_workload_identities_v1_orgs__org_id__bot_workload_identities_post",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkloadIdentityCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkloadIdentity"
+                  },
+                  "title": "Response Create Bot Workload Identities V1 Orgs  Org Id  Bot Workload Identities Post"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "bot-workload-identities"
+        ],
+        "summary": "List Bot Workload Identities",
+        "description": "List the org's workload identities, newest first.\n\nFilters are ANDed. Only identities of bots the caller may see are listed:\nowners see every bot's, anyone else only those of bots they may use. A\nrestricted bot's identities are as invisible as the bot itself.",
+        "operationId": "list_bot_workload_identities_v1_orgs__org_id__bot_workload_identities_get",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "bot_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only identities of these bots. Repeat the parameter for each bot (1-100 values). Omit it for every bot. A UUID repeated, in any letter case, counts once",
+              "title": "Bot Ids"
+            },
+            "description": "Only identities of these bots. Repeat the parameter for each bot (1-100 values). Omit it for every bot. A UUID repeated, in any letter case, counts once"
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only these identities. Repeat the parameter for each id (1-100 values). Omit it for every identity. A UUID repeated, in any letter case, counts once",
+              "title": "Ids"
+            },
+            "description": "Only these identities. Repeat the parameter for each id (1-100 values). Omit it for every identity. A UUID repeated, in any letter case, counts once"
+          },
+          {
+            "name": "include_revoked",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include revoked identities, which are excluded by default",
+              "default": false,
+              "title": "Include Revoked"
+            },
+            "description": "Include revoked identities, which are excluded by default"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_WorkloadIdentity_"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org_id}/bot-workload-identities/revoke": {
+      "post": {
+        "tags": [
+          "bot-workload-identities"
+        ],
+        "summary": "Revoke Bot Workload Identities",
+        "description": "Revoke workload identities, all or none. *** THE BOT IS NOT TOUCHED. ***\n\nA revoked identity can no longer be exchanged for a session. Revoking a\nbot's **last** active identity also ends every live session of that bot's\nworkload runtime in the same transaction, so a connected workload is\ndropped within seconds rather than at its session's expiry. Sessions are\nended only while the bot is still self-hosted Botyard native. Bots cannot\ncall this; people and API keys can.\n\nIdempotent: revoking an already-revoked identity keeps its original\n`revoked_at` and is still audited. Duplicate ids are collapsed. If any id\nis not a workload identity in this org, nothing is revoked and the call\nreturns 404.\n\nDeliberately not gated on the self-hosted-native org allowlist: revocation\nmust keep working for an org that was removed from it.",
+        "operationId": "revoke_bot_workload_identities_v1_orgs__org_id__bot_workload_identities_revoke_post",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkloadIdentityRevokeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadIdentityRevokeResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/orgs/{org_id}/enrollment-tokens/invalidate": {
       "post": {
         "tags": [
@@ -8402,6 +8651,210 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OAuthStartResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org_id}/credentials/{credential_id}/oauth/device": {
+      "post": {
+        "tags": [
+          "credentials"
+        ],
+        "summary": "Start Codex Device Sign In",
+        "description": "Start Sign in with ChatGPT for a ChatGPT (Codex) subscription credential.\n\nReturns a user code. The user opens ``verification_url`` in their own\nbrowser, signs in to ChatGPT and enters the code; the app then polls\n``POST .../oauth/device/poll``. Replaces any sign-in already in progress\non this credential. The code expires after 15 minutes.",
+        "operationId": "start_codex_device_sign_in_v1_orgs__org_id__credentials__credential_id__oauth_device_post",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "credential_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Credential Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodexDeviceSignInStartResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "credentials"
+        ],
+        "summary": "Cancel Codex Device Sign In",
+        "description": "Cancel the ChatGPT sign-in ``attempt_id`` names.\n\nSucceeds without effect if that sign-in is no longer in progress, so a late\ncancel never ends a newer sign-in on the same credential.",
+        "operationId": "cancel_codex_device_sign_in_v1_orgs__org_id__credentials__credential_id__oauth_device_delete",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "credential_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Credential Id"
+            }
+          },
+          {
+            "name": "attempt_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The ``attempt_id`` start returned.",
+              "title": "Attempt Id"
+            },
+            "description": "The ``attempt_id`` start returned."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org_id}/credentials/{credential_id}/oauth/device/poll": {
+      "post": {
+        "tags": [
+          "credentials"
+        ],
+        "summary": "Poll Codex Device Sign In",
+        "description": "Check whether the user approved the ChatGPT sign-in.\n\nAsks OpenAI at most once per ``interval_seconds``; polling sooner answers\n``pending`` without asking. ``authorized`` carries the connected credential;\n``expired`` means start again. Answers 409 ``not_started`` once the sign-in\n``attempt_id`` names is no longer the one in progress (cancelled, replaced\nby a newer start, or ended).",
+        "operationId": "poll_codex_device_sign_in_v1_orgs__org_id__credentials__credential_id__oauth_device_poll_post",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "credential_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Credential Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodexDeviceSignInPollRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/CodexDeviceSignInPending"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodexDeviceSignInAuthorized"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodexDeviceSignInExpired"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "pending": "#/components/schemas/CodexDeviceSignInPending",
+                      "authorized": "#/components/schemas/CodexDeviceSignInAuthorized",
+                      "expired": "#/components/schemas/CodexDeviceSignInExpired"
+                    }
+                  },
+                  "title": "Response Poll Codex Device Sign In V1 Orgs  Org Id  Credentials  Credential Id  Oauth Device Poll Post"
                 }
               }
             }
@@ -15379,6 +15832,70 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ConversationMessageResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org_id}/event-watches": {
+      "get": {
+        "tags": [
+          "conversations"
+        ],
+        "summary": "List the live event watches in conversations",
+        "description": "Live GitHub and MCP operation watches, one group per requested conversation.\n\nA watch leaves its group once it resolves, is cancelled or expires. Each\ngroup holds at most the newest 100, with ``has_more`` set when more exist.",
+        "operationId": "list_event_watches_v1_orgs__org_id__event_watches_get",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "conversation_ids",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 50,
+              "description": "Conversations to read (repeatable). Ids are compared as UUIDs, so duplicates in any spelling are collapsed. All-or-nothing: if the caller may not read any one of them, the whole request fails with a 404 that does not say which.",
+              "title": "Conversation Ids"
+            },
+            "description": "Conversations to read (repeatable). Ids are compared as UUIDs, so duplicates in any spelling are collapsed. All-or-nothing: if the caller may not read any one of them, the whole request fails with a 404 that does not say which."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationEventWatchesResponse"
                 }
               }
             }
@@ -30454,6 +30971,86 @@
         "title": "ActiveTurnsRequest",
         "description": "Request body for bulk active-turn lookup.\n\nTwo modes:\n\n- ``all_visible=True``: return every active turn the caller can see, scoped\n  only by conversation visibility. No candidate list is needed \u2014 the set of\n  currently-streaming conversations is small (one short-lived lease row per\n  stream), so the client can fetch the whole visible set in one request and\n  filter locally. This is the mode the chat polls use, and it scales\n  regardless of how many conversations a client watches.\n- ``all_visible=False`` (default): narrow to the given ``conversation_ids``\n  and/or ``bot_slugs`` (combined with OR). Capped per request \u2014 prefer\n  ``all_visible`` for unbounded candidate sets rather than chunking."
       },
+      "ActiveWorkloadIdentity": {
+        "properties": {
+          "workload_identity_id": {
+            "type": "string",
+            "title": "Workload Identity Id",
+            "description": "Unique workload identity identifier (UUID)"
+          },
+          "bot_id": {
+            "type": "string",
+            "title": "Bot Id",
+            "description": "Bot this identity authenticates as"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer",
+            "description": "OIDC issuer URL"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject",
+            "description": "Expected `sub` claim"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience",
+            "description": "Expected `aud` claim"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "When the identity was registered"
+          },
+          "created_by_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By User Id",
+            "description": "User who registered it; null when an API key did"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At",
+            "description": "Last successful token exchange with this identity; null if never used"
+          },
+          "status": {
+            "type": "string",
+            "const": "active",
+            "title": "Status",
+            "description": "Discriminator: the identity is active."
+          }
+        },
+        "type": "object",
+        "required": [
+          "workload_identity_id",
+          "bot_id",
+          "issuer",
+          "subject",
+          "audience",
+          "created_at",
+          "created_by_user_id",
+          "last_used_at",
+          "status"
+        ],
+        "title": "ActiveWorkloadIdentity",
+        "description": "A workload identity that can currently be exchanged for a session."
+      },
       "ActivityBucketResponse": {
         "properties": {
           "date": {
@@ -38643,6 +39240,12 @@
             "$ref": "#/components/schemas/BotDeviceEnrollmentTokenInvalidatedContent"
           },
           {
+            "$ref": "#/components/schemas/BotWorkloadIdentityCreatedContent"
+          },
+          {
+            "$ref": "#/components/schemas/BotWorkloadIdentityRevokedContent"
+          },
+          {
             "$ref": "#/components/schemas/BotDeviceEnrollmentTokenReplayedContent"
           },
           {
@@ -38775,6 +39378,8 @@
             "bot_runtime.tool_policy.updated": "#/components/schemas/BotToolPolicyUpdatedContent",
             "bot_runtime.tool_policy_settings.updated": "#/components/schemas/BotToolPolicySettingsUpdatedContent",
             "bot_runtime.user_view_act.accepted": "#/components/schemas/BotRuntimeUserViewActAcceptedContent",
+            "bot_workload_identity.created": "#/components/schemas/BotWorkloadIdentityCreatedContent",
+            "bot_workload_identity.revoked": "#/components/schemas/BotWorkloadIdentityRevokedContent",
             "conversation.message.redacted": "#/components/schemas/ConversationMessageRedactedContent",
             "conversation.page_context.redacted": "#/components/schemas/ConversationPageContextRedactedContent",
             "conversation.questionnaire.submitted": "#/components/schemas/ConversationQuestionnaireSubmittedContent",
@@ -39348,6 +39953,8 @@
           "bot_device.enrolled",
           "bot_device.revoked",
           "bot_device.enrollment_token.invalidated",
+          "bot_workload_identity.created",
+          "bot_workload_identity.revoked",
           "bot_device.enrollment_token.replayed",
           "bot_device.assertion.denied",
           "billing.starter_credit_device.granted",
@@ -48201,6 +48808,86 @@
         "title": "BotVaultEntryResponse",
         "description": "A Runtime Vault entry as seen from a single bot's perspective.\n\n``assigned`` reflects an explicit ``BotSecretPolicyLink`` row; ``available``\nis the effective access (``assigned`` OR ``allow_all_bots``)."
       },
+      "BotWorkloadIdentityCreatedContent": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "const": "bot_workload_identity.created",
+            "title": "Event Type",
+            "default": "bot_workload_identity.created"
+          },
+          "workload_identity_id": {
+            "type": "string",
+            "title": "Workload Identity Id"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workload_identity_id",
+          "issuer",
+          "subject",
+          "audience"
+        ],
+        "title": "BotWorkloadIdentityCreatedContent",
+        "description": "Typed content for registering a trusted OIDC workload identity on a bot.\n\nThe tuple is recorded in full: it is configuration, not a credential, and\n\"which cluster identity could act as this bot\" is the question the trail\nanswers."
+      },
+      "BotWorkloadIdentityRevokedContent": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "const": "bot_workload_identity.revoked",
+            "title": "Event Type",
+            "default": "bot_workload_identity.revoked"
+          },
+          "workload_identity_id": {
+            "type": "string",
+            "title": "Workload Identity Id"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience"
+          },
+          "newly_revoked": {
+            "type": "boolean",
+            "title": "Newly Revoked"
+          },
+          "revoked_session_count": {
+            "type": "integer",
+            "title": "Revoked Session Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "workload_identity_id",
+          "issuer",
+          "subject",
+          "audience",
+          "newly_revoked"
+        ],
+        "title": "BotWorkloadIdentityRevokedContent",
+        "description": "Typed content for revoking a workload identity.\n\n``revoked_session_count`` is the number of live sessions of the bot's\ndeviceless runtime this revoke ended. It is non-zero only on the event of\nthe bot's last active identity, so summing it over a batch never counts a\nsession twice."
+      },
       "BotsFromPacks": {
         "properties": {
           "bots": {
@@ -52854,6 +53541,125 @@
         ],
         "title": "ClusterMetrics"
       },
+      "CodexDeviceSignInAuthorized": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "authorized",
+            "title": "Status"
+          },
+          "credential": {
+            "$ref": "#/components/schemas/CredentialResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "credential"
+        ],
+        "title": "CodexDeviceSignInAuthorized",
+        "description": "Approved. The credential holds the new tokens and is ready to use."
+      },
+      "CodexDeviceSignInExpired": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "expired",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "CodexDeviceSignInExpired",
+        "description": "The code expired before anyone approved it. Start a new sign-in."
+      },
+      "CodexDeviceSignInPending": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "pending",
+            "title": "Status"
+          },
+          "interval_seconds": {
+            "type": "integer",
+            "title": "Interval Seconds",
+            "description": "Wait at least this long before polling again."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "description": "When the code stops working."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "interval_seconds",
+          "expires_at"
+        ],
+        "title": "CodexDeviceSignInPending",
+        "description": "Not approved yet. Poll again after ``interval_seconds``."
+      },
+      "CodexDeviceSignInPollRequest": {
+        "properties": {
+          "attempt_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Attempt Id",
+            "description": "The ``attempt_id`` start returned."
+          }
+        },
+        "type": "object",
+        "required": [
+          "attempt_id"
+        ],
+        "title": "CodexDeviceSignInPollRequest",
+        "description": "Which sign-in to check."
+      },
+      "CodexDeviceSignInStartResponse": {
+        "properties": {
+          "attempt_id": {
+            "type": "string",
+            "title": "Attempt Id",
+            "description": "Names this sign-in. Poll and cancel must quote it, so a client only ever acts on the sign-in it started, never on a newer one."
+          },
+          "user_code": {
+            "type": "string",
+            "title": "User Code",
+            "description": "The code the user enters at ``verification_url``."
+          },
+          "verification_url": {
+            "type": "string",
+            "title": "Verification Url",
+            "description": "OpenAI's page where the user signs in to ChatGPT and enters the code."
+          },
+          "interval_seconds": {
+            "type": "integer",
+            "title": "Interval Seconds",
+            "description": "Wait at least this long between polls."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "description": "When the code stops working."
+          }
+        },
+        "type": "object",
+        "required": [
+          "attempt_id",
+          "user_code",
+          "verification_url",
+          "interval_seconds",
+          "expires_at"
+        ],
+        "title": "CodexDeviceSignInStartResponse",
+        "description": "What to show the user so they can approve the sign-in in their browser."
+      },
       "CommandRunTriggerRequest": {
         "properties": {
           "runs": {
@@ -57444,6 +58250,67 @@
         "title": "ConversationDeletionFilter",
         "description": "Structural soft-deletion scope for conversation list/search."
       },
+      "ConversationEventWatches": {
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "title": "Conversation Id",
+            "description": "Conversation the watches belong to."
+          },
+          "items": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ConversationGitHubWatchResponse"
+                },
+                {
+                  "$ref": "#/components/schemas/ConversationMcpOperationWatchResponse"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "github": "#/components/schemas/ConversationGitHubWatchResponse",
+                  "mcp_operation": "#/components/schemas/ConversationMcpOperationWatchResponse"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Live watches, newest first; empty when nothing is awaited."
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "description": "More live watches exist than ``items`` holds (capped per conversation)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "conversation_id",
+          "items",
+          "has_more"
+        ],
+        "title": "ConversationEventWatches",
+        "description": "One requested conversation's live event watches."
+      },
+      "ConversationEventWatchesResponse": {
+        "properties": {
+          "conversations": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationEventWatches"
+            },
+            "type": "array",
+            "title": "Conversations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "conversations"
+        ],
+        "title": "ConversationEventWatchesResponse",
+        "description": "Live event watches in the requested conversations.\n\nOne group per requested conversation, in the order requested (duplicates\ncollapsed), including conversations with nothing awaited."
+      },
       "ConversationFileResponse": {
         "properties": {
           "message_id": {
@@ -57604,6 +58471,74 @@
         "title": "ConversationForkSummary",
         "description": "Where a forked conversation came from (the \"Copied from\" marker)."
       },
+      "ConversationGitHubWatchResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "github",
+            "title": "Kind"
+          },
+          "watch_id": {
+            "type": "string",
+            "title": "Watch Id"
+          },
+          "repo_full_name": {
+            "type": "string",
+            "title": "Repo Full Name",
+            "description": "``owner/name`` when the watch was armed."
+          },
+          "target": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GitHubCommitStatusWatchTarget"
+              },
+              {
+                "$ref": "#/components/schemas/GitHubWorkflowRunWatchTarget"
+              },
+              {
+                "$ref": "#/components/schemas/GitHubPullRequestWatchTarget"
+              }
+            ],
+            "title": "Target",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "commit_status": "#/components/schemas/GitHubCommitStatusWatchTarget",
+                "pull_request": "#/components/schemas/GitHubPullRequestWatchTarget",
+                "workflow_run": "#/components/schemas/GitHubWorkflowRunWatchTarget"
+              }
+            }
+          },
+          "html_url": {
+            "type": "string",
+            "title": "Html Url",
+            "description": "The watched PR, run or commit on GitHub."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Deadline At",
+            "description": "The watch expires, and wakes the bot, after this."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "watch_id",
+          "repo_full_name",
+          "target",
+          "html_url",
+          "created_at",
+          "deadline_at"
+        ],
+        "title": "ConversationGitHubWatchResponse",
+        "description": "A live GitHub watch armed in this conversation."
+      },
       "ConversationJoinResult": {
         "properties": {
           "conversation_id": {
@@ -57640,6 +58575,45 @@
         ],
         "title": "ConversationListKind",
         "description": "Which of the sidebar's two lists a conversation belongs to (#5144).\n\nA *bot thread* is one no person has been in: nobody human created it,\njoined it or posted in it (``had_human_at`` NULL). People and Bots\npartition what a person sees; neither widens the other."
+      },
+      "ConversationMcpOperationWatchResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "mcp_operation",
+            "title": "Kind"
+          },
+          "watch_id": {
+            "type": "string",
+            "title": "Watch Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The bounded human-readable operation label."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Deadline At",
+            "description": "Monitoring stops, and wakes the bot, after this."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "watch_id",
+          "label",
+          "created_at",
+          "deadline_at"
+        ],
+        "title": "ConversationMcpOperationWatchResponse",
+        "description": "A live watch on a long-running MCP operation (e.g. a Terraform apply)."
       },
       "ConversationMemberAddRefusal": {
         "type": "string",
@@ -68604,6 +69578,46 @@
         "title": "GitHubClaimResponse",
         "description": "Response for POST /v1/integrations/github/claim."
       },
+      "GitHubCommitStatusWatchTarget": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "commit_status",
+            "title": "Kind"
+          },
+          "sha": {
+            "type": "string",
+            "title": "Sha",
+            "description": "The 40-character commit SHA."
+          },
+          "context": {
+            "type": "string",
+            "title": "Context",
+            "description": "The status context, e.g. ``ci/build``."
+          },
+          "pr_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr Number",
+            "description": "The PR this SHA heads, when the bot named one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "sha",
+          "context",
+          "pr_number"
+        ],
+        "title": "GitHubCommitStatusWatchTarget",
+        "description": "Waiting for one commit status context to finish."
+      },
       "GitHubInstallRequest": {
         "properties": {
           "connection_name": {
@@ -68640,6 +69654,64 @@
         ],
         "title": "GitHubInstallUrlResponse",
         "description": "Response for POST /v1/orgs/{org_id}/integrations/github/install."
+      },
+      "GitHubPullRequestWatchTarget": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "pull_request",
+            "title": "Kind"
+          },
+          "pr_number": {
+            "type": "integer",
+            "title": "Pr Number"
+          },
+          "wake_on": {
+            "items": {
+              "$ref": "#/components/schemas/PullRequestWakeOn"
+            },
+            "type": "array",
+            "title": "Wake On",
+            "description": "Events that end the wait."
+          },
+          "reviewer_logins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reviewer Logins",
+            "description": "Only reviews by these logins count; empty means any reviewer."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "pr_number",
+          "wake_on",
+          "reviewer_logins"
+        ],
+        "title": "GitHubPullRequestWatchTarget",
+        "description": "Waiting for a review, push, merge or close on one pull request."
+      },
+      "GitHubWorkflowRunWatchTarget": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "workflow_run",
+            "title": "Kind"
+          },
+          "run_id": {
+            "type": "integer",
+            "title": "Run Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "run_id"
+        ],
+        "title": "GitHubWorkflowRunWatchTarget",
+        "description": "Waiting for one Actions workflow run to complete."
       },
       "GrantLlmCreditsRequest": {
         "properties": {
@@ -69158,6 +70230,14 @@
             "minimum": 0.0,
             "title": "Conversations Pending Reseed",
             "description": "Conversations now refusing native turns until reseeded"
+          },
+          "native_tools_added": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Native Tools Added",
+            "description": "Catalog slugs of the default native tools the switch assigned, sorted; empty when the bot already had them all"
           }
         },
         "type": "object",
@@ -69168,7 +70248,8 @@
           "model",
           "owned_wire",
           "switched_at",
-          "conversations_pending_reseed"
+          "conversations_pending_reseed",
+          "native_tools_added"
         ],
         "title": "HarnessSwitched",
         "description": "One bot the call switched."
@@ -90538,6 +91619,44 @@
         ],
         "title": "PaginatedResponse[ToolServabilityResponse]"
       },
+      "PaginatedResponse_WorkloadIdentity_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkloadIdentity"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Total number of items matching the query"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "description": "Whether more items exist beyond this page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "PaginatedResponse[WorkloadIdentity]"
+      },
       "PaginationParams": {
         "properties": {
           "limit": {
@@ -94406,6 +95525,18 @@
         "title": "ProviderMessageError",
         "type": "object"
       },
+      "PullRequestWakeOn": {
+        "type": "string",
+        "enum": [
+          "review_approved",
+          "review_changes_requested",
+          "review_commented",
+          "head_pushed",
+          "merged",
+          "closed"
+        ],
+        "title": "PullRequestWakeOn"
+      },
       "PushAvatar": {
         "properties": {
           "digest": {
@@ -97075,6 +98206,106 @@
         ],
         "title": "RevokeImpactResponse",
         "description": "What would stop working if this permission entry were removed.\n\nCounts are served rather than left to the client so the headline \u2014 *\"removes\n37 tools across 9 bots\"* \u2014 cannot disagree with the detail beneath it."
+      },
+      "RevokedWorkloadIdentity": {
+        "properties": {
+          "workload_identity_id": {
+            "type": "string",
+            "title": "Workload Identity Id",
+            "description": "Unique workload identity identifier (UUID)"
+          },
+          "bot_id": {
+            "type": "string",
+            "title": "Bot Id",
+            "description": "Bot this identity authenticates as"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer",
+            "description": "OIDC issuer URL"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject",
+            "description": "Expected `sub` claim"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience",
+            "description": "Expected `aud` claim"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "When the identity was registered"
+          },
+          "created_by_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By User Id",
+            "description": "User who registered it; null when an API key did"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At",
+            "description": "Last successful token exchange with this identity; null if never used"
+          },
+          "status": {
+            "type": "string",
+            "const": "revoked",
+            "title": "Status",
+            "description": "Discriminator: the identity is revoked."
+          },
+          "revoked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Revoked At",
+            "description": "When it was revoked"
+          },
+          "revoked_by_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked By User Id",
+            "description": "User who revoked it; null when an API key did"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workload_identity_id",
+          "bot_id",
+          "issuer",
+          "subject",
+          "audience",
+          "created_at",
+          "created_by_user_id",
+          "last_used_at",
+          "status",
+          "revoked_at",
+          "revoked_by_user_id"
+        ],
+        "title": "RevokedWorkloadIdentity",
+        "description": "A revoked workload identity. Revocation is final."
       },
       "RolloutCompletedContent": {
         "properties": {
@@ -116706,6 +117937,137 @@
         "title": "WorkforceViewUpdate",
         "description": "Sparse update for a caller-owned stored view."
       },
+      "WorkloadIdentity": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ActiveWorkloadIdentity"
+          },
+          {
+            "$ref": "#/components/schemas/RevokedWorkloadIdentity"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "status",
+          "mapping": {
+            "active": "#/components/schemas/ActiveWorkloadIdentity",
+            "revoked": "#/components/schemas/RevokedWorkloadIdentity"
+          }
+        }
+      },
+      "WorkloadIdentityCreateRequest": {
+        "properties": {
+          "identities": {
+            "items": {
+              "$ref": "#/components/schemas/WorkloadIdentityInput"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Identities",
+            "description": "Identities to register"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identities"
+        ],
+        "title": "WorkloadIdentityCreateRequest",
+        "description": "Identities to register, all or none.\n\nA list, per the repo's batch convention: one identity is a list of one. The\ncall is one transaction: if any identity is refused, none is registered."
+      },
+      "WorkloadIdentityInput": {
+        "properties": {
+          "bot_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+            "title": "Bot Id",
+            "description": "Bot in this org the identity authenticates as"
+          },
+          "issuer": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "^[\\x21-\\x7E]+$",
+            "title": "Issuer",
+            "description": "OIDC issuer URL, compared exactly against the token's `iss` claim. Must be `https` with a valid DNS host name or IP address, an optional valid port, a path of valid URI syntax, and no query, fragment or credentials. Stored exactly as sent"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[\\x21-\\x7E]+$",
+            "title": "Subject",
+            "description": "Expected `sub` claim, compared exactly. For a Kubernetes service account: `system:serviceaccount:<namespace>:<name>`"
+          },
+          "audience": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[\\x21-\\x7E]+$",
+            "title": "Audience",
+            "description": "Expected `aud` claim, compared exactly. Defaults to `botyard`",
+            "default": "botyard"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bot_id",
+          "issuer",
+          "subject"
+        ],
+        "title": "WorkloadIdentityInput",
+        "description": "One identity to register."
+      },
+      "WorkloadIdentityRevokeRequest": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Ids",
+            "description": "IDs of workload identities in this org"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "WorkloadIdentityRevokeRequest",
+        "description": "Identities to revoke, all or none.\n\nDuplicate ids are collapsed. If any id is not a workload identity in this\norg, nothing is revoked and the call returns 404."
+      },
+      "WorkloadIdentityRevokeResponse": {
+        "properties": {
+          "identities": {
+            "items": {
+              "$ref": "#/components/schemas/WorkloadIdentity"
+            },
+            "type": "array",
+            "title": "Identities",
+            "description": "Every requested identity, in request order, after the call"
+          },
+          "revoked_count": {
+            "type": "integer",
+            "title": "Revoked Count",
+            "description": "Identities this call moved from ACTIVE to REVOKED"
+          },
+          "revoked_session_count": {
+            "type": "integer",
+            "title": "Revoked Session Count",
+            "description": "Live runtime sessions ended because a bot was left with no active workload identity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identities",
+          "revoked_count",
+          "revoked_session_count"
+        ],
+        "title": "WorkloadIdentityRevokeResponse",
+        "description": "What the revoke did."
+      },
       "WorkspaceRef": {
         "properties": {
           "provider": {
@@ -120603,6 +121965,9 @@
     },
     {
       "name": "bot-devices"
+    },
+    {
+      "name": "bot-workload-identities"
     },
     {
       "name": "bot-memory"
