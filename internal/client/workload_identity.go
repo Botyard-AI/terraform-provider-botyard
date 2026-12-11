@@ -15,8 +15,9 @@ package client
 // The variant views are the generated ActiveWorkloadIdentity and
 // RevokedWorkloadIdentity, read through the generated union accessors. The
 // requests go through the generated raw methods; like the DELETE wrappers in
-// delete.go they return the status and raw body, because the generated
-// WithResponse parsing of the 201 union has no accessors to read it with.
+// delete.go they return the status and raw body. The generated WithResponse
+// parsing would hand back the opaque WorkloadIdentity union, and error
+// bodies are needed raw for the diagnostics anyway.
 
 import (
 	"bytes"
@@ -56,8 +57,8 @@ type WorkloadIdentityCommon struct {
 	LastUsedAt *time.Time `json:"last_used_at"`
 }
 
-// WorkloadIdentity is a decoded workload identity of any status.
-type WorkloadIdentity struct {
+// DecodedWorkloadIdentity is a decoded workload identity of any status.
+type DecodedWorkloadIdentity struct {
 	WorkloadIdentityCommon
 
 	// Status is the raw discriminator. It may be a value this client has no
@@ -82,11 +83,11 @@ const (
 	WorkloadIdentityStatusRevoked = WorkloadIdentityStatus(RevokedWorkloadIdentityStatusRevoked)
 )
 
-// workloadIdentityUnion is the generated union of the two variants, used only
-// for its accessors. The list items, the revoke response items and the create
-// response items are the same union; the list's is the one oapi-codegen gives
-// accessors under a usable name.
-type workloadIdentityUnion = PaginatedResponseAnnotatedUnionActiveWorkloadIdentityRevokedWorkloadIdentityFieldInfoAnnotationNoneTypeRequiredTrueDiscriminatorStatus_Items_Item
+// workloadIdentityUnion is the generated WorkloadIdentity union of the two
+// variants (create, list and revoke all return it), used only for its
+// accessors. DecodedWorkloadIdentity wraps it rather than replacing it because
+// the generated type decodes nothing until a variant is asked for.
+type workloadIdentityUnion = WorkloadIdentity
 
 // Known reports whether s is a status this client has a variant for.
 func (s WorkloadIdentityStatus) Known() bool {
@@ -128,7 +129,7 @@ func (e *WorkloadIdentityVariantError) Is(target error) bool {
 }
 
 // union wraps the identity's raw JSON in the generated union.
-func (w *WorkloadIdentity) union() (workloadIdentityUnion, error) {
+func (w *DecodedWorkloadIdentity) union() (workloadIdentityUnion, error) {
 	var u workloadIdentityUnion
 	err := u.UnmarshalJSON(w.raw)
 	return u, err
@@ -137,7 +138,7 @@ func (w *WorkloadIdentity) union() (workloadIdentityUnion, error) {
 // Active returns the Active variant. Any other status, known or not, returns
 // a *WorkloadIdentityVariantError. An active identity has no `revoked_*`
 // fields at all.
-func (w *WorkloadIdentity) Active() (*ActiveWorkloadIdentity, error) {
+func (w *DecodedWorkloadIdentity) Active() (*ActiveWorkloadIdentity, error) {
 	if w.Status != WorkloadIdentityStatusActive {
 		return nil, &WorkloadIdentityVariantError{Status: w.Status, Want: WorkloadIdentityStatusActive}
 	}
@@ -154,7 +155,7 @@ func (w *WorkloadIdentity) Active() (*ActiveWorkloadIdentity, error) {
 // Revoked returns the Revoked variant. Any other status, known or not,
 // returns a *WorkloadIdentityVariantError. A revoked identity always carries
 // `revoked_at`; one without it is an error rather than a zero time.
-func (w *WorkloadIdentity) Revoked() (*RevokedWorkloadIdentity, error) {
+func (w *DecodedWorkloadIdentity) Revoked() (*RevokedWorkloadIdentity, error) {
 	if w.Status != WorkloadIdentityStatusRevoked {
 		return nil, &WorkloadIdentityVariantError{Status: w.Status, Want: WorkloadIdentityStatusRevoked}
 	}
@@ -178,12 +179,12 @@ func (w *WorkloadIdentity) Revoked() (*RevokedWorkloadIdentity, error) {
 // `{}` or a problem object an identity, and decoding one to a zero value
 // would let a refresh overwrite state with empty strings. `status` is
 // deliberately not required.
-func DecodeWorkloadIdentity(raw []byte) (*WorkloadIdentity, error) {
+func DecodeWorkloadIdentity(raw []byte) (*DecodedWorkloadIdentity, error) {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 || trimmed[0] != '{' {
 		return nil, errors.New("decoding workload identity: not a JSON object")
 	}
-	var w WorkloadIdentity
+	var w DecodedWorkloadIdentity
 	if err := json.Unmarshal(trimmed, &w); err != nil {
 		return nil, fmt.Errorf("decoding workload identity: %w", err)
 	}
@@ -195,7 +196,7 @@ func DecodeWorkloadIdentity(raw []byte) (*WorkloadIdentity, error) {
 }
 
 // DecodeWorkloadIdentities decodes a JSON array of workload identities.
-func DecodeWorkloadIdentities(raw []byte) ([]WorkloadIdentity, error) {
+func DecodeWorkloadIdentities(raw []byte) ([]DecodedWorkloadIdentity, error) {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 || trimmed[0] != '[' {
 		return nil, errors.New("decoding workload identities: not a JSON array")
@@ -204,7 +205,7 @@ func DecodeWorkloadIdentities(raw []byte) ([]WorkloadIdentity, error) {
 	if err := json.Unmarshal(trimmed, &items); err != nil {
 		return nil, fmt.Errorf("decoding workload identities: %w", err)
 	}
-	out := make([]WorkloadIdentity, 0, len(items))
+	out := make([]DecodedWorkloadIdentity, 0, len(items))
 	for i, item := range items {
 		w, err := DecodeWorkloadIdentity(item)
 		if err != nil {
@@ -222,7 +223,7 @@ func DecodeWorkloadIdentities(raw []byte) ([]WorkloadIdentity, error) {
 // body is not a list of identities.
 func (c *ClientWithResponses) CreateBotWorkloadIdentities(
 	ctx context.Context, orgID string, identities []WorkloadIdentityInput,
-) ([]WorkloadIdentity, int, []byte, error) {
+) ([]DecodedWorkloadIdentity, int, []byte, error) {
 	status, body, err := deleteStatus(c.CreateBotWorkloadIdentitiesV1OrgsOrgIdBotWorkloadIdentitiesPost(ctx, orgID,
 		WorkloadIdentityCreateRequest{Identities: identities}))
 	if err != nil || status != http.StatusCreated {
@@ -238,7 +239,7 @@ func (c *ClientWithResponses) CreateBotWorkloadIdentities(
 // a caller asking for a handful of ids never needs a second one.
 func (c *ClientWithResponses) ListBotWorkloadIdentitiesByID(
 	ctx context.Context, orgID string, ids []string, includeRevoked bool,
-) ([]WorkloadIdentity, int, []byte, error) {
+) ([]DecodedWorkloadIdentity, int, []byte, error) {
 	// The API requires a non-empty filter (min_length=1), and an empty one
 	// would otherwise list every identity the caller can see.
 	if len(ids) == 0 {

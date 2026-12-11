@@ -6548,21 +6548,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "oneOf": [
-                      {
-                        "$ref": "#/components/schemas/ActiveWorkloadIdentity"
-                      },
-                      {
-                        "$ref": "#/components/schemas/RevokedWorkloadIdentity"
-                      }
-                    ],
-                    "discriminator": {
-                      "propertyName": "status",
-                      "mapping": {
-                        "active": "#/components/schemas/ActiveWorkloadIdentity",
-                        "revoked": "#/components/schemas/RevokedWorkloadIdentity"
-                      }
-                    }
+                    "$ref": "#/components/schemas/WorkloadIdentity"
                   },
                   "title": "Response Create Bot Workload Identities V1 Orgs  Org Id  Bot Workload Identities Post"
                 }
@@ -6615,16 +6601,17 @@
                     "type": "string",
                     "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
                   },
+                  "minItems": 1,
                   "maxItems": 100
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Only identities of these bots (repeatable)",
+              "description": "Only identities of these bots. Repeat the parameter for each bot (1-100 values). Omit it for every bot. A UUID repeated, in any letter case, counts once",
               "title": "Bot Ids"
             },
-            "description": "Only identities of these bots (repeatable)"
+            "description": "Only identities of these bots. Repeat the parameter for each bot (1-100 values). Omit it for every bot. A UUID repeated, in any letter case, counts once"
           },
           {
             "name": "ids",
@@ -6638,16 +6625,17 @@
                     "type": "string",
                     "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
                   },
+                  "minItems": 1,
                   "maxItems": 100
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Only these identities (repeatable)",
+              "description": "Only these identities. Repeat the parameter for each id (1-100 values). Omit it for every identity. A UUID repeated, in any letter case, counts once",
               "title": "Ids"
             },
-            "description": "Only these identities (repeatable)"
+            "description": "Only these identities. Repeat the parameter for each id (1-100 values). Omit it for every identity. A UUID repeated, in any letter case, counts once"
           },
           {
             "name": "include_revoked",
@@ -6691,7 +6679,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PaginatedResponse_Annotated_Union_ActiveWorkloadIdentity__RevokedWorkloadIdentity___FieldInfo_annotation_NoneType__required_True__discriminator__status____"
+                  "$ref": "#/components/schemas/PaginatedResponse_WorkloadIdentity_"
                 }
               }
             }
@@ -90895,58 +90883,6 @@
         ],
         "title": "PaginatedResponse[AdminSkillSourceSync]"
       },
-      "PaginatedResponse_Annotated_Union_ActiveWorkloadIdentity__RevokedWorkloadIdentity___FieldInfo_annotation_NoneType__required_True__discriminator__status____": {
-        "properties": {
-          "items": {
-            "items": {
-              "oneOf": [
-                {
-                  "$ref": "#/components/schemas/ActiveWorkloadIdentity"
-                },
-                {
-                  "$ref": "#/components/schemas/RevokedWorkloadIdentity"
-                }
-              ],
-              "discriminator": {
-                "propertyName": "status",
-                "mapping": {
-                  "active": "#/components/schemas/ActiveWorkloadIdentity",
-                  "revoked": "#/components/schemas/RevokedWorkloadIdentity"
-                }
-              }
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "total": {
-            "type": "integer",
-            "title": "Total",
-            "description": "Total number of items matching the query"
-          },
-          "limit": {
-            "type": "integer",
-            "title": "Limit"
-          },
-          "offset": {
-            "type": "integer",
-            "title": "Offset"
-          },
-          "has_more": {
-            "type": "boolean",
-            "title": "Has More",
-            "description": "Whether more items exist beyond this page"
-          }
-        },
-        "type": "object",
-        "required": [
-          "items",
-          "total",
-          "limit",
-          "offset",
-          "has_more"
-        ],
-        "title": "PaginatedResponse[Annotated[Union[ActiveWorkloadIdentity, RevokedWorkloadIdentity], FieldInfo(annotation=NoneType, required=True, discriminator='status')]]"
-      },
       "PaginatedResponse_Annotated_Union_PlatformEvalSuite__OrgEvalSuite___FieldInfo_annotation_NoneType__required_True__discriminator__visibility____": {
         "properties": {
           "items": {
@@ -91682,6 +91618,44 @@
           "has_more"
         ],
         "title": "PaginatedResponse[ToolServabilityResponse]"
+      },
+      "PaginatedResponse_WorkloadIdentity_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkloadIdentity"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Total number of items matching the query"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "description": "Whether more items exist beyond this page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "PaginatedResponse[WorkloadIdentity]"
       },
       "PaginationParams": {
         "properties": {
@@ -117963,6 +117937,23 @@
         "title": "WorkforceViewUpdate",
         "description": "Sparse update for a caller-owned stored view."
       },
+      "WorkloadIdentity": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ActiveWorkloadIdentity"
+          },
+          {
+            "$ref": "#/components/schemas/RevokedWorkloadIdentity"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "status",
+          "mapping": {
+            "active": "#/components/schemas/ActiveWorkloadIdentity",
+            "revoked": "#/components/schemas/RevokedWorkloadIdentity"
+          }
+        }
+      },
       "WorkloadIdentityCreateRequest": {
         "properties": {
           "identities": {
@@ -117997,7 +117988,7 @@
             "minLength": 1,
             "pattern": "^[\\x21-\\x7E]+$",
             "title": "Issuer",
-            "description": "OIDC issuer URL, compared exactly against the token's `iss` claim. Must be `https` with a host and no query, fragment or credentials"
+            "description": "OIDC issuer URL, compared exactly against the token's `iss` claim. Must be `https` with a valid DNS host name or IP address, an optional valid port, a path of valid URI syntax, and no query, fragment or credentials. Stored exactly as sent"
           },
           "subject": {
             "type": "string",
@@ -118051,21 +118042,7 @@
         "properties": {
           "identities": {
             "items": {
-              "oneOf": [
-                {
-                  "$ref": "#/components/schemas/ActiveWorkloadIdentity"
-                },
-                {
-                  "$ref": "#/components/schemas/RevokedWorkloadIdentity"
-                }
-              ],
-              "discriminator": {
-                "propertyName": "status",
-                "mapping": {
-                  "active": "#/components/schemas/ActiveWorkloadIdentity",
-                  "revoked": "#/components/schemas/RevokedWorkloadIdentity"
-                }
-              }
+              "$ref": "#/components/schemas/WorkloadIdentity"
             },
             "type": "array",
             "title": "Identities",
