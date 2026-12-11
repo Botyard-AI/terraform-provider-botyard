@@ -76,6 +76,11 @@ type BotResourceModel struct {
 	// through the bot's suggestions endpoint (see bot_suggestions.go).
 	SuggestionsOptOut types.Bool `tfsdk:"suggestions_opt_out"`
 
+	// Who can message this bot (Optional+Computed). Read from BotResponse,
+	// written through PUT /bots/{slug}/inbound-bot-messaging (see
+	// bot_inbound_messaging.go).
+	InboundBotMessaging types.String `tfsdk:"inbound_bot_messaging"`
+
 	// Runtime settings (see bot_runtime_settings.go), written through PATCH
 	// /bots/{slug} and sent only when the plan moves them.
 	AutoSuspendEnabled types.Bool               `tfsdk:"auto_suspend_enabled"`
@@ -144,7 +149,7 @@ func (r *BotResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 			"owner. For a bot created in the Botyard app or with another key, import, refresh and planning are " +
 			"supported, but updates and deletion require the API key that created the bot, and fail with a " +
 			"\"Not the bot's owner\" error.\n\n" +
-			"On such a bot `suggestions_opt_out` is read normally, but changing it fails with a " +
+			"On such a bot `suggestions_opt_out` and `inbound_bot_messaging` are read normally, but changing them fails with a " +
 			"\"Not the bot's owner\" error.\n\n" +
 			"See [Getting started](https://docs.botyard.io/docs/getting-started) in the Botyard docs.",
 		Attributes: map[string]schema.Attribute{
@@ -227,6 +232,7 @@ func (r *BotResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 			"pack":          botPackSchemaAttribute(),
 
 			suggestionsOptOutAttr:    suggestionsOptOutSchemaAttribute(),
+			inboundBotMessagingAttr:  inboundBotMessagingSchemaAttribute(),
 			autoSuspendEnabledAttr:   autoSuspendEnabledSchemaAttribute(),
 			runtimePrivilegeModeAttr: runtimePrivilegeModeSchemaAttribute(),
 			botResourcesAttr:         botResourcesSchemaAttribute(),
@@ -326,6 +332,7 @@ func (r *BotResource) Create(ctx context.Context, req resource.CreateRequest, re
 	}
 
 	want := plannedRuntimeSettings(plan)
+	wantInbound := plan.InboundBotMessaging
 	body, diags := buildBotCreateRequest(plan)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
@@ -360,6 +367,15 @@ func (r *BotResource) Create(ctx context.Context, req resource.CreateRequest, re
 	if !ok {
 		plan.SuggestionsOptOut = types.BoolNull()
 		nullUnknownResources(plan.Resources)
+		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+		return
+	}
+	// Who can message the bot is not part of the create body: write it now if
+	// the declared value is not the one the new bot holds.
+	settled, ok = r.applyInboundBotMessaging(ctx, wantInbound, settled, &resp.Diagnostics)
+	mapBotResource(settled, &plan)
+	if !ok {
+		plan.SuggestionsOptOut = types.BoolNull()
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 		return
 	}
@@ -499,6 +515,20 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	resp.Diagnostics.Append(resp.State.Set(ctx, &checkpoint)...)
 	if resp.Diagnostics.HasError() {
 		return
+	}
+
+	// Who can message the bot is owner-gated like the opt-out, so it is also
+	// written before the metadata PATCH, and checkpointed once applied.
+	inbound, ok := r.applyInboundBotMessagingOnUpdate(ctx, state.Slug.ValueString(), plan.InboundBotMessaging, state.InboundBotMessaging, &resp.Diagnostics)
+	if !ok {
+		return
+	}
+	if !inbound.Equal(checkpoint.InboundBotMessaging) {
+		checkpoint.InboundBotMessaging = inbound
+		resp.Diagnostics.Append(resp.State.Set(ctx, &checkpoint)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
 	}
 
 	// Removing the `pack` block uninstalls the pack and keeps the bot.
@@ -814,6 +844,7 @@ func mapBotResource(b *client.Bot, m *BotResourceModel) {
 	m.Harness = types.StringValue(string(b.Harness))
 
 	m.Access = types.StringValue(string(b.Access))
+	m.InboundBotMessaging = inboundBotMessagingFromBot(b)
 	m.DesiredState = types.StringValue(string(b.DesiredState))
 	m.HealthStatus = types.StringValue(string(b.HealthStatus))
 	m.OnboardingState = types.StringValue(string(b.OnboardingState))

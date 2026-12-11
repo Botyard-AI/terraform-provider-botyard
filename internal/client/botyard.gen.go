@@ -234,6 +234,12 @@ const (
 	BotHostingTypeSelfHosted BotHostingType = "self_hosted"
 )
 
+// Defines values for BotInboundMessaging.
+const (
+	BotInboundMessagingAnyBot     BotInboundMessaging = "any_bot"
+	BotInboundMessagingMemberBots BotInboundMessaging = "member_bots"
+)
+
 // Defines values for BotMemberRole.
 const (
 	BotMemberRoleMember BotMemberRole = "member"
@@ -3200,6 +3206,44 @@ type BotHostingOptions struct {
 // Immutable once set — see “Bot.hosting_type“.
 type BotHostingType string
 
+// BotInboundMessaging Who may send this bot a message from another bot ("Who can message this bot").
+//
+// “ANY_BOT“
+//
+//	Every live bot in the organization may message it. The default, and
+//	the behaviour every bot had before the setting existed.
+//
+// “MEMBER_BOTS“
+//
+//	Only bots on its member list (``resource_members`` rows on
+//	``Resource.BOT`` with actor type ``BOT``, role owner or member) may
+//	message it. A bot it messaged with ``reply_to`` may also answer once,
+//	in that conversation, through a reply lease.
+//
+// It governs bots only. Which *people* may use a bot is “Bot.access“;
+// the two are deliberately independent (Janus, 2026-12-11). Sending is
+// governed by holding the “send_message_to_bot“ tool, not by a setting.
+type BotInboundMessaging string
+
+// BotInboundMessagingUpdate Change which bots may message a bot.
+type BotInboundMessagingUpdate struct {
+	// InboundBotMessaging Who may send this bot a message from another bot ("Who can message this bot").
+	//
+	// ``ANY_BOT``
+	//   Every live bot in the organization may message it. The default, and
+	//   the behaviour every bot had before the setting existed.
+	// ``MEMBER_BOTS``
+	//   Only bots on its member list (``resource_members`` rows on
+	//   ``Resource.BOT`` with actor type ``BOT``, role owner or member) may
+	//   message it. A bot it messaged with ``reply_to`` may also answer once,
+	//   in that conversation, through a reply lease.
+	//
+	// It governs bots only. Which *people* may use a bot is ``Bot.access``;
+	// the two are deliberately independent (Janus, 2026-12-11). Sending is
+	// governed by holding the ``send_message_to_bot`` tool, not by a setting.
+	InboundBotMessaging BotInboundMessaging `json:"inbound_bot_messaging"`
+}
+
 // BotListItem Bot list item response.
 type BotListItem struct {
 	// Access Bot visibility within its organization.
@@ -4329,6 +4373,22 @@ type ClaudeCodeBotResponse struct {
 
 	// Id Unique bot identifier (UUID)
 	Id string `json:"id"`
+
+	// InboundBotMessaging Who may send this bot a message from another bot ("Who can message this bot").
+	//
+	// ``ANY_BOT``
+	//   Every live bot in the organization may message it. The default, and
+	//   the behaviour every bot had before the setting existed.
+	// ``MEMBER_BOTS``
+	//   Only bots on its member list (``resource_members`` rows on
+	//   ``Resource.BOT`` with actor type ``BOT``, role owner or member) may
+	//   message it. A bot it messaged with ``reply_to`` may also answer once,
+	//   in that conversation, through a reply lease.
+	//
+	// It governs bots only. Which *people* may use a bot is ``Bot.access``;
+	// the two are deliberately independent (Janus, 2026-12-11). Sending is
+	// governed by holding the ``send_message_to_bot`` tool, not by a setting.
+	InboundBotMessaging BotInboundMessaging `json:"inbound_bot_messaging"`
 
 	// LastHealthCheckAt Timestamp of the last health check
 	LastHealthCheckAt *time.Time `json:"last_health_check_at"`
@@ -8935,6 +8995,22 @@ type NativeBotResponse struct {
 	// Id Unique bot identifier (UUID)
 	Id string `json:"id"`
 
+	// InboundBotMessaging Who may send this bot a message from another bot ("Who can message this bot").
+	//
+	// ``ANY_BOT``
+	//   Every live bot in the organization may message it. The default, and
+	//   the behaviour every bot had before the setting existed.
+	// ``MEMBER_BOTS``
+	//   Only bots on its member list (``resource_members`` rows on
+	//   ``Resource.BOT`` with actor type ``BOT``, role owner or member) may
+	//   message it. A bot it messaged with ``reply_to`` may also answer once,
+	//   in that conversation, through a reply lease.
+	//
+	// It governs bots only. Which *people* may use a bot is ``Bot.access``;
+	// the two are deliberately independent (Janus, 2026-12-11). Sending is
+	// governed by holding the ``send_message_to_bot`` tool, not by a setting.
+	InboundBotMessaging BotInboundMessaging `json:"inbound_bot_messaging"`
+
 	// LastHealthCheckAt Timestamp of the last health check
 	LastHealthCheckAt *time.Time `json:"last_health_check_at"`
 
@@ -9463,6 +9539,22 @@ type OpenClawBotResponse struct {
 
 	// Id Unique bot identifier (UUID)
 	Id string `json:"id"`
+
+	// InboundBotMessaging Who may send this bot a message from another bot ("Who can message this bot").
+	//
+	// ``ANY_BOT``
+	//   Every live bot in the organization may message it. The default, and
+	//   the behaviour every bot had before the setting existed.
+	// ``MEMBER_BOTS``
+	//   Only bots on its member list (``resource_members`` rows on
+	//   ``Resource.BOT`` with actor type ``BOT``, role owner or member) may
+	//   message it. A bot it messaged with ``reply_to`` may also answer once,
+	//   in that conversation, through a reply lease.
+	//
+	// It governs bots only. Which *people* may use a bot is ``Bot.access``;
+	// the two are deliberately independent (Janus, 2026-12-11). Sending is
+	// governed by holding the ``send_message_to_bot`` tool, not by a setting.
+	InboundBotMessaging BotInboundMessaging `json:"inbound_bot_messaging"`
 
 	// LastHealthCheckAt Timestamp of the last health check
 	LastHealthCheckAt *time.Time `json:"last_health_check_at"`
@@ -14441,6 +14533,9 @@ type CreateEvalCopiesV1OrgsOrgIdBotsBotSlugEvalCopiesPostJSONRequestBody = EvalC
 
 // UpdateBotFilesV1OrgsOrgIdBotsBotSlugFilesPutJSONRequestBody defines body for UpdateBotFilesV1OrgsOrgIdBotsBotSlugFilesPut for application/json ContentType.
 type UpdateBotFilesV1OrgsOrgIdBotsBotSlugFilesPutJSONRequestBody = BotFileUpdateRequest
+
+// SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody defines body for SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPut for application/json ContentType.
+type SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody = BotInboundMessagingUpdate
 
 // PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutJSONRequestBody defines body for PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePut for application/json ContentType.
 type PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutJSONRequestBody = BotModelSourceUpdate
@@ -24674,6 +24769,11 @@ type ClientInterface interface {
 	// FinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFinishOnboardingPost request
 	FinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFinishOnboardingPost(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutWithBody request with any body
+	SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPut(ctx context.Context, orgId string, botSlug string, body SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBody request with any body
 	PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -25612,6 +25712,30 @@ func (c *Client) UpdateBotFilesV1OrgsOrgIdBotsBotSlugFilesPut(ctx context.Contex
 
 func (c *Client) FinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFinishOnboardingPost(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewFinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFinishOnboardingPostRequest(c.Server, orgId, botSlug)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutRequestWithBody(c.Server, orgId, botSlug, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPut(ctx context.Context, orgId string, botSlug string, body SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutRequest(c.Server, orgId, botSlug, body)
 	if err != nil {
 		return nil, err
 	}
@@ -29171,6 +29295,60 @@ func NewFinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFinishOnboardingPostReques
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutRequest calls the generic SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPut builder with application/json body
+func NewSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutRequest(server string, orgId string, botSlug string, body SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutRequestWithBody(server, orgId, botSlug, "application/json", bodyReader)
+}
+
+// NewSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutRequestWithBody generates requests for SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPut with any type of body
+func NewSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutRequestWithBody(server string, orgId string, botSlug string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "bot_slug", runtime.ParamLocationPath, botSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bots/%s/inbound-bot-messaging", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -35673,6 +35851,11 @@ type ClientWithResponsesInterface interface {
 	// FinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFinishOnboardingPostWithResponse request
 	FinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFinishOnboardingPostWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*FinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFinishOnboardingPostResponse, error)
 
+	// SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutWithBodyWithResponse request with any body
+	SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse, error)
+
+	SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutWithResponse(ctx context.Context, orgId string, botSlug string, body SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody, reqEditors ...RequestEditorFn) (*SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse, error)
+
 	// PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBodyWithResponse request with any body
 	PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutResponse, error)
 
@@ -36810,6 +36993,31 @@ func (r FinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFinishOnboardingPostRespon
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r FinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFinishOnboardingPostResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		union json.RawMessage
+	}
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -40022,6 +40230,23 @@ func (c *ClientWithResponses) FinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFini
 	return ParseFinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFinishOnboardingPostResponse(rsp)
 }
 
+// SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutWithBodyWithResponse request with arbitrary body returning *SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse
+func (c *ClientWithResponses) SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse, error) {
+	rsp, err := c.SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse(rsp)
+}
+
+func (c *ClientWithResponses) SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutWithResponse(ctx context.Context, orgId string, botSlug string, body SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody, reqEditors ...RequestEditorFn) (*SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse, error) {
+	rsp, err := c.SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPut(ctx, orgId, botSlug, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse(rsp)
+}
+
 // PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBodyWithResponse request with arbitrary body returning *PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutResponse
 func (c *ClientWithResponses) PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutResponse, error) {
 	rsp, err := c.PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
@@ -42586,6 +42811,41 @@ func ParseFinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFinishOnboardingPostResp
 	}
 
 	response := &FinishBotOnboardingRouteV1OrgsOrgIdBotsBotSlugFinishOnboardingPostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			union json.RawMessage
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse parses an HTTP response from a SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutWithResponse call
+func ParseSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse(rsp *http.Response) (*SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

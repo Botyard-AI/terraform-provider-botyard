@@ -5,7 +5,7 @@ subcategory: ""
 description: |-
   Manages a Botyard bot's desired-state record within the configured organization. Creating the resource persists the bot and triggers provisioner reconciliation best-effort. New hosted bots use the Botyard native runtime; OpenClaw is supported for existing bots only. It manages the bot's core identity (name, description, avatar), its native_config (or legacy config) overrides and its runtime settings (auto_suspend_enabled, runtime_privilege_mode, resources), and exposes runtime placement and control-plane state as read-only attributes; the bot's skill/tool/credential assignments are managed separately.
   Bot ownership. An API key owns only the bots it created, even when its organization role is owner. For a bot created in the Botyard app or with another key, import, refresh and planning are supported, but updates and deletion require the API key that created the bot, and fail with a "Not the bot's owner" error.
-  On such a bot suggestions_opt_out is read normally, but changing it fails with a "Not the bot's owner" error.
+  On such a bot suggestions_opt_out and inbound_bot_messaging are read normally, but changing them fails with a "Not the bot's owner" error.
   See Getting started https://docs.botyard.io/docs/getting-started in the Botyard docs.
 ---
 
@@ -15,7 +15,7 @@ Manages a Botyard bot's desired-state record within the configured organization.
 
 **Bot ownership.** An API key owns only the bots it created, even when its organization role is owner. For a bot created in the Botyard app or with another key, import, refresh and planning are supported, but updates and deletion require the API key that created the bot, and fail with a "Not the bot's owner" error.
 
-On such a bot `suggestions_opt_out` is read normally, but changing it fails with a "Not the bot's owner" error.
+On such a bot `suggestions_opt_out` and `inbound_bot_messaging` are read normally, but changing them fails with a "Not the bot's owner" error.
 
 See [Getting started](https://docs.botyard.io/docs/getting-started) in the Botyard docs.
 
@@ -31,6 +31,10 @@ resource "botyard_bot" "support" {
 
   # Hide skill and tool suggestions for this bot.
   suggestions_opt_out = true
+
+  # Accept messages only from bots that are members of this bot. Other bots
+  # can still reply once to a message this bot sent them with reply_to.
+  inbound_bot_messaging = "member_bots"
 
   # Bots are protected from deletion and replacement by default. To destroy
   # or recreate this one, set deletion_protection = false and apply that on
@@ -238,6 +242,9 @@ Setting it to `false` requires a plan that allows opting out of auto-suspend; on
 - `description` (String) Short human-facing description / role for the bot (max 500 chars). Display metadata only — not injected into the bot's system prompt. Omit to leave unset.
 - `harness` (String) Which agent software this bot runs: `botyard_native` (default for new hosted bots), or `claude_code` for external bots. `openclaw` is supported for existing bots only and cannot be selected for new creation. Immutable: a configured change forces replacement, which loses bot history. Upgrading preserves existing/imported runtime state when omitted. Use `native_config` for native bots; existing OpenClaw bots may keep `config`.
 - `hosting_type` (String) Who runs this bot's runtime: `hosted` (default) or `self_hosted`. Immutable — changing it forces replacement. Must form a permitted pair with `harness`; the API enforces the allowlist behind `GET /orgs/{org_id}/bots/hosting-options`.
+- `inbound_bot_messaging` (String) Which other bots may message this bot ("Who can message this bot" in the Botyard app). `any_bot` (the default for new bots) lets every bot in the organization message it; `member_bots` admits only the bots on its member list (owners and members), plus a bot answering, once and in the same conversation, a message this bot sent it with `reply_to`. It governs bots only: which people may use the bot is `access`. When omitted, Terraform reads the current value and leaves it alone.
+
+Changing it requires bot ownership, and an API key owns only the bots it created. On a bot created in the Botyard app or with another key, Terraform reads the setting but changing it fails with a "Not the bot's owner" error.
 - `native_config` (Attributes) Configuration for a native (`botyard_native`) bot, applied via the config endpoint (embedded in the create request and sent to `PATCH /config` on update). Requires `harness = "botyard_native"`, and conflicts with `config`, which models the OpenClaw shape. Only the fields you set are applied over the platform's defaults. (see [below for nested schema](#nestedatt--native_config))
 - `pack` (Attributes) A Bot Pack to create this bot from. When set, the bot is created with `POST /bots/from-pack`, which installs the pack in the same transaction. Removing the block uninstalls the pack and keeps the bot. Adding it to an existing bot, or changing `pack_version_id`, is refused at plan time: the API has no install-on-existing-bot or upgrade path yet, and the provider never replaces a bot (that would lose its conversations and memory). `avatar_url` left unset means the pack's avatar is kept. The pack's config is applied first and the bot's declared `config` / `native_config` values win. A declared `native_config.tool_images` owns all its fields, so a partial block resets the fields it leaves out to the platform defaults, not to the pack's values: declare every `tool_images` field, or leave the block out. The pack's skills and tools count toward `botyard_bot_skill_assignment` / `botyard_bot_tool_assignment`, which own the bot's complete sets: include them with `setunion(data.botyard_pack_version.<name>.skill_ids, [...])`. (see [below for nested schema](#nestedatt--pack))
 - `resources` (Attributes) Compute for the bot's pod, as Kubernetes quantities, on top of the plan's preset.

@@ -37,6 +37,7 @@ type BotDataSourceModel struct {
 	OnboardingState      types.String `tfsdk:"onboarding_state"`
 	HealthStatus         types.String `tfsdk:"health_status"`
 	DesiredState         types.String `tfsdk:"desired_state"`
+	InboundBotMessaging  types.String `tfsdk:"inbound_bot_messaging"`
 	ConfigGeneration     types.Int64  `tfsdk:"config_generation"`
 	CreatedAt            types.String `tfsdk:"created_at"`
 	UpdatedAt            types.String `tfsdk:"updated_at"`
@@ -68,9 +69,12 @@ func (d *BotDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, re
 			"onboarding_state":       schema.StringAttribute{Computed: true, MarkdownDescription: "Onboarding state."},
 			"health_status":          schema.StringAttribute{Computed: true, MarkdownDescription: "Health monitoring status."},
 			"desired_state":          schema.StringAttribute{Computed: true, MarkdownDescription: "Control-plane desired lifecycle state."},
-			"config_generation":      schema.Int64Attribute{Computed: true, MarkdownDescription: "Monotonic config generation counter."},
-			"created_at":             schema.StringAttribute{Computed: true, MarkdownDescription: "Creation timestamp (RFC 3339)."},
-			"updated_at":             schema.StringAttribute{Computed: true, MarkdownDescription: "Last-update timestamp (RFC 3339)."},
+			"inbound_bot_messaging": schema.StringAttribute{Computed: true, MarkdownDescription: "Which other bots may message " +
+				"this bot: `any_bot` (every bot in the organization) or `member_bots` (only the bots on its member list, plus " +
+				"one-time replies from bots it messaged with `reply_to`). An API that predates the setting reads as `any_bot`, which is how such an API behaves."},
+			"config_generation": schema.Int64Attribute{Computed: true, MarkdownDescription: "Monotonic config generation counter."},
+			"created_at":        schema.StringAttribute{Computed: true, MarkdownDescription: "Creation timestamp (RFC 3339)."},
+			"updated_at":        schema.StringAttribute{Computed: true, MarkdownDescription: "Last-update timestamp (RFC 3339)."},
 		},
 	}
 }
@@ -121,6 +125,7 @@ func (d *BotDataSource) Read(ctx context.Context, req datasource.ReadRequest, re
 
 // botToModel maps a decoded bot response into the data-source state model.
 func botToModel(b *client.Bot) BotDataSourceModel {
+	inbound := inboundBotMessagingFromBot(b)
 	return BotDataSourceModel{
 		Slug:                 types.StringValue(b.Slug),
 		ID:                   types.StringValue(b.Id),
@@ -131,6 +136,7 @@ func botToModel(b *client.Bot) BotDataSourceModel {
 		OnboardingState:      types.StringValue(string(b.OnboardingState)),
 		HealthStatus:         types.StringValue(string(b.HealthStatus)),
 		DesiredState:         types.StringValue(string(b.DesiredState)),
+		InboundBotMessaging:  inbound,
 		ConfigGeneration:     types.Int64Value(int64(b.ConfigGeneration)),
 		CreatedAt:            types.StringValue(b.CreatedAt.Format(time.RFC3339)),
 		UpdatedAt:            types.StringValue(b.UpdatedAt.Format(time.RFC3339)),

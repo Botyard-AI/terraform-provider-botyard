@@ -8,6 +8,10 @@ resource "botyard_bot" "support" {
   # Hide skill and tool suggestions for this bot.
   suggestions_opt_out = true
 
+  # Accept messages only from bots that are members of this bot. Other bots
+  # can still reply once to a message this bot sent them with reply_to.
+  inbound_bot_messaging = "member_bots"
+
   # Bots are protected from deletion and replacement by default. To destroy
   # or recreate this one, set deletion_protection = false and apply that on
   # its own first.
