@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/url"
+	"net/netip"
 	"regexp"
 	"strconv"
 	"strings"
@@ -119,7 +119,8 @@ func (r *BotWorkloadIdentityResource) Schema(_ context.Context, _ resource.Schem
 			"issuer": schema.StringAttribute{
 				Required: true,
 				MarkdownDescription: "OIDC issuer URL, compared exactly against the token's `iss` claim, so it is stored verbatim: " +
-					"a trailing slash or a different case is a different issuer. Must be `https` with a host, an optional port from 1 to 65535, " +
+					"a trailing slash or a different case is a different issuer. Must be `https` with a valid DNS host name (labels of at most 63 characters, no leading or trailing hyphen) " +
+					"or an IP address (IPv6 in brackets), an optional port from 1 to 65535, a path of valid URI syntax with well-formed `%`-escapes, " +
 					"and no query, fragment or credentials. " +
 					"At most 512 characters. On EKS use `aws_eks_cluster.<name>.identity[0].oidc[0].issuer`. Changing it forces replacement.",
 				Validators: []validator.String{
@@ -431,7 +432,8 @@ func addWorkloadIdentityCreateError(diags *diag.Diagnostics, bot *client.Bot, st
 	case status == http.StatusUnprocessableEntity && pd.ErrorCode != workloadIdentityErrDuplicate:
 		diags.AddError("Workload identity refused",
 			fmt.Sprintf("Botyard refused the workload identity for bot %q (HTTP 422: %s).\n\n"+
-				"The issuer must be an https URL with a host, an optional numeric port (1-65535), and no query, fragment or credentials. "+
+				"The issuer must be an https URL with a valid DNS host name or IP address (IPv6 in brackets), an optional port (1-65535), "+
+				"a path of valid URI syntax, and no query, fragment or credentials. "+
 				"The issuer, subject and audience must be visible ASCII.", slug, detail))
 	default:
 		diags.AddError("Unexpected response registering bot workload identity",
@@ -440,12 +442,14 @@ func addWorkloadIdentityCreateError(diags *diag.Diagnostics, bot *client.Bot, st
 }
 
 // workloadIdentityIssuerValidator mirrors the API's issuer rule: an https URL
-// with a host, an optional valid port, and no query, fragment or credentials. The API stays the
-// authority; this only moves the common mistakes to plan time.
+// with a valid DNS host name or IP address, an optional valid port, a path of
+// valid URI syntax, and no query, fragment or credentials. The API stays the
+// authority; this moves its refusals to plan time.
 type workloadIdentityIssuerValidator struct{}
 
 func (workloadIdentityIssuerValidator) Description(context.Context) string {
-	return "must be an https URL with a host, an optional port from 1 to 65535, and no query, fragment or credentials"
+	return "must be an https URL with a valid DNS host name or IP address (IPv6 in brackets), an optional port from 1 to 65535, " +
+		"a path of valid URI syntax with well-formed %-escapes, and no query, fragment or credentials"
 }
 
 func (v workloadIdentityIssuerValidator) MarkdownDescription(ctx context.Context) string {
@@ -461,22 +465,106 @@ func (workloadIdentityIssuerValidator) ValidateString(_ context.Context, req val
 	}
 }
 
+var (
+	// One DNS label (RFC 1123): letters, digits and inner hyphens, at most 63.
+	// The API's pattern uses lookarounds, which RE2 lacks; this is the same set.
+	workloadIdentityDNSLabel = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)
+	// RFC 3986 §3.3 path: "/"-separated segments of pchar, where every "%" must
+	// start a two-hex-digit escape. Same pattern as the API.
+	workloadIdentityURIPath = regexp.MustCompile(`^(?:/(?:[A-Za-z0-9\-._~!$&'()*+,;=:@]|%[0-9A-Fa-f]{2})*)*$`)
+)
+
+// workloadIdentityMaxHostname is the API's bound on an unbracketed host.
+const workloadIdentityMaxHostname = 253
+
 // workloadIdentityIssuerProblem returns why issuer is refused, or "".
+//
+// It mirrors the API's issuer check (botyard_api.models.workload_identities),
+// which runs on Python's urlsplit, so it splits the URL the same way by hand
+// rather than through net/url: net/url unescapes %-escapes in the host and
+// re-escapes the path, and either would let through a value the API refuses.
+// The printable-ASCII and length rules are separate validators on the
+// attribute. The API stays the authority; a 422 it returns is shown with its
+// detail.
 func workloadIdentityIssuerProblem(issuer string) string {
-	u, err := url.Parse(issuer)
-	if err != nil || !strings.EqualFold(u.Scheme, "https") || u.Hostname() == "" {
+	const scheme = "https://"
+	if len(issuer) < len(scheme) || !strings.EqualFold(issuer[:len(scheme)], scheme) {
 		return fmt.Sprintf("The issuer must be an https URL with a host, got %q.", issuer)
 	}
 	if strings.ContainsAny(issuer, "?#") {
 		return fmt.Sprintf("The issuer must not have a query or fragment, got %q.", issuer)
 	}
-	if u.User != nil {
+	authority, urlPath := issuer[len(scheme):], ""
+	if i := strings.IndexByte(authority, '/'); i >= 0 {
+		authority, urlPath = authority[:i], authority[i:]
+	}
+	// Checked before anything that quotes the issuer, so a password is never
+	// echoed into a diagnostic.
+	if strings.Contains(authority, "@") {
 		return "The issuer must not carry credentials."
 	}
-	if port := u.Port(); port != "" {
-		if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
-			return fmt.Sprintf("The issuer's port must be a number from 1 to 65535, got %q.", port)
-		}
+	if strings.Contains(authority, "[") != strings.Contains(authority, "]") {
+		return fmt.Sprintf("The issuer must have a valid DNS host name or IP address, got %q.", issuer)
+	}
+	host, problem := workloadIdentityIssuerHost(authority)
+	if problem != "" {
+		return problem
+	}
+	if host == "" || host == "[]" {
+		return fmt.Sprintf("The issuer must be an https URL with a host, got %q.", issuer)
+	}
+	if !workloadIdentityValidHost(host) {
+		return fmt.Sprintf("The issuer must have a valid DNS host name (labels of at most 63 letters, digits or inner hyphens) "+
+			"or an IP address, with IPv6 in brackets, got %q.", host)
+	}
+	if !workloadIdentityURIPath.MatchString(urlPath) {
+		return fmt.Sprintf("The issuer's path must be valid URI syntax, with well-formed %%-escapes, got %q.", urlPath)
 	}
 	return ""
+}
+
+// workloadIdentityIssuerHost splits the port off authority the way urlsplit
+// does: after the closing bracket of an IPv6 literal, otherwise after the
+// first colon. It returns the host, or a problem with the port.
+func workloadIdentityIssuerHost(authority string) (string, string) {
+	var port string
+	if _, afterOpen, ok := strings.Cut(authority, "["); ok {
+		_, afterClose, _ := strings.Cut(afterOpen, "]")
+		_, port, _ = strings.Cut(afterClose, ":")
+	} else {
+		_, port, _ = strings.Cut(authority, ":")
+	}
+	if port == "" {
+		if strings.HasSuffix(authority, ":") {
+			return "", "The issuer's port must be a number from 1 to 65535, got an empty port."
+		}
+		return authority, ""
+	}
+	n, err := strconv.ParseUint(port, 10, 32)
+	if err != nil || strings.TrimLeft(port, "0123456789") != "" || n < 1 || n > 65535 {
+		return "", fmt.Sprintf("The issuer's port must be a number from 1 to 65535, got %q.", port)
+	}
+	return authority[:strings.LastIndexByte(authority, ':')], ""
+}
+
+// workloadIdentityValidHost reports whether host is a DNS name (which covers
+// dotted IPv4) or a bracketed IPv6 literal, as the API requires.
+func workloadIdentityValidHost(host string) bool {
+	if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") {
+		addr, err := netip.ParseAddr(host[1 : len(host)-1])
+		if err != nil || !addr.Is6() {
+			return false
+		}
+		// Python's IPv6Address takes a non-empty scope id without a "%".
+		return !strings.Contains(addr.Zone(), "%")
+	}
+	if len(host) > workloadIdentityMaxHostname {
+		return false
+	}
+	for _, label := range strings.Split(host, ".") {
+		if !workloadIdentityDNSLabel.MatchString(label) {
+			return false
+		}
+	}
+	return true
 }
