@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
@@ -31,6 +32,15 @@ type fakeInboundBotAPI struct {
 	inbound string
 	puts    []string
 	patches int
+	deletes int
+	// legacyPatch answers the metadata PATCH like an API older than the
+	// setting (no field), while the PUT and GET carry it: a mid-rollout mix.
+	legacyPatch bool
+	// refusePut answers the PUT 403 while every other write is allowed.
+	refusePut bool
+	// putEcho, when set, is what the PUT's 200 claims the bot holds ("-" for
+	// no field at all); the server still stores nothing.
+	putEcho string
 }
 
 const inboundBotPath = "/v1/orgs/org-1/bots/inbound-probe"
@@ -84,15 +94,26 @@ func (a *fakeInboundBotAPI) serve(w http.ResponseWriter, r *http.Request) {
 		if a.forbid(w) {
 			return
 		}
+		if a.legacyPatch {
+			a.writeBotAs(w, http.StatusOK, "-")
+			return
+		}
 		a.writeBot(w, http.StatusOK)
 	case r.Method == http.MethodDelete && r.URL.Path == inboundBotPath && a.exists:
 		if a.forbid(w) {
 			return
 		}
 		a.exists = false
+		a.deletes++
 		w.WriteHeader(http.StatusNoContent)
 	case r.Method == http.MethodPut && r.URL.Path == inboundBotPath+"/inbound-bot-messaging" && a.exists && !a.legacy:
 		if a.forbid(w) {
+			return
+		}
+		if a.refusePut {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(botOwnerForbiddenBody))
 			return
 		}
 		var body struct {
@@ -105,6 +126,10 @@ func (a *fakeInboundBotAPI) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.puts = append(a.puts, *body.Inbound)
+		if a.putEcho != "" {
+			a.writeBotAs(w, http.StatusOK, a.putEcho)
+			return
+		}
 		a.inbound = *body.Inbound
 		a.writeBot(w, http.StatusOK)
 	case r.Method == http.MethodGet && r.URL.Path == "/v1/orgs/org-1/packs/installs":
@@ -130,9 +155,19 @@ func (a *fakeInboundBotAPI) forbid(w http.ResponseWriter) bool {
 }
 
 func (a *fakeInboundBotAPI) writeBot(w http.ResponseWriter, status int) {
+	if a.legacy {
+		a.writeBotAs(w, status, "-")
+		return
+	}
+	a.writeBotAs(w, status, a.inbound)
+}
+
+// writeBotAs writes the bot with inbound_bot_messaging = value, or with no
+// such field when value is "-".
+func (a *fakeInboundBotAPI) writeBotAs(w http.ResponseWriter, status int, value string) {
 	inbound := ""
-	if !a.legacy {
-		inbound = fmt.Sprintf(`"inbound_bot_messaging": %q,`, a.inbound)
+	if value != "-" {
+		inbound = fmt.Sprintf(`"inbound_bot_messaging": %q,`, value)
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -380,4 +415,133 @@ data "botyard_bot" "b" {
 			})
 		})
 	}
+}
+
+// TestInboundBotMessaging_MixedVersionPatch (Rivet, PR 75): mid-rollout, the
+// PUT confirms member_bots and then the metadata PATCH, sent on every update,
+// answers from an API without the field. The confirmed value is kept: reading
+// the PATCH's silence as any_bot would make Terraform reject the apply as an
+// inconsistent result after both writes had happened.
+func TestInboundBotMessaging_MixedVersionPatch(t *testing.T) {
+	api, srv := newFakeInboundBotAPI(t)
+	const addr = "botyard_bot.b"
+	members := inboundTestConfig(srv.URL, `inbound_bot_messaging = "member_bots"`)
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: inboundTestConfig(srv.URL, "")},
+			{
+				PreConfig: api.set(func(a *fakeInboundBotAPI) { a.legacyPatch = true }),
+				Config:    members,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(addr, "inbound_bot_messaging", "member_bots"),
+					api.wantPuts("member_bots"),
+					func(*terraform.State) error {
+						api.mu.Lock()
+						defer api.mu.Unlock()
+						if api.patches == 0 {
+							return fmt.Errorf("no metadata PATCH was sent: the mixed response was not exercised")
+						}
+						return nil
+					},
+				),
+			},
+			{Config: members, PlanOnly: true},
+		},
+	})
+}
+
+// TestInboundBotMessaging_UnconfirmedPut (Rivet, PR 75): a 200 from the PUT
+// is not enough. The bot it returns must hold the requested value; otherwise
+// the update fails and state keeps the value it had, so the next plan tries
+// again instead of recording a write nobody confirmed.
+func TestInboundBotMessaging_UnconfirmedPut(t *testing.T) {
+	for _, echo := range []string{"-", "any_bot"} {
+		t.Run("echo="+echo, func(t *testing.T) {
+			api, srv := newFakeInboundBotAPI(t)
+			const addr = "botyard_bot.b"
+			omitted := inboundTestConfig(srv.URL, "")
+			members := inboundTestConfig(srv.URL, `inbound_bot_messaging = "member_bots"`)
+
+			resource.UnitTest(t, resource.TestCase{
+				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+				Steps: []resource.TestStep{
+					{Config: omitted},
+					{
+						PreConfig:   api.set(func(a *fakeInboundBotAPI) { a.putEcho = echo; a.patches = 0 }),
+						Config:      members,
+						ExpectError: regexp.MustCompile(`(?s)Unconfirmed change to who can message the bot.*member_bots`),
+					},
+					{
+						// Nothing after the unconfirmed write was sent, and the
+						// saved value is still the old one: the plan re-tries.
+						PreConfig: func() {
+							api.mu.Lock()
+							defer api.mu.Unlock()
+							if api.patches != 0 {
+								t.Errorf("bot PATCH attempts = %d after an unconfirmed PUT, want 0", api.patches)
+							}
+							api.putEcho = ""
+						},
+						Config:             members,
+						PlanOnly:           true,
+						ExpectNonEmptyPlan: true,
+					},
+					{
+						Config: members,
+						Check: resource.ComposeAggregateTestCheckFunc(
+							resource.TestCheckResourceAttr(addr, "inbound_bot_messaging", "member_bots"),
+							api.wantPuts("member_bots", "member_bots"),
+						),
+					},
+				},
+			})
+		})
+	}
+}
+
+// TestInboundBotMessaging_RefusedAfterCreate (Rivet, PR 75): a PUT refused
+// right after the create leaves the new bot in state (tainted) with its id and
+// slug and the value it really holds, so the next apply replaces that one bot
+// rather than orphaning it or recording member_bots.
+func TestInboundBotMessaging_RefusedAfterCreate(t *testing.T) {
+	api, srv := newFakeInboundBotAPI(t)
+	const addr = "botyard_bot.b"
+	members := inboundTestConfig(srv.URL, `inbound_bot_messaging = "member_bots"`)
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				PreConfig:   api.set(func(a *fakeInboundBotAPI) { a.refusePut = true }),
+				Config:      members,
+				ExpectError: regexp.MustCompile(`(?s)Not the bot's owner.*inbound_bot_messaging`),
+			},
+			{
+				PreConfig: api.set(func(a *fakeInboundBotAPI) { a.refusePut = false }),
+				Config:    members,
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(addr, plancheck.ResourceActionDestroyBeforeCreate),
+					priorStateHas{res: addr, want: map[string]string{
+						"id":                    "8a1b2c3d-0000-4000-8000-0000000006a5",
+						"slug":                  "inbound-probe",
+						"inbound_bot_messaging": "any_bot",
+					}},
+				}},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(addr, "inbound_bot_messaging", "member_bots"),
+					api.wantPuts("member_bots"),
+					func(*terraform.State) error {
+						api.mu.Lock()
+						defer api.mu.Unlock()
+						if api.deletes != 1 {
+							return fmt.Errorf("bot deletes = %d, want 1: the tainted bot removed before its replacement", api.deletes)
+						}
+						return nil
+					},
+				),
+			},
+		},
+	})
 }

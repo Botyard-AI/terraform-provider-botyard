@@ -55,6 +55,9 @@ type fakePackBotAPI struct {
 	failConfig   bool // PATCH /config answers 500
 	failInstalls bool // GET /packs/installs answers 500
 	failOptOut   bool // PUT /suggestions/opt-out answers 500
+	failInbound  bool // PUT /inbound-bot-messaging answers 403 (owner gate)
+	inbound      string
+	inboundPuts  []string
 	optOut       bool
 	optOutPuts   []bool
 	mode         string
@@ -116,11 +119,12 @@ func (a *fakePackBotAPI) serve(w http.ResponseWriter, r *http.Request) {
 			a.avatar = av.AvatarURL
 		}
 		a.mode = "auto" // the pack's tool_search setting
+		a.inbound = ""  // a new bot accepts messages from any bot
 		w.WriteHeader(http.StatusCreated)
 		_, _ = fmt.Fprintf(w, `{"bots":[{"bot":%s,"install":{"bot_pack_install_id":%q,"plan":{}},"model":{"kind":"default"}}],"setups":[]}`,
 			a.botJSON(), fpInstallID)
 	case r.Method == http.MethodPost && r.URL.Path == base+"/bots":
-		a.exists, a.avatar = true, ""
+		a.exists, a.avatar, a.inbound = true, "", ""
 		a.applyToolSearch(raw)
 		w.WriteHeader(http.StatusCreated)
 		_, _ = w.Write([]byte(a.botJSON()))
@@ -206,6 +210,20 @@ func (a *fakePackBotAPI) serve(w http.ResponseWriter, r *http.Request) {
 			a.optOutPuts = append(a.optOutPuts, *body.OptOut)
 		}
 		_, _ = fmt.Fprintf(w, `{"skills":[],"tools":[],"opt_out":%t}`, a.optOut)
+	case r.Method == http.MethodPut && r.URL.Path == bot+"/inbound-bot-messaging" && a.failInbound:
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(botOwnerForbiddenBody))
+	case r.Method == http.MethodPut && r.URL.Path == bot+"/inbound-bot-messaging" && a.exists:
+		var body struct {
+			Inbound *string `json:"inbound_bot_messaging"`
+		}
+		if err := json.Unmarshal(raw, &body); err != nil || body.Inbound == nil {
+			a.t.Errorf("inbound PUT body %s", raw)
+		} else {
+			a.inbound = *body.Inbound
+			a.inboundPuts = append(a.inboundPuts, *body.Inbound)
+		}
+		_, _ = w.Write([]byte(a.botJSON()))
 	case r.Method == http.MethodPost && r.URL.Path == base+"/packs/connections/preview":
 		_, _ = fmt.Fprintf(w, `{"versions":[{"pack_version_id":%q,"connections":[%s,%s,%s]}],"not_found":[]}`, fpPV1,
 			previewMcp(fpConnCRM, "credential_form", true), previewMcp(fpConnMail, "oauth", false),
@@ -264,13 +282,17 @@ func (a *fakePackBotAPI) botJSON() string {
 	if resources == "" {
 		resources = "null"
 	}
-	return fmt.Sprintf(`{"suggestions_opt_out":%t,"resources":%s,"id":%q,"slug":"pack-probe","org_id":"org-1","cluster_id":"c-1","name":"pack-probe",`+
+	inbound := a.inbound
+	if inbound == "" {
+		inbound = "any_bot"
+	}
+	return fmt.Sprintf(`{"inbound_bot_messaging":%q,"suggestions_opt_out":%t,"resources":%s,"id":%q,"slug":"pack-probe","org_id":"org-1","cluster_id":"c-1","name":"pack-probe",`+
 		`"namespace":"bot-pack-probe","tier":"starter","runtime_class":"kata_qemu","storage_class":"cluster_default",`+
 		`"runtime_privilege_mode":"standard","onboarding_state":"complete","health_status":"healthy",`+
 		`"desired_state":"running","config_generation":1,"hosting_type":"hosted","harness":"botyard_native",`+
 		`"avatar_url":%s,"created_at":"2026-10-28T10:00:00Z","updated_at":"2026-10-28T10:00:00Z",`+
 		`"desired_config":{"bot_type":"native","model":{"provider":"botyard","model":"m"},`+
-		`"tool_search":{"mode":%q,"auto_threshold_percent":40}}}`, a.optOut, resources, fpBotID, avatar, a.mode)
+		`"tool_search":{"mode":%q,"auto_threshold_percent":40}}}`, inbound, a.optOut, resources, fpBotID, avatar, a.mode)
 }
 
 func packBotConfig(endpoint, extra string) string {
@@ -919,34 +941,43 @@ func TestSplitBotImportID(t *testing.T) {
 }
 
 // priorStateHas asserts, on the plan that follows a failed create, what the
-// failed create saved: the bot and its install, with no unknown values.
-type priorStateHas struct{ want map[string]string }
+// failed create saved: the bot and its install, with no unknown values. Keys
+// are top-level attributes, or `pack.<attr>`; res defaults to addr.
+type priorStateHas struct {
+	res  string
+	want map[string]string
+}
 
 func (c priorStateHas) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
 	if req.Plan.PriorState == nil || req.Plan.PriorState.Values == nil {
 		resp.Error = fmt.Errorf("no prior state: the failed create saved nothing")
 		return
 	}
+	res := c.res
+	if res == "" {
+		res = addr
+	}
 	for _, r := range req.Plan.PriorState.Values.RootModule.Resources {
-		if r.Address != addr {
+		if r.Address != res {
 			continue
 		}
-		got := map[string]string{
-			"id":                  fmt.Sprint(r.AttributeValues["id"]),
-			"suggestions_opt_out": fmt.Sprint(r.AttributeValues["suggestions_opt_out"]),
-		}
-		if p, ok := r.AttributeValues["pack"].(map[string]any); ok {
-			got["pack.bot_pack_install_id"] = fmt.Sprint(p["bot_pack_install_id"])
-		}
 		for k, v := range c.want {
-			if got[k] != v {
-				resp.Error = fmt.Errorf("prior state %s = %q, want %q", k, got[k], v)
+			var got any
+			if attr, ok := strings.CutPrefix(k, "pack."); ok {
+				if p, ok := r.AttributeValues["pack"].(map[string]any); ok {
+					got = p[attr]
+				}
+			} else {
+				got = r.AttributeValues[k]
+			}
+			if fmt.Sprint(got) != v {
+				resp.Error = fmt.Errorf("prior state %s = %q, want %q", k, fmt.Sprint(got), v)
 				return
 			}
 		}
 		return
 	}
-	resp.Error = fmt.Errorf("%s not in prior state", addr)
+	resp.Error = fmt.Errorf("%s not in prior state", res)
 }
 
 // A create that fails after from-pack saves the bot (tainted) with its
@@ -957,17 +988,21 @@ func TestBotPack_PartialCreateIsTaintedNotOrphaned(t *testing.T) {
 		name   string
 		inject func(a *fakePackBotAPI, on bool)
 		errRe  string
+		// inbound is what the tainted bot holds before its replacement:
+		// member_bots only when the PUT went through before the failure.
+		inbound string
 	}{
-		{"config patch fails", func(a *fakePackBotAPI, on bool) { a.failConfig = on }, `Unexpected response updating bot config`},
-		{"installs read fails", func(a *fakePackBotAPI, on bool) { a.failInstalls = on }, `Unexpected response reading bot pack installs`},
-		{"opt-out write fails", func(a *fakePackBotAPI, on bool) { a.failOptOut = on }, `Unexpected response setting bot suggestions opt-out`},
+		{"config patch fails", func(a *fakePackBotAPI, on bool) { a.failConfig = on }, `Unexpected response updating bot config`, "any_bot"},
+		{"installs read fails", func(a *fakePackBotAPI, on bool) { a.failInstalls = on }, `Unexpected response reading bot pack installs`, "member_bots"},
+		{"opt-out write fails", func(a *fakePackBotAPI, on bool) { a.failOptOut = on }, `Unexpected response setting bot suggestions opt-out`, "member_bots"},
+		{"inbound messaging write refused", func(a *fakePackBotAPI, on bool) { a.failInbound = on }, `(?s)Not the bot's owner.*inbound_bot_messaging`, "any_bot"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			api, srv := newFakePackBotAPI(t)
 			// A declared opt-out: the failed create must not record it as
 			// applied (state holds null, not true), and only the replacement
 			// writes it.
-			cfg := packBotConfig(srv.URL, packBlock(fpPV1, "")+"\n  suggestions_opt_out = true")
+			cfg := packBotConfig(srv.URL, packBlock(fpPV1, "")+"\n  suggestions_opt_out = true\n  inbound_bot_messaging = \"member_bots\"")
 			countCalls := func(call string) int {
 				n := 0
 				for _, c := range api.callLog() {
@@ -995,6 +1030,8 @@ func TestBotPack_PartialCreateIsTaintedNotOrphaned(t *testing.T) {
 								// reads the server's value. Either way, never the
 								// configured `true` the server does not hold.
 								"id": fpBotID, "pack.bot_pack_install_id": fpInstallID, "suggestions_opt_out": "false",
+								// Only what the server holds: never a refused value.
+								"inbound_bot_messaging": tc.inbound,
 							}},
 						}},
 						Check: func(*terraform.State) error {

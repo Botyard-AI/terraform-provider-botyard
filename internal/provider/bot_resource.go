@@ -608,6 +608,9 @@ func (r *BotResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	}
 	keepPackAvatar(&plan, declaredAvatar)
 	plan.SuggestionsOptOut = optOut
+	// The checkpointed value is the PUT's confirmed one or, with no PUT, the
+	// saved one; a final response without the field does not override it.
+	plan.InboundBotMessaging = keepConfirmedInbound(final, inbound)
 	if resp.Diagnostics.HasError() {
 		return
 	}

@@ -64,6 +64,22 @@ func inboundBotMessagingSchemaAttribute() schema.StringAttribute {
 	}
 }
 
+// keepConfirmedInbound returns the value to record after a write whose
+// response is b: the response's own value when it carries one, otherwise
+// confirmed. Mid-rollout, a PATCH can be answered by an API older than the
+// setting; its silence says nothing about a value the PUT already confirmed,
+// and reading it as any_bot would make Terraform reject the apply as an
+// inconsistent result after both writes had happened.
+func keepConfirmedInbound(b *client.Bot, confirmed types.String) types.String {
+	if b != nil && b.InboundBotMessaging != "" {
+		return types.StringValue(string(b.InboundBotMessaging))
+	}
+	if known(confirmed) {
+		return confirmed
+	}
+	return inboundBotMessagingFromBot(b)
+}
+
 // inboundBotMessagingFromBot returns the setting a bot response carries. A
 // response without it (an API older than the setting) reads as `any_bot`.
 func inboundBotMessagingFromBot(b *client.Bot) types.String {
@@ -76,6 +92,11 @@ func inboundBotMessagingFromBot(b *client.Bot) types.String {
 // writeInboundBotMessaging PUTs the setting and returns the bot the API
 // answers with. A 403 from the owner gate gets the "Not the bot's owner"
 // diagnostic; any other failure adds an error and returns ok=false.
+//
+// A 200 is a success only when the bot it returns holds the requested value.
+// The route exists only on APIs that carry the field, so a response without
+// it, or with another value, is not a confirmation: reading it as any_bot
+// (as a read of an older API does) would record a write nobody confirmed.
 func (r *BotResource) writeInboundBotMessaging(ctx context.Context, slug, value string, diags *diag.Diagnostics) (*client.Bot, bool) {
 	attr := path.Root(inboundBotMessagingAttr)
 	apiResp, err := r.data.client.SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutWithResponse(
@@ -85,7 +106,22 @@ func (r *BotResource) writeInboundBotMessaging(ctx context.Context, slug, value 
 		return nil, false
 	}
 	if apiResp.JSON200 != nil {
-		return decodeBotResponse(apiResp.Body, "Inbound bot messaging update", diags)
+		updated, ok := decodeBotResponse(apiResp.Body, "Inbound bot messaging update", diags)
+		if !ok {
+			return nil, false
+		}
+		if got := string(updated.InboundBotMessaging); got != value {
+			held := fmt.Sprintf("holds %q", got)
+			if got == "" {
+				held = "carries no inbound_bot_messaging field"
+			}
+			diags.AddAttributeError(attr, "Unconfirmed change to who can message the bot",
+				fmt.Sprintf("PUT inbound-bot-messaging on bot %q answered HTTP %d, but the bot it returned %s instead of %q. "+
+					"No later step of this apply ran, and the saved value is kept, so the next plan tries again.",
+					slug, apiResp.StatusCode(), held, value))
+			return nil, false
+		}
+		return updated, true
 	}
 	switch apiResp.StatusCode() {
 	case http.StatusForbidden:
