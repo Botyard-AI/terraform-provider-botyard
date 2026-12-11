@@ -43,6 +43,44 @@ func TestWorkloadIdentityIssuerProblem(t *testing.T) {
 		{"https://issuer.example.com:bad", false},
 		{"https://issuer.example.com:99999", false},
 		{"https://issuer.example.com:0", false},
+		{"https://issuer.example.com:0443", true}, // the API reads the port as a decimal number
+		{"https://issuer.example.com:", false},
+		{"https://issuer.example.com:/path", false},
+		{"https://issuer.example.com:+80", false},
+		{"https://issuer.example.com:80:90", false},
+		{"https://@issuer.example.com", false},
+		// Host: a DNS name (dotted IPv4 included) or a bracketed IPv6 literal.
+		{"https://10.0.0.1/id", true},
+		{"https://[::1]", true},
+		{"https://[2001:db8::1]:8443/id", true},
+		{"https://[::ffff:10.0.0.1]", true},
+		{"https://a-b.example.com", true},
+		{"https://" + strings.Repeat("a", 63) + ".example.com", true},
+		{"https://" + strings.Repeat("a", 64) + ".example.com", false},
+		{"https://" + strings.Repeat("a.", 126) + "ab", false}, // 254 characters
+		{"https://-issuer.example.com", false},
+		{"https://issuer-.example.com", false},
+		{"https://issuer..example.com", false},
+		{"https://issuer.example.com./id", false},
+		{"https://under_score.example.com", false},
+		{"https://ex%41mple.com", false}, // net/url would unescape this host
+		{"https://[::1", false},
+		{"https://::1]", false},
+		{"https://::1", false},
+		{"https://[]", false},
+		{"https://[10.0.0.1]", false},
+		{"https://[zz::1]", false},
+		{"https://x[::1]", false},
+		{"https:issuer.example.com", false},
+		// Path: RFC 3986 syntax with well-formed %-escapes.
+		{"https://issuer.example.com/", true},
+		{"https://issuer.example.com/a%20b/c", true},
+		{"https://issuer.example.com/a:b@c/~d!$&'()*+,;=", true},
+		{"https://issuer.example.com/a%zz", false},
+		{"https://issuer.example.com/a%2", false},
+		{"https://issuer.example.com/a\\b", false},
+		{"https://issuer.example.com/a[b]", false},
+		{"https://issuer.example.com/a\"b", false},
 	}
 	for _, c := range cases {
 		t.Run(c.issuer, func(t *testing.T) {

@@ -79,7 +79,7 @@ output "bot_id" {
 ### Required
 
 - `bot_slug` (String) Slug of the bot the identity authenticates as. The bot must be a self-hosted Botyard-native bot (`hosting_type = "self_hosted"`, `harness = "botyard_native"`). Changing it forces replacement.
-- `issuer` (String) OIDC issuer URL, compared exactly against the token's `iss` claim, so it is stored verbatim: a trailing slash or a different case is a different issuer. Must be `https` with a host, an optional port from 1 to 65535, and no query, fragment or credentials. At most 512 characters. On EKS use `aws_eks_cluster.<name>.identity[0].oidc[0].issuer`. Changing it forces replacement.
+- `issuer` (String) OIDC issuer URL, compared exactly against the token's `iss` claim, so it is stored verbatim: a trailing slash or a different case is a different issuer. Must be `https` with a valid DNS host name (labels of at most 63 characters, no leading or trailing hyphen) or an IP address (IPv6 in brackets), an optional port from 1 to 65535, a path of valid URI syntax with well-formed `%`-escapes, and no query, fragment or credentials. At most 512 characters. On EKS use `aws_eks_cluster.<name>.identity[0].oidc[0].issuer`. Changing it forces replacement.
 - `subject` (String) Expected `sub` claim, compared exactly. For a Kubernetes service account: `system:serviceaccount:<namespace>:<name>`. At most 255 characters. Changing it forces replacement.
 
 ### Optional
