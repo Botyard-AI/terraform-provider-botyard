@@ -345,6 +345,19 @@ func TestBotWorkloadIdentity_Lifecycle(t *testing.T) {
 					expectActive(api, 1),
 				),
 			},
+			{
+				// create_before_destroy registers the new identity first: a
+				// changed argument is a different tuple, so both can be active.
+				Config: workloadIdentityConfig(srv.URL, "system:serviceaccount:botyard:third",
+					"  audience = \"sts.amazonaws.com\"\n  lifecycle {\n    create_before_destroy = true\n  }\n"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(wiAddr, plancheck.ResourceActionCreateBeforeDestroy),
+				}},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(wiAddr, "subject", "system:serviceaccount:botyard:third"),
+					expectActive(api, 1),
+				),
+			},
 		},
 	})
 }
