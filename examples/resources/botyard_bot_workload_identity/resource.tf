@@ -3,7 +3,9 @@
 # an enrollment token, so there is nothing to mint, copy or rotate.
 #
 # Requirements: the organization must be on Botyard's self-hosted allowlist,
-# and the provider's API key needs the Owner role.
+# the bot must be self-hosted and Botyard-native, and the provider's API key
+# must be a user's API key with the Owner role. Botyard refuses bot
+# principals: a bot's own key cannot create or revoke workload identities.
 
 data "aws_eks_cluster" "this" {
   name = "my-cluster"

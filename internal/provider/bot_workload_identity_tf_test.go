@@ -15,16 +15,35 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
-const wiPath = "/v1/orgs/org-1/bots/workload-identities"
+// wiPath is the workload-identity collection. It is its own collection, not
+// under /bots, where it shadowed a bot whose slug is `workload-identities`.
+const wiPath = "/v1/orgs/org-1/bot-workload-identities"
 
+// wiOldPath is where the routes lived before monorepo #6335's rework. The fake
+// fails any request to it, so a regression to the old routes cannot pass by
+// falling through to the bot fake.
+const wiOldPath = "/v1/orgs/org-1/bots/workload-identities"
+
+// fakeWorkloadIdentity is one identity as the API's status union serves it:
+// the Revoked variant adds revoked_at and revoked_by_user_id, the Active
+// variant has neither.
 type fakeWorkloadIdentity struct {
-	ID       string `json:"workload_identity_id"`
-	BotID    string `json:"bot_id"`
-	Issuer   string `json:"issuer"`
-	Subject  string `json:"subject"`
-	Audience string `json:"audience"`
-	Status   string `json:"status"`
-	Created  string `json:"created_at"`
+	ID        string  `json:"workload_identity_id"`
+	BotID     string  `json:"bot_id"`
+	Issuer    string  `json:"issuer"`
+	Subject   string  `json:"subject"`
+	Audience  string  `json:"audience"`
+	Status    string  `json:"status"`
+	Created   string  `json:"created_at"`
+	CreatedBy *string `json:"created_by_user_id"`
+	LastUsed  *string `json:"last_used_at"`
+	RevokedAt *string `json:"revoked_at,omitempty"`
+	RevokedBy *string `json:"revoked_by_user_id,omitempty"`
+}
+
+func (x *fakeWorkloadIdentity) revoke() {
+	at := "2026-12-11T09:00:00Z"
+	x.Status, x.RevokedAt = "revoked", &at
 }
 
 // fakeWorkloadIdentityAPI serves the workload-identity endpoints the way the
@@ -54,6 +73,9 @@ func newFakeWorkloadIdentityAPI(t *testing.T) (*fakeWorkloadIdentityAPI, *httpte
 
 func (a *fakeWorkloadIdentityAPI) serve(w http.ResponseWriter, r *http.Request) {
 	switch {
+	case strings.HasPrefix(r.URL.Path, wiOldPath):
+		a.t.Errorf("request to the pre-rework path: %s %s", r.Method, r.URL.Path)
+		writeWIProblem(w, 404, "not_found", "Bot not found")
 	case r.URL.Path == wiPath && r.Method == http.MethodPost:
 		a.create(w, r)
 	case r.URL.Path == wiPath && r.Method == http.MethodGet:
@@ -109,6 +131,10 @@ func (a *fakeWorkloadIdentityAPI) create(w http.ResponseWriter, r *http.Request)
 		writeWIProblem(w, 404, "not_found", "Bot not found")
 		return
 	}
+	if a.bot.hosting != "self_hosted" {
+		writeWIProblem(w, 422, "bot_not_eligible", "Workload identities are only for self-hosted Botyard-native bots.")
+		return
+	}
 	if a.hasDevice {
 		writeWIProblem(w, 409, workloadIdentityErrBotHasDevice, "Bot "+hpBotID+" has an enrolled device.")
 		return
@@ -141,7 +167,7 @@ func (a *fakeWorkloadIdentityAPI) list(w http.ResponseWriter, r *http.Request) {
 	includeRevoked := r.URL.Query().Get("include_revoked") == "true"
 	items := []*fakeWorkloadIdentity{}
 	for _, x := range a.identities {
-		if x.Status != "active" && !includeRevoked {
+		if x.Status == "revoked" && !includeRevoked {
 			continue
 		}
 		if len(ids) > 0 && !containsString(ids, x.ID) {
@@ -157,13 +183,13 @@ func (a *fakeWorkloadIdentityAPI) revoke(w http.ResponseWriter, r *http.Request)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	var body struct {
-		Ids []string `json:"ids"`
+		IDs []string `json:"ids"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		a.t.Errorf("revoke body: %v", err)
 	}
 	var found []*fakeWorkloadIdentity
-	for _, id := range body.Ids {
+	for _, id := range body.IDs {
 		var hit *fakeWorkloadIdentity
 		for _, x := range a.identities {
 			if x.ID == id {
@@ -180,7 +206,7 @@ func (a *fakeWorkloadIdentityAPI) revoke(w http.ResponseWriter, r *http.Request)
 	n := 0
 	for _, x := range found {
 		if x.Status == "active" {
-			x.Status = "revoked"
+			x.revoke()
 			n++
 		}
 		a.revoked = append(a.revoked, x.ID)
@@ -194,7 +220,19 @@ func (a *fakeWorkloadIdentityAPI) revokeOutOfBand() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	for _, x := range a.identities {
-		x.Status = "revoked"
+		if x.Status == "active" {
+			x.revoke()
+		}
+	}
+}
+
+// setStatus gives every identity a raw status, as an API newer than this
+// provider might.
+func (a *fakeWorkloadIdentityAPI) setStatus(status string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, x := range a.identities {
+		x.Status = status
 	}
 }
 
@@ -387,10 +425,12 @@ func TestBotWorkloadIdentity_PlanTimeValidation(t *testing.T) {
 	_, srv := newFakeWorkloadIdentityAPI(t)
 	base := workloadIdentityConfig(srv.URL, wiSub, "")
 	cases := map[string]struct{ from, to, want string }{
-		"http issuer":    {wiIssuer, "http://issuer.example.com", `Invalid workload identity issuer`},
-		"issuer query":   {wiIssuer, "https://issuer.example.com/?x=1", `Invalid workload identity issuer`},
-		"subject spaces": {wiSub, "system:serviceaccount:botyard: runtime", `visible ASCII`},
-		"empty subject":  {wiSub, "", `length must be between 1 and 255`},
+		"http issuer":     {wiIssuer, "http://issuer.example.com", `Invalid workload identity issuer`},
+		"issuer query":    {wiIssuer, "https://issuer.example.com/?x=1", `Invalid workload identity issuer`},
+		"issuer bad port": {wiIssuer, "https://issuer.example.com:bad", `Invalid workload identity issuer`},
+		"issuer big port": {wiIssuer, "https://issuer.example.com:99999", `port must be a number from 1 to\s+65535`},
+		"subject spaces":  {wiSub, "system:serviceaccount:botyard: runtime", `visible ASCII`},
+		"empty subject":   {wiSub, "", `length must be between 1 and 255`},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -403,5 +443,62 @@ func TestBotWorkloadIdentity_PlanTimeValidation(t *testing.T) {
 				}},
 			})
 		})
+	}
+}
+
+// TestBotWorkloadIdentity_UnknownStatus pins the tolerant union decode: an
+// identity in a status this provider does not model keeps its state (with a
+// warning) instead of being dropped and registered again, and a later
+// revoked status still drops it.
+func TestBotWorkloadIdentity_UnknownStatus(t *testing.T) {
+	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
+	api, srv := newFakeWorkloadIdentityAPI(t)
+	cfg := workloadIdentityConfig(srv.URL, wiSub, "")
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: cfg, Check: expectActive(api, 1)},
+			{
+				PreConfig:        func() { api.setStatus("suspended") },
+				Config:           cfg,
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(wiAddr, "id", "55555555-5555-4555-8555-000000000001"),
+					resource.TestCheckResourceAttr(wiAddr, "subject", wiSub),
+				),
+			},
+			{
+				PreConfig: func() { api.setStatus("active"); api.revokeOutOfBand() },
+				Config:    cfg,
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(wiAddr, plancheck.ResourceActionCreate),
+				}},
+				Check: resource.TestCheckResourceAttr(wiAddr, "id", "55555555-5555-4555-8555-000000000002"),
+			},
+		},
+	})
+}
+
+// TestBotWorkloadIdentity_IneligibleBot pins the diagnostic for a bot that is
+// not a self-hosted Botyard-native bot: it names the bot's actual profile.
+func TestBotWorkloadIdentity_IneligibleBot(t *testing.T) {
+	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
+	api, srv := newFakeWorkloadIdentityAPI(t)
+	cfg := strings.Replace(workloadIdentityConfig(srv.URL, wiSub, ""),
+		`hosting_type = "self_hosted"`, `hosting_type = "hosted"`, 1)
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{{
+			PreConfig: func() {
+				api.bot.mu.Lock()
+				defer api.bot.mu.Unlock()
+				api.bot.hosting = "hosted"
+			},
+			Config:      cfg,
+			ExpectError: regexp.MustCompile(`(?s)Bot cannot use workload identities.*hosting_type = "hosted"`),
+		}},
+	})
+	if n := len(api.active()); n != 0 {
+		t.Fatalf("%d identities registered despite the refusal", n)
 	}
 }
