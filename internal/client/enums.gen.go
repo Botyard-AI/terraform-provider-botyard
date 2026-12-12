@@ -2,6 +2,12 @@
 
 package client
 
+// BotInboundMessagingUpdateInboundBotMessagingValues lists the members of BotInboundMessagingUpdate.inbound_bot_messaging, in spec order.
+var BotInboundMessagingUpdateInboundBotMessagingValues = []string{
+	"any_bot",
+	"member_bots",
+}
+
 // HostPolicyEnabledValues lists the members of HostPolicy.enabled, in spec order.
 var HostPolicyEnabledValues = []string{
 	"read",

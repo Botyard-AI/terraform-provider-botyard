@@ -602,6 +602,7 @@ func (r *BotResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 // that fills the computed `pack` attributes.
 func (r *BotResource) createFromPack(ctx context.Context, plan BotResourceModel, resp *resource.CreateResponse) {
 	want := plannedRuntimeSettings(plan)
+	wantInbound := plan.InboundBotMessaging
 	bot, installID, ok := r.createBotFromPack(ctx, plan, &resp.Diagnostics)
 	if !ok {
 		return
@@ -637,6 +638,12 @@ func (r *BotResource) createFromPack(ctx context.Context, plan BotResourceModel,
 	mapBotResources(settled, plan.Resources)
 	if !ok {
 		settleUnsentResources(settled, plan.Resources)
+		r.savePartialPackBot(ctx, plan, declaredAvatar, resp)
+		return
+	}
+	settled, ok = r.applyInboundBotMessaging(ctx, wantInbound, settled, &resp.Diagnostics)
+	mapBotResource(settled, &plan)
+	if !ok {
 		r.savePartialPackBot(ctx, plan, declaredAvatar, resp)
 		return
 	}

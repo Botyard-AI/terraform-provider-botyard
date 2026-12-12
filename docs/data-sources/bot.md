@@ -40,6 +40,7 @@ output "bot_id" {
 - `desired_state` (String) Control-plane desired lifecycle state.
 - `health_status` (String) Health monitoring status.
 - `id` (String) Unique bot identifier (UUID).
+- `inbound_bot_messaging` (String) Which other bots may message this bot: `any_bot` (every bot in the organization) or `member_bots` (only the bots on its member list, plus one-time replies from bots it messaged with `reply_to`). An API that predates the setting reads as `any_bot`, which is how such an API behaves.
 - `name` (String) Human-readable bot name.
 - `onboarding_state` (String) Onboarding state.
 - `org_id` (String) Organization ID that owns the bot.

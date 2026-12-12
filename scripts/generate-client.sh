@@ -14,7 +14,7 @@ CLIENT_DIR="$ROOT/internal/client"
 SPEC="$CLIENT_DIR/openapi.json"
 
 # Tags the generated client covers. Widen as resources are added.
-KEEP_TAGS=(bots mcp-servers secret-policies skills bot-tools credentials tools bot-templates workforces suggestions packs schedules bot-files bot-tool-policies bot-devices)
+KEEP_TAGS=(bots mcp-servers secret-policies skills bot-tools credentials tools bot-templates workforces suggestions packs schedules bot-files bot-tool-policies bot-devices bot-access)
 
 # Paths dropped even though their tag is kept:
 #   - The MCP catalog endpoints pull in McpCatalogFormField schemas whose inline
@@ -34,7 +34,7 @@ KEEP_TAGS=(bots mcp-servers secret-policies skills bot-tools credentials tools b
 #     the botyard_skill managed resource. Still excluded:
 #       * /skills/search — the filter-DSL search endpoint; the singular
 #         botyard_skill data source filters the plain list by slug instead.
-#       * org credential CRUD-by-id + presets/oauth/test; the secret-bearing
+#       * org credential CRUD-by-id + presets/oauth (incl. device sign-in)/test; the secret-bearing
 #         bot-private create/delete; reorder; the per-link model PATCH — all out
 #         of scope for read-only discovery (see the credential_assignment notes).
 # Re-include either when the corresponding (authoring/secret-bearing) surface is
@@ -48,6 +48,10 @@ KEEP_TAGS=(bots mcp-servers secret-policies skills bot-tools credentials tools b
 #     delete). The /try and /replay dry-runs are imperative checks, not desired
 #     state. The parameter-set MCP tool policies (/mcp-tool-policies) share the
 #     tag but are a different resource that is not built yet.
+#   - The bot-access tag backs only botyard_bot.inbound_bot_messaging (PUT
+#     /inbound-bot-messaging). The bot's people access mode and its member
+#     lists share the tag but are not managed by the provider yet, so their
+#     paths are dropped.
 # Soul management needs only the batch files read/write path; history and
 # rollback are imperative, and a singular read is unnecessary.
 EXCLUDE_PATHS=(
@@ -63,6 +67,8 @@ EXCLUDE_PATHS=(
   "/v1/orgs/{org_id}/credentials/{credential_id}"
   "/v1/orgs/{org_id}/credentials/{credential_id}/oauth/start"
   "/v1/orgs/{org_id}/credentials/{credential_id}/oauth/tokens"
+  "/v1/orgs/{org_id}/credentials/{credential_id}/oauth/device"
+  "/v1/orgs/{org_id}/credentials/{credential_id}/oauth/device/poll"
   "/v1/orgs/{org_id}/credentials/{credential_id}/test"
   "/v1/orgs/{org_id}/bots/{bot_slug}/credentials/private"
   "/v1/orgs/{org_id}/bots/{bot_slug}/credentials/private/{credential_id}"
@@ -80,6 +86,11 @@ EXCLUDE_PATHS=(
   "/v1/orgs/{org_id}/bots/{bot_slug}/tool-policies/try"
   "/v1/orgs/{org_id}/bots/{bot_slug}/tool-policies/replay"
   "/v1/orgs/{org_id}/bots/{bot_slug}/mcp-tool-policies"
+  "/v1/orgs/{org_id}/bots/{bot_slug}/members"
+  "/v1/orgs/{org_id}/bots/{bot_slug}/members/pending"
+  "/v1/orgs/{org_id}/bots/{bot_slug}/member-bots"
+  "/v1/orgs/{org_id}/bots/{bot_slug}/audience"
+  "/v1/orgs/{org_id}/bots/{bot_slug}/access"
 )
 
 # Write operations dropped from an otherwise-kept path: the credential
@@ -126,7 +137,9 @@ INT64_FIELDS=("ToolPolicyResponse.revision" "ToolPolicyUpsert.expected_revision"
 #   - HostPolicy.enabled / service_owner: native_config.host_policy. An unknown
 #     operation is a fatal daemon startup (deny_unknown_fields), so the plan
 #     must refuse it. CI checks the committed file against the vendored spec.
-ENUM_FIELDS=("HostPolicy.enabled" "HostPolicy.service_owner")
+#   - BotInboundMessagingUpdate.inbound_bot_messaging: botyard_bot's
+#     inbound_bot_messaging (any_bot / member_bots).
+ENUM_FIELDS=("HostPolicy.enabled" "HostPolicy.service_owner" "BotInboundMessagingUpdate.inbound_bot_messaging")
 
 # `generate-client.sh --check-enums` only verifies enums.gen.go against the
 # vendored spec (no node or network), for CI.
