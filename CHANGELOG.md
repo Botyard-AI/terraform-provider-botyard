@@ -42,6 +42,10 @@ a version.
   2. Existing state loads as before and an unchanged configuration plans with no changes. No state migration is needed.
   3. `terraform show -json` fails with `unsupported attribute "namespace"` for a bot whose state still holds a removed attribute. To repair only the state, review and confirm a `terraform apply -refresh-only` after upgrading; a no-change `terraform apply` works too. `plan` and `apply` are unaffected.
 
+### Security
+
+- The provider is built with Go 1.26.12 and `golang.org/x/net` v0.64.0, which fix three vulnerabilities reachable from its API client and plugin server: GO-2026-7049 (an HTTPS proxy's HTTP/2 connection pooled under the target's authority, `net/http`), GO-2026-7051 (excessive CPU in IDNA processing, `net/http` and `golang.org/x/net`) and GO-2026-7052 (excessive CPU when forwarding many trailers, `net/http` and `golang.org/x/net`). No configuration change is needed. (#74)
+
 ## [0.9.0] - 2026-12-02
 
 ### Added
