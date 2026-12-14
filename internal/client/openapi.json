@@ -6603,7 +6603,7 @@
           "bot-workload-identities"
         ],
         "summary": "Create Bot Workload Identities",
-        "description": "Register workload identities for bots, all or none.\n\nEach identity binds a bot to an exact OIDC `(issuer, subject, audience)`\ntuple. A workload presenting a token with those claims, signed by the\nissuer's published keys, can then exchange it for a runtime session as the\nbot. Returns the new identities in request order.\n\nOnly for self-hosted Botyard native bots, in an org enabled for that\nprofile. Bots cannot call this; people and API keys can.\n\nAll-or-nothing, in one transaction. The whole call is refused when:\n\n* the caller is a bot \u2192 403;\n* the org is not enabled for self-hosted Botyard native \u2192 422;\n* a bot is not a live bot in this org \u2192 404;\n* a bot is not self-hosted Botyard native \u2192 422;\n* the same tuple appears twice in the request \u2192 422\n  `workload_identity_duplicate_in_request`;\n* a bot has an enrolled device \u2192 409 `bot_has_enrolled_device`. A bot runs\n  on a device or on workload identities, not both; revoke the device first;\n* a tuple is already active on its bot \u2192 409 `workload_identity_already_active`;\n* a bot would hold more than 4 active identities \u2192 409\n  `workload_identity_limit_reached`.\n\nRegistering an identity does not invalidate any outstanding enrollment\ntoken; redeeming one for a bot with an active identity is refused.",
+        "description": "Register workload identities for bots, all or none.\n\nEach identity binds a bot to an exact OIDC `(issuer, subject, audience)`\ntuple. A workload presenting a token with those claims, signed by the\nissuer's published keys, can then exchange it for a runtime session as the\nbot. Returns the new identities in request order.\n\nOnly for self-hosted Botyard native bots, in an org enabled for that\nprofile. Bots cannot call this; people and API keys can.\n\nAll-or-nothing, in one transaction. The whole call is refused when:\n\n* the caller is a bot \u2192 403;\n* the org is not enabled for self-hosted Botyard native \u2192 422;\n* a bot is not a live bot in this org \u2192 404;\n* a bot is not self-hosted Botyard native \u2192 422;\n* the same tuple appears twice in the request \u2192 422\n  `workload_identity_duplicate_in_request`;\n* a bot has an enrolled device \u2192 409 `bot_has_enrolled_device`. A bot runs\n  on a device or on workload identities, not both; revoke the device first;\n* a tuple is already active on its bot \u2192 409 `workload_identity_already_active`;\n* a bot would hold more than 4 active identities \u2192 409\n  `workload_identity_limit_reached`;\n* an issuer's OIDC discovery document or JWKS cannot be fetched or is not\n  valid \u2192 422 `workload_identity_issuer_unavailable`, with a pointer to the\n  first identity naming it. Each distinct issuer is checked once, so a typo\n  fails here rather than when the workload first connects;\n* too many issuer checks are running on this server \u2192 503\n  `workload_identity_issuer_check_busy`. Retry.\n\nRegistering an identity does not invalidate any outstanding enrollment\ntoken; redeeming one for a bot with an active identity is refused.",
         "operationId": "create_bot_workload_identities_v1_orgs__org_id__bot_workload_identities_post",
         "parameters": [
           {
@@ -8702,63 +8702,6 @@
         }
       }
     },
-    "/v1/orgs/{org_id}/credentials/{credential_id}/oauth/start": {
-      "get": {
-        "tags": [
-          "credentials"
-        ],
-        "summary": "Start Oauth",
-        "description": "Begin the OpenAI OAuth flow \u2014 returns an authorization URL to redirect the user to.",
-        "operationId": "start_oauth_v1_orgs__org_id__credentials__credential_id__oauth_start_get",
-        "parameters": [
-          {
-            "name": "org_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Org Id"
-            }
-          },
-          {
-            "name": "credential_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Credential Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OAuthStartResponse"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "RFC 9457 Problem Details error response",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/orgs/{org_id}/credentials/{credential_id}/oauth/device": {
       "post": {
         "tags": [
@@ -8969,7 +8912,7 @@
           "credentials"
         ],
         "summary": "Set Oauth Tokens",
-        "description": "Manually set OAuth tokens for a credential obtained from the Codex CLI.\n\nUse this when tokens were obtained via ``codex auth login`` rather than the\nbrowser popup flow.  Tokens are stored with the same age-encryption as the\nstandard OAuth callback path.",
+        "description": "Manually set OAuth tokens for a credential obtained from the Codex CLI.\n\nUse this when tokens were obtained via ``codex auth login`` rather than\nSign in with ChatGPT (the device-code routes above). Tokens are stored with\nthe same age-encryption either way.",
         "operationId": "set_oauth_tokens_v1_orgs__org_id__credentials__credential_id__oauth_tokens_post",
         "parameters": [
           {
@@ -19663,6 +19606,53 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SvidExchangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceAssertionExchangeResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/device-assertion/workload-identity-exchange": {
+      "post": {
+        "tags": [
+          "device-enrollment"
+        ],
+        "summary": "Exchange Workload Identity",
+        "description": "Exchange a customer workload token for a short-lived runtime session.\n\nFor a ``self_hosted`` native bot running in the customer's own cluster\n(PlatDev #6357, design #6338 \u00a73): the pod's projected service-account\ntoken is verified against an OIDC identity registered on the named bot,\nwith no enrollment token and no device key. The issuer's keys are fetched\nonly after the token's claims match one of that bot's identities.\n\nEvery refusal is the same 403 with the same body and no ``Retry-After``,\nwhether the token matched nothing, failed to verify, was replayed, named\na revoked identity, or its issuer could not be reached.",
+        "operationId": "exchange_workload_identity_v1_public_device_assertion_workload_identity_exchange_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkloadIdentityExchangeRequest"
               }
             }
           },
@@ -42489,16 +42479,8 @@
             "title": "Event Type",
             "default": "bot_device.assertion.denied"
           },
-          "device_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Device Id"
+          "credential": {
+            "$ref": "#/components/schemas/DeniedCredential"
           },
           "reason": {
             "type": "string",
@@ -42506,7 +42488,9 @@
               "device_revoked",
               "signature_invalid",
               "lifetime_too_long",
-              "assertion_replayed"
+              "assertion_replayed",
+              "identity_revoked",
+              "issuer_unavailable"
             ],
             "title": "Reason"
           },
@@ -42517,15 +42501,31 @@
               "session"
             ],
             "title": "Stage"
+          },
+          "device_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Id",
+            "description": "Deprecated: read `credential` instead. The device ID when `credential.kind` is `device`, otherwise null. Kept so clients built against the earlier flat shape still read it; null no longer implies a pod, since a workload identity is null too.",
+            "deprecated": true,
+            "readOnly": true
           }
         },
         "type": "object",
         "required": [
+          "credential",
           "reason",
-          "stage"
+          "stage",
+          "device_id"
         ],
         "title": "BotDeviceAssertionDeniedContent",
-        "description": "Typed content for a refused assertion exchange or session use.\n\n``reason`` is the granular denial, which the *caller* is never told \u2014 the\nAPI answers every refusal identically so the endpoint cannot be used as an\noracle for the registry's contents. The trail is where the distinction is\nkept, because a human reading it later has context the endpoint does not.\n\n``device_revoked`` is the reason worth alerting on: it means somebody is\nstill presenting the credential of a machine that was revoked, which is\nthe stolen-laptop signal."
+        "description": "Typed content for a refused assertion exchange or session use.\n\n``reason`` is the granular denial, which the *caller* is never told \u2014 the\nAPI answers every refusal identically so the endpoint cannot be used as an\noracle for the registry's contents. The trail is where the distinction is\nkept, because a human reading it later has context the endpoint does not.\n\n``device_revoked`` is the reason worth alerting on: it means somebody is\nstill presenting the credential of a machine that was revoked, which is\nthe stolen-laptop signal.\n\n``credential`` says which kind of credential was presented, and carries\nthat kind's identifier. Events recorded before PlatDev #6357 stored a\nflat, nullable ``device_id`` instead; they still read, as a device when it\nis set and as a pod when it is not \u2014 the only two producers there were.\n\nThat flat ``device_id`` was part of the public audit-events contract, so it\nis still *serialized* as a read-only, deprecated mirror of ``credential``.\nIt is not an input: on a row that carries ``credential`` it is ignored."
       },
       "BotDeviceCustodyTier": {
         "type": "string",
@@ -63132,6 +63132,80 @@
         ],
         "title": "DeleteMessagesCommand",
         "description": "Delete messages: each leaves both views; the ledger records a tombstone.\n\nA user message tombstones its own ledger message. An assistant reply\ntombstones the whole assistant turn, every ``conversation_messages``\nresponse row of that turn included."
+      },
+      "DeniedCredential": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/DeniedDeviceCredential"
+          },
+          {
+            "$ref": "#/components/schemas/DeniedWorkloadIdentityCredential"
+          },
+          {
+            "$ref": "#/components/schemas/DeniedPodCredential"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "device": "#/components/schemas/DeniedDeviceCredential",
+            "pod": "#/components/schemas/DeniedPodCredential",
+            "workload_identity": "#/components/schemas/DeniedWorkloadIdentityCredential"
+          }
+        }
+      },
+      "DeniedDeviceCredential": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "device",
+            "title": "Kind",
+            "default": "device"
+          },
+          "device_id": {
+            "type": "string",
+            "title": "Device Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device_id"
+        ],
+        "title": "DeniedDeviceCredential",
+        "description": "An enrolled device's assertion was refused."
+      },
+      "DeniedPodCredential": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "pod",
+            "title": "Kind",
+            "default": "pod"
+          }
+        },
+        "type": "object",
+        "title": "DeniedPodCredential",
+        "description": "A scheduled pod's JWT-SVID was refused.\n\nNo custody row exists for a pod, and nothing else needs naming: an SVID\nis only attributed once ``require_bot_spiffe_binding`` has bound its\nsubject to exactly one bot, which is the event's target."
+      },
+      "DeniedWorkloadIdentityCredential": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "workload_identity",
+            "title": "Kind",
+            "default": "workload_identity"
+          },
+          "workload_identity_id": {
+            "type": "string",
+            "title": "Workload Identity Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workload_identity_id"
+        ],
+        "title": "DeniedWorkloadIdentityCredential",
+        "description": "A customer workload token matched this registered identity and was refused.\n\nPlatDev #6357, design #6338 \u00a77. The token and its ``sub`` are never\nrecorded; the identity row already names the tuple."
       },
       "DeployStatus": {
         "type": "string",
@@ -85772,25 +85846,6 @@
         ],
         "title": "OAuthConnectResponse",
         "description": "Response for POST /v1/orgs/{org_id}/integrations/{provider}/oauth/authorize."
-      },
-      "OAuthStartResponse": {
-        "properties": {
-          "authorize_url": {
-            "type": "string",
-            "title": "Authorize Url"
-          },
-          "state": {
-            "type": "string",
-            "title": "State"
-          }
-        },
-        "type": "object",
-        "required": [
-          "authorize_url",
-          "state"
-        ],
-        "title": "OAuthStartResponse",
-        "description": "Response from OAuth start \u2014 contains redirect URL."
       },
       "OAuthTokenSet": {
         "properties": {
@@ -118104,6 +118159,30 @@
         ],
         "title": "WorkloadIdentityCreateRequest",
         "description": "Identities to register, all or none.\n\nA list, per the repo's batch convention: one identity is a list of one. The\ncall is one transaction: if any identity is refused, none is registered."
+      },
+      "WorkloadIdentityExchangeRequest": {
+        "properties": {
+          "bot_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bot Id",
+            "description": "The bot this runtime acts as."
+          },
+          "token": {
+            "type": "string",
+            "maxLength": 8192,
+            "minLength": 1,
+            "title": "Token",
+            "description": "A compact JWT minted by an OIDC issuer registered on the bot, e.g. a Kubernetes projected service-account token. alg RS256, PS256 or ES256 with a 'kid'; 'iss', 'sub' and one 'aud' entry must equal a registered workload identity exactly; 'exp' - 'iat' may not exceed 3600 seconds. Each token buys exactly one session: presenting one twice loses as a replay"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bot_id",
+          "token"
+        ],
+        "title": "WorkloadIdentityExchangeRequest",
+        "description": "A self-hosted bot's runtime presenting its cluster's workload token.\n\nUnlike the assertion and SVID requests, the bot is named outside the\ntoken. That is deliberate (design #6338 \u00a71): only the identities\nregistered on *this* bot are consulted, so the token's issuer is fetched\nonly because that bot already trusts it, and two orgs registering the\nsame issuer and subject never collide. Naming a bot grants nothing \u2014 the\ntoken must still match one of its identities and verify."
       },
       "WorkloadIdentityInput": {
         "properties": {
