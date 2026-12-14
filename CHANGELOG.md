@@ -12,6 +12,8 @@ a version.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-14
+
 ### Added
 
 - `botyard_bot_workload_identity` registers an OIDC workload identity for a self-hosted bot: an exact `issuer`, `subject` and `audience` (default `botyard`) whose tokens the bot's runtime exchanges for a session instead of enrolling a device. On EKS, pass `aws_eks_cluster.<name>.identity[0].oidc[0].issuer` and the runtime's service account (`system:serviceaccount:<namespace>:<name>`); `bot_id` is exported for the Helm chart's `workloadIdentity.botId`. One identity per resource, at most 4 active per bot. The API has no update, so every argument forces replacement, and destroy revokes the identity. An identity revoked outside Terraform is dropped on refresh and registered again on apply. Import by `workload_identity_id`. A bot that already has an enrolled device is refused with a diagnostic to revoke the device first. Botyard checks the issuer's OIDC discovery document and signing keys on create, so an issuer that is mistyped or not publicly reachable fails at apply with a diagnostic on `issuer`. Requires an organization on Botyard's self-hosted allowlist, a self-hosted Botyard-native bot, a user's API key with the Owner role (Botyard refuses bot principals), and a Botyard API that serves workload identities. No secret is stored in state. (#73)
@@ -293,7 +295,8 @@ a version.
 
 - Bumped `google.golang.org/grpc` (GO-2026-4762) and `golang.org/x/net` (GO-2026-5026), and pinned a patched Go toolchain. (#6)
 
-[Unreleased]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.9.0...v1.0.0
 [0.9.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.7.0...v0.7.1

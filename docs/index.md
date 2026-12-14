@@ -47,7 +47,7 @@ terraform {
   required_providers {
     botyard = {
       source  = "Botyard-AI/botyard"
-      version = "~> 0.4"
+      version = "~> 1.0"
     }
   }
 }
@@ -88,7 +88,7 @@ terraform {
   required_providers {
     botyard = {
       source  = "Botyard-AI/botyard"
-      version = "~> 0.4"
+      version = "~> 1.0"
     }
   }
 }
