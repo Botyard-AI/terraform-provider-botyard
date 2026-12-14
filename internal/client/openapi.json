@@ -17224,7 +17224,7 @@
           "chat"
         ],
         "summary": "Chat Steer",
-        "description": "Promote an already-queued message to steer.\n\nForwards a steer signal to the bot, which pulls the queued message out of\nits ordering gate and injects it into the active turn. Whether the message\nis still queued (vs. already dispatched) is decided by the bot, which\nno-ops if the steer arrived too late.\n\n``require_conversation`` enforces access and hands us the row, so we reuse\nits ``bot_id`` instead of re-fetching the conversation.",
+        "description": "Promote an already-queued message to steer.\n\nForwards a steer signal to the bot, which pulls the queued message out of\nits ordering gate and injects it into the active turn. Whether the message\nis still queued (vs. already dispatched) is decided by the bot, which\nno-ops if the steer arrived too late.\n\nThe sender's request is stamped on the queued row and committed first, so\nit survives a refused (409) forward and any later loss of the delivery\nclaim: a steer that cannot join runs as its own turn but still reads as\nsteered, never back in the queue tray (PlatDev 6542). The commit also\nreturns the connection before the bot call. The stamp is presentation\nonly and changes no delivery state.\n\n``require_conversation`` enforces access and hands us the row, so we reuse\nits ``bot_id`` instead of re-fetching the conversation.",
         "operationId": "chat_steer_v1_orgs__org_id__conversations__conversation_id__chat_steer_post",
         "parameters": [
           {
@@ -59467,6 +59467,12 @@
               }
             ],
             "description": "Persisted whole-part acceptance position, when known."
+          },
+          "steer_requested": {
+            "type": "boolean",
+            "title": "Steer Requested",
+            "description": "Set on a queued user turn the sender steered into the running turn. It could not join (yet), so it waits to run as its own turn (PlatDev 6542). Present it as steered in the thread, never in the queue tray. False for every other message.",
+            "default": false
           },
           "part_indices": {
             "anyOf": [
@@ -118767,6 +118773,12 @@
             "default": null,
             "description": "Arrival ordinal of the queued user message. Lets a viewer who did NOT send it (no POST ack to settle from) position the tray item by its real server order instead of leaving it at the MAX_SAFE_INTEGER placeholder until its message.new fetch lands.",
             "title": "Ordinal"
+          },
+          "steer_requested": {
+            "default": false,
+            "description": "True when the sender steered this message into the running turn but it could not join, so it runs as its own turn instead (PlatDev 6542). Present it as steered in the thread, never in the queue tray. Published by native lanes only, where it also runs ahead of turns queued earlier; it never means the text joined.",
+            "title": "Steer Requested",
+            "type": "boolean"
           }
         },
         "required": [
