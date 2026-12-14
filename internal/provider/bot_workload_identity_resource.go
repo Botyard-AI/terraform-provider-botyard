@@ -37,6 +37,11 @@ const (
 	workloadIdentityErrAlreadyActive = "workload_identity_already_active"
 	workloadIdentityErrLimitReached  = "workload_identity_limit_reached"
 	workloadIdentityErrDuplicate     = "workload_identity_duplicate_in_request"
+	// Create-time issuer discovery (monorepo PlatDev #6357): the discovery
+	// document or JWKS could not be fetched or validated (422), or too many
+	// issuer checks were running on the server to check this one (503).
+	workloadIdentityErrIssuerUnavailable = "workload_identity_issuer_unavailable"
+	workloadIdentityErrIssuerCheckBusy   = "workload_identity_issuer_check_busy"
 
 	// workloadIdentityDefaultAudience is the audience the API assumes when a
 	// create omits one. The provider sends it explicitly so the plan shows it.
@@ -122,6 +127,7 @@ func (r *BotWorkloadIdentityResource) Schema(_ context.Context, _ resource.Schem
 					"a trailing slash or a different case is a different issuer. Must be `https` with a valid DNS host name (labels of at most 63 characters, no leading or trailing hyphen) " +
 					"or an IP address (IPv6 in brackets), an optional port from 1 to 65535, a path of valid URI syntax with well-formed `%`-escapes, " +
 					"and no query, fragment or credentials. " +
+					"Botyard fetches the issuer's OIDC discovery document and signing keys when the identity is registered, so they must be reachable over public https. " +
 					"At most 512 characters. On EKS use `aws_eks_cluster.<name>.identity[0].oidc[0].issuer`. Changing it forces replacement.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 512),
@@ -423,6 +429,16 @@ func addWorkloadIdentityCreateError(diags *diag.Diagnostics, bot *client.Bot, st
 			msg += "\n\n" + profile
 		}
 		diags.AddError("Not allowed to register a workload identity", msg)
+	case status == http.StatusUnprocessableEntity && pd.ErrorCode == workloadIdentityErrIssuerUnavailable:
+		diags.AddAttributeError(path.Root("issuer"), "Workload identity issuer unavailable",
+			fmt.Sprintf("Botyard could not fetch or validate the issuer's OIDC discovery document or signing keys, so it refused to register a workload identity for bot %q (HTTP 422: %s).\n\n"+
+				"Botyard reads <issuer>/.well-known/openid-configuration and the jwks_uri it names, over public https. "+
+				"Check the issuer for typos (it must match the token's iss claim exactly) and that both URLs are reachable from the internet. "+
+				"On EKS, use aws_eks_cluster.<name>.identity[0].oidc[0].issuer unchanged.", slug, detail))
+	case status == http.StatusServiceUnavailable && pd.ErrorCode == workloadIdentityErrIssuerCheckBusy:
+		diags.AddError("Workload identity issuer check busy",
+			fmt.Sprintf("Botyard was checking too many issuers at once to check this one, so nothing was registered for bot %q (HTTP 503: %s). "+
+				"This is temporary: apply again.", slug, detail))
 	case status == http.StatusNotFound:
 		diags.AddAttributeError(path.Root("bot_slug"), "Bot not found",
 			fmt.Sprintf("Botyard has no live bot %q that this API key can see (HTTP 404: %s).", slug, detail))
