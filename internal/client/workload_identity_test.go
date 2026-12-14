@@ -37,7 +37,7 @@ func TestDecodeWorkloadIdentity_Active(t *testing.T) {
 		t.Fatalf("decoded %+v", w)
 	}
 	a, err := w.Active()
-	if err != nil || a.WorkloadIdentityId != w.WorkloadIdentityID || a.Status != ActiveWorkloadIdentityStatusActive {
+	if err != nil || a.WorkloadIdentityId != w.WorkloadIdentityId || a.Status != ActiveWorkloadIdentityStatusActive {
 		t.Fatalf("Active() = %+v, %v", a, err)
 	}
 	if _, err := w.Revoked(); !errors.Is(err, ErrWorkloadIdentityVariant) || !strings.Contains(err.Error(), "is active, not revoked") {
@@ -59,40 +59,52 @@ func jsonFieldTypes(t reflect.Type) map[string]reflect.Type {
 	return out
 }
 
-// TestWorkloadIdentityCommonMatchesEveryVariant pins the hand-written common
-// view against the generated variants: every shared field is in it with the
-// generated type, and nothing variant-only is. `status` is a per-variant const
-// and decoded separately; `revoked_*` are Revoked-only.
-func TestWorkloadIdentityCommonMatchesEveryVariant(t *testing.T) {
-	common := jsonFieldTypes(reflect.TypeOf(WorkloadIdentityCommon{}))
-	variantOnly := map[string]map[string]bool{
-		"ActiveWorkloadIdentity":  {"status": true},
-		"RevokedWorkloadIdentity": {"status": true, "revoked_at": true, "revoked_by_user_id": true},
+// TestWorkloadIdentitySharedIsCommonToEveryVariant pins that the generated
+// Active variant, used as the shared projection, is exactly the fields every
+// variant has: each of its fields except the per-variant `status` const is in
+// Revoked with the same type, and Revoked has nothing else but `status` and
+// `revoked_*`. A regeneration that gives Active a field of its own, or gives
+// Revoked a new shared field, fails here instead of decoding the wrong thing.
+func TestWorkloadIdentitySharedIsCommonToEveryVariant(t *testing.T) {
+	shared := jsonFieldTypes(reflect.TypeOf(workloadIdentityShared{}))
+	revoked := jsonFieldTypes(reflect.TypeOf(RevokedWorkloadIdentity{}))
+	revokedOnly := map[string]bool{"status": true, "revoked_at": true, "revoked_by_user_id": true}
+	if _, ok := shared["status"]; !ok {
+		t.Fatal("ActiveWorkloadIdentity no longer has `status`")
 	}
-	for name, v := range map[string]reflect.Type{
-		"ActiveWorkloadIdentity":  reflect.TypeOf(ActiveWorkloadIdentity{}),
-		"RevokedWorkloadIdentity": reflect.TypeOf(RevokedWorkloadIdentity{}),
-	} {
-		fields := jsonFieldTypes(v)
-		for f, typ := range fields {
-			if variantOnly[name][f] {
-				continue
-			}
-			if ct, ok := common[f]; !ok {
-				t.Errorf("%s has %q, which WorkloadIdentityCommon does not", name, f)
-			} else if ct != typ {
-				t.Errorf("%q is %v in %s but %v in WorkloadIdentityCommon", f, typ, name, ct)
-			}
+	for f, typ := range shared {
+		if f == "status" {
+			continue
 		}
-		for f := range common {
-			if _, ok := fields[f]; !ok {
-				t.Errorf("WorkloadIdentityCommon has %q, which %s does not", f, name)
-			}
+		if rt, ok := revoked[f]; !ok {
+			t.Errorf("ActiveWorkloadIdentity has %q, which RevokedWorkloadIdentity does not", f)
+		} else if rt != typ {
+			t.Errorf("%q is %v in ActiveWorkloadIdentity but %v in RevokedWorkloadIdentity", f, typ, rt)
 		}
-		for f := range variantOnly[name] {
-			if _, ok := fields[f]; !ok {
-				t.Errorf("%s no longer has %q", name, f)
-			}
+	}
+	for f := range revoked {
+		if _, ok := shared[f]; !ok && !revokedOnly[f] {
+			t.Errorf("RevokedWorkloadIdentity has %q, which ActiveWorkloadIdentity does not", f)
+		}
+	}
+	for f := range revokedOnly {
+		if _, ok := revoked[f]; !ok {
+			t.Errorf("RevokedWorkloadIdentity no longer has %q", f)
+		}
+	}
+}
+
+// TestDecodedWorkloadIdentity_OpenStatusShadowsGenerated pins that the open
+// Status, not the embedded generated const, receives `status`, so a revoked
+// or unknown status is kept as found.
+func TestDecodedWorkloadIdentity_OpenStatusShadowsGenerated(t *testing.T) {
+	for _, raw := range []string{wiRevokedJSON, wiFutureJSON} {
+		w, err := DecodeWorkloadIdentity([]byte(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if w.Status == "" || w.workloadIdentityShared.Status != "" {
+			t.Fatalf("status = %q, embedded status = %q", w.Status, w.workloadIdentityShared.Status)
 		}
 	}
 }
@@ -132,7 +144,7 @@ func TestDecodeWorkloadIdentity_UnknownStatus(t *testing.T) {
 	if err != nil {
 		t.Fatalf("an unknown status must not fail decoding: %v", err)
 	}
-	if w.Status != "suspended" || w.Status.Known() || w.Subject != "s" || w.BotID == "" || w.CreatedAt.IsZero() {
+	if w.Status != "suspended" || w.Status.Known() || w.Subject != "s" || w.BotId == "" || w.CreatedAt.IsZero() {
 		t.Fatalf("decoded %+v", w)
 	}
 	for name, call := range map[string]func() error{
@@ -176,7 +188,7 @@ func TestDecodeWorkloadIdentities(t *testing.T) {
 		t.Fatalf("decoded %+v", got)
 	}
 	// Each item keeps its own raw object for the accessors.
-	if r, err := got[1].Revoked(); err != nil || r.WorkloadIdentityId != got[1].WorkloadIdentityID {
+	if r, err := got[1].Revoked(); err != nil || r.WorkloadIdentityId != got[1].WorkloadIdentityId {
 		t.Fatalf("Revoked() on item 1: %+v, %v", r, err)
 	}
 	if _, err := DecodeWorkloadIdentities([]byte(`{"items":[]}`)); err == nil {

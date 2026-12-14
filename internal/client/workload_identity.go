@@ -26,45 +26,30 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"time"
 )
 
-// WorkloadIdentityCommon is the set of fields every workload-identity status
-// variant carries.
-//
-// It is written by hand rather than aliased to a generated variant, because
-// both generated variants carry a per-variant `status` const, and the Revoked
-// one also has `revoked_*`. TestWorkloadIdentityCommonMatchesEveryVariant pins
-// it against the generated variants, as TestBotCommonMatchesEveryVariant does
-// for bots, so a regeneration that adds or changes a shared field fails the
-// test instead of silently going unread.
-type WorkloadIdentityCommon struct {
-	// WorkloadIdentityID is the identity's UUID.
-	WorkloadIdentityID string `json:"workload_identity_id"`
-	// BotID is the bot this identity authenticates as.
-	BotID string `json:"bot_id"`
-	// Issuer is the OIDC issuer URL, stored verbatim.
-	Issuer string `json:"issuer"`
-	// Subject is the expected `sub` claim.
-	Subject string `json:"subject"`
-	// Audience is the expected `aud` claim.
-	Audience string `json:"audience"`
-	// CreatedAt is when the identity was registered.
-	CreatedAt time.Time `json:"created_at"`
-	// CreatedByUserID is the user who registered it; nil when an API key did.
-	CreatedByUserID *string `json:"created_by_user_id"`
-	// LastUsedAt is the last successful token exchange with this identity.
-	LastUsedAt *time.Time `json:"last_used_at"`
-}
+// workloadIdentityShared is the typed projection of the fields every
+// workload-identity status shares. It is the generated Active variant rather
+// than a hand-written copy: Active is exactly the shared fields plus its
+// `status` const, and TestWorkloadIdentitySharedIsCommonToEveryVariant pins
+// that every one of its fields is in the Revoked variant with the same type.
+// Its own Status field is never set here; DecodedWorkloadIdentity shadows it
+// with the open Status below.
+type workloadIdentityShared = ActiveWorkloadIdentity
 
 // DecodedWorkloadIdentity is a decoded workload identity of any status.
+//
+// The shared fields (WorkloadIdentityId, BotId, Issuer, Subject, Audience,
+// CreatedAt, CreatedByUserId, LastUsedAt) are promoted from the embedded
+// generated type, so they always decode whatever the status.
 type DecodedWorkloadIdentity struct {
-	WorkloadIdentityCommon
+	workloadIdentityShared
 
 	// Status is the raw discriminator. It may be a value this client has no
 	// constant for (a status added to the API after this provider shipped);
 	// compare it against the WorkloadIdentityStatus* constants, never assume
-	// it is one.
+	// it is one. It is shallower than the embedded generated Status, so
+	// encoding/json fills this one and field access resolves to it.
 	Status WorkloadIdentityStatus `json:"status"`
 
 	// raw is the identity's JSON object, kept for the variant accessors.
@@ -149,7 +134,7 @@ func (w *DecodedWorkloadIdentity) Active() (*ActiveWorkloadIdentity, error) {
 			return &out, nil
 		}
 	}
-	return nil, fmt.Errorf("decoding active workload identity %s: %w", w.WorkloadIdentityID, err)
+	return nil, fmt.Errorf("decoding active workload identity %s: %w", w.WorkloadIdentityId, err)
 }
 
 // Revoked returns the Revoked variant. Any other status, known or not,
@@ -161,14 +146,14 @@ func (w *DecodedWorkloadIdentity) Revoked() (*RevokedWorkloadIdentity, error) {
 	}
 	u, err := w.union()
 	if err != nil {
-		return nil, fmt.Errorf("decoding revoked workload identity %s: %w", w.WorkloadIdentityID, err)
+		return nil, fmt.Errorf("decoding revoked workload identity %s: %w", w.WorkloadIdentityId, err)
 	}
 	out, err := u.AsRevokedWorkloadIdentity()
 	if err != nil {
-		return nil, fmt.Errorf("decoding revoked workload identity %s: %w", w.WorkloadIdentityID, err)
+		return nil, fmt.Errorf("decoding revoked workload identity %s: %w", w.WorkloadIdentityId, err)
 	}
 	if out.RevokedAt.IsZero() {
-		return nil, fmt.Errorf("the revoked workload identity %s has no revoked_at", w.WorkloadIdentityID)
+		return nil, fmt.Errorf("the revoked workload identity %s has no revoked_at", w.WorkloadIdentityId)
 	}
 	return &out, nil
 }
@@ -188,7 +173,7 @@ func DecodeWorkloadIdentity(raw []byte) (*DecodedWorkloadIdentity, error) {
 	if err := json.Unmarshal(trimmed, &w); err != nil {
 		return nil, fmt.Errorf("decoding workload identity: %w", err)
 	}
-	if w.WorkloadIdentityID == "" || w.BotID == "" {
+	if w.WorkloadIdentityId == "" || w.BotId == "" {
 		return nil, errors.New("decoding workload identity: no `workload_identity_id` and `bot_id`, so it is not a workload identity")
 	}
 	w.raw = append(json.RawMessage(nil), trimmed...)

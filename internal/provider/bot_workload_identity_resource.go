@@ -239,14 +239,14 @@ func (r *BotWorkloadIdentityResource) Read(ctx context.Context, req resource.Rea
 	}
 	// After an import only the id is known. The bot path accepts a bot id as
 	// well as a slug, so the identity's bot id recovers the slug.
-	if state.BotSlug.IsNull() || state.BotSlug.ValueString() == "" || state.BotID.ValueString() != identity.BotID {
-		bot, found := r.getBot(ctx, identity.BotID, &resp.Diagnostics)
+	if state.BotSlug.IsNull() || state.BotSlug.ValueString() == "" || state.BotID.ValueString() != identity.BotId {
+		bot, found := r.getBot(ctx, identity.BotId, &resp.Diagnostics)
 		if resp.Diagnostics.HasError() {
 			return
 		}
 		if !found {
 			resp.Diagnostics.AddError("Bot not found",
-				fmt.Sprintf("Workload identity %s belongs to bot %s, which this API key cannot see.", identity.WorkloadIdentityID, identity.BotID))
+				fmt.Sprintf("Workload identity %s belongs to bot %s, which this API key cannot see.", identity.WorkloadIdentityId, identity.BotId))
 			return
 		}
 		state.BotSlug = types.StringValue(bot.Slug)
@@ -350,7 +350,7 @@ func (r *BotWorkloadIdentityResource) getIdentity(ctx context.Context, id string
 	}
 	for i := range items {
 		item := &items[i]
-		if !strings.EqualFold(item.WorkloadIdentityID, id) {
+		if !strings.EqualFold(item.WorkloadIdentityId, id) {
 			continue
 		}
 		switch item.Status {
@@ -370,8 +370,8 @@ func (r *BotWorkloadIdentityResource) getIdentity(ctx context.Context, id string
 
 func setWorkloadIdentityModel(m *BotWorkloadIdentityResourceModel, wi *client.DecodedWorkloadIdentity) {
 	created := wi.CreatedAt
-	m.ID = types.StringValue(wi.WorkloadIdentityID)
-	m.BotID = types.StringValue(wi.BotID)
+	m.ID = types.StringValue(wi.WorkloadIdentityId)
+	m.BotID = types.StringValue(wi.BotId)
 	m.Issuer = types.StringValue(wi.Issuer)
 	m.Subject = types.StringValue(wi.Subject)
 	m.Audience = types.StringValue(wi.Audience)
