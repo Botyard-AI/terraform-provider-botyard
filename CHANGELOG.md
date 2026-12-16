@@ -12,6 +12,8 @@ a version.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
 ### Added
 
 - `botyard_bot`: `native_config.resource_budgets` sets how a native bot's daemon caps memory per conversation and per person. `mode` is `balanced` (the default: the fleet rule, which scales with the machine) or `off` (no per-conversation or per-person cap; the bot's session limit and the daemon's reserve still apply). In `balanced` mode four optional knobs tune the rule: `conversation_memory_percent`, `conversation_memory_target_mib`, `conversation_memory_ceiling_percent` and `user_memory_percent`. The setting applies from the bot's next message, without a restart. Once the block is declared it owns every knob: a knob left out is sent as null, which resets it to the fleet default. Removing `resource_budgets` while keeping `native_config` resets the bot to `balanced` with the fleet defaults, so a bot set to `off` does not stay off once the configuration stops saying so. Removing the whole `native_config` block leaves the last applied budgets in place, with a plan warning. These rules fail at plan time: any knob with `mode = "off"`, a ceiling below the conversation percent when both are set, a percent outside 1-100, a target outside 1024-1048576 MiB, and an unknown `mode` (the vocabulary is generated from the vendored spec). Two rules stay with the API and fail at apply time with its 422: the ceiling compared with a fleet default when one of the two is unset, and a target above the bot's pod memory. Only the bot's owner can change the budgets; a bot cannot change its own. **Requires a Botyard API release with resource budgets.** (#78)
@@ -300,7 +302,8 @@ a version.
 
 - Bumped `google.golang.org/grpc` (GO-2026-4762) and `golang.org/x/net` (GO-2026-5026), and pinned a patched Go toolchain. (#6)
 
-[Unreleased]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.9.0...v1.0.0
 [0.9.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.7.1...v0.8.0
