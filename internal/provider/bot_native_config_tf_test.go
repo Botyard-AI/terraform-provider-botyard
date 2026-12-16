@@ -39,10 +39,13 @@ type fakeNativeBotAPI struct {
 	thinking string
 	mode     string
 	images   map[string]json.RawMessage
-	writes   int
-	deletes  int
-	reads    int
-	creates  int
+	// budgets is the stored resource_budgets shape; no "mode" key is
+	// balanced. See applyResourceBudgets.
+	budgets map[string]json.RawMessage
+	writes  int
+	deletes int
+	reads   int
+	creates int
 	// failPatch makes the bot metadata PATCH fail with a 500, to test what
 	// a failed update leaves in state.
 	failPatch bool
@@ -65,7 +68,7 @@ const fakeLegacyPromptTemplate = "legacy server-side soul"
 
 func newFakeNativeBotAPI(t *testing.T) (*fakeNativeBotAPI, *httptest.Server) {
 	t.Helper()
-	api := &fakeNativeBotAPI{t: t, mode: "off", images: map[string]json.RawMessage{}}
+	api := &fakeNativeBotAPI{t: t, mode: "off", images: map[string]json.RawMessage{}, budgets: map[string]json.RawMessage{}}
 	srv := httptest.NewServer(http.HandlerFunc(api.serve))
 	t.Cleanup(srv.Close)
 	return api, srv
@@ -174,8 +177,9 @@ func (a *fakeNativeBotAPI) applyConfig(w http.ResponseWriter, r *http.Request) b
 		} `json:"tool_search"`
 		// Patch semantics of the real ToolImageConfigPatch: an omitted key
 		// is unchanged, an explicit null resets it to the platform default.
-		ToolImages map[string]json.RawMessage `json:"tool_images"`
-		Thinking   *string                    `json:"thinking_default"`
+		ToolImages      map[string]json.RawMessage `json:"tool_images"`
+		ResourceBudgets map[string]json.RawMessage `json:"resource_budgets"`
+		Thinking        *string                    `json:"thinking_default"`
 	}
 	var keys map[string]json.RawMessage
 	if c := body["config"]; len(c) > 0 {
@@ -219,7 +223,53 @@ func (a *fakeNativeBotAPI) applyConfig(w http.ResponseWriter, r *http.Request) b
 			a.images[k] = v
 		}
 	}
+	if cfg.ResourceBudgets != nil {
+		if problem := a.applyResourceBudgets(cfg.ResourceBudgets); problem != "" {
+			a.refused = append(a.refused, fmt.Sprintf("%s %s resource_budgets: %s", r.Method, r.URL.Path, problem))
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			_, _ = fmt.Fprintf(w, `{"detail":%q}`, problem)
+			return false
+		}
+	}
 	return true
+}
+
+// applyResourceBudgets models ResourceBudgetConfigPatch: the patch is
+// deep-merged over the stored shape (an explicit null resets a field) and the
+// result is revalidated as a whole. Off with a stored knob is refused, as is a
+// ceiling below the conversation percent counting the fleet defaults (40, 90).
+// A refused patch leaves the stored shape unchanged.
+func (a *fakeNativeBotAPI) applyResourceBudgets(patch map[string]json.RawMessage) string {
+	merged := map[string]json.RawMessage{}
+	for k, v := range a.budgets {
+		merged[k] = v
+	}
+	for k, v := range patch {
+		if string(v) == "null" {
+			delete(merged, k)
+		} else {
+			merged[k] = v
+		}
+	}
+	if string(merged["mode"]) == `"off"` {
+		if len(merged) > 1 {
+			return "memory budget settings apply only in balanced mode"
+		}
+	} else {
+		pct := func(k string, def int) int {
+			n := def
+			if v, ok := merged[k]; ok {
+				_ = json.Unmarshal(v, &n)
+			}
+			return n
+		}
+		if pct("conversation_memory_ceiling_percent", 90) < pct("conversation_memory_percent", 40) {
+			return "conversation_memory_ceiling_percent is less than conversation_memory_percent"
+		}
+	}
+	a.budgets = merged
+	return ""
 }
 
 type fakeToolSearch struct {
@@ -233,11 +283,14 @@ type fakeModelRef struct {
 }
 
 type fakeNativeDesiredConfig struct {
-	BotType        string                     `json:"bot_type"`
-	Model          fakeModelRef               `json:"model"`
-	ToolSearch     fakeToolSearch             `json:"tool_search"`
-	ToolImages     map[string]json.RawMessage `json:"tool_images"`
-	PromptTemplate *string                    `json:"prompt_template,omitempty"`
+	BotType    string                     `json:"bot_type"`
+	Model      fakeModelRef               `json:"model"`
+	ToolSearch fakeToolSearch             `json:"tool_search"`
+	ToolImages map[string]json.RawMessage `json:"tool_images"`
+	// Omitted until a write stores budgets, as an older stored config would
+	// be; the provider reads that as balanced with fleet defaults.
+	ResourceBudgets map[string]json.RawMessage `json:"resource_budgets,omitempty"`
+	PromptTemplate  *string                    `json:"prompt_template,omitempty"`
 }
 
 type fakeNativeBot struct {
@@ -289,6 +342,12 @@ func (a *fakeNativeBotAPI) writeBotWithConfig(w http.ResponseWriter, status int,
 	}
 	for k, v := range a.images {
 		dc.ToolImages[k] = v
+	}
+	if len(a.budgets) > 0 {
+		dc.ResourceBudgets = map[string]json.RawMessage{}
+		for k, v := range a.budgets {
+			dc.ResourceBudgets[k] = v
+		}
 	}
 	if !a.current {
 		legacy := fakeLegacyPromptTemplate
@@ -607,6 +666,93 @@ func TestNativeToolImages_RoundTrip(t *testing.T) {
 			{Config: unprotectedBotConfig(empty)},
 		},
 	})
+}
+
+// TestNativeResourceBudgets_RoundTrip drives real Terraform core through
+// resource_budgets against a fake with the API's merge-and-revalidate rules:
+// created off, tuned in balanced, switched off again (which must clear the
+// stored knobs in the same patch or the API refuses it), and removed, which
+// resets the bot to balanced rather than leaving it off. Every apply is
+// followed by a clean re-plan.
+func TestNativeResourceBudgets_RoundTrip(t *testing.T) {
+	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
+	api, srv := newFakeNativeBotAPI(t)
+	api.setCurrent()
+	const addr = "botyard_bot.native"
+	off := nativePromptTestConfig(srv.URL, `resource_budgets = { mode = "off" }`)
+	tuned := nativePromptTestConfig(srv.URL,
+		`resource_budgets = { conversation_memory_percent = 30, conversation_memory_ceiling_percent = 80, user_memory_percent = 60 }`)
+	removed := nativePromptTestConfig(srv.URL, `tool_images = {}`)
+	server := func(want string) resource.TestCheckFunc {
+		return func(*terraform.State) error {
+			api.mu.Lock()
+			defer api.mu.Unlock()
+			got, _ := json.Marshal(api.budgets)
+			if string(got) != want {
+				return fmt.Errorf("server budgets = %s, want %s (refused: %v)", got, want, api.refused)
+			}
+			return nil
+		}
+	}
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: off,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(addr, "native_config.resource_budgets.mode", "off"),
+					resource.TestCheckNoResourceAttr(addr, "native_config.resource_budgets.user_memory_percent"),
+					server(`{"mode":"off"}`),
+				),
+			},
+			{
+				Config: tuned,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(addr, "native_config.resource_budgets.mode", "balanced"),
+					resource.TestCheckResourceAttr(addr, "native_config.resource_budgets.conversation_memory_percent", "30"),
+					resource.TestCheckResourceAttr(addr, "native_config.resource_budgets.conversation_memory_ceiling_percent", "80"),
+					resource.TestCheckResourceAttr(addr, "native_config.resource_budgets.user_memory_percent", "60"),
+					resource.TestCheckNoResourceAttr(addr, "native_config.resource_budgets.conversation_memory_target_mib"),
+					server(`{"conversation_memory_ceiling_percent":80,"conversation_memory_percent":30,"mode":"balanced","user_memory_percent":60}`),
+				),
+			},
+			{Config: off, Check: server(`{"mode":"off"}`)},
+			{
+				Config: removed,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckNoResourceAttr(addr, "native_config.resource_budgets.mode"),
+					server(`{}`),
+				),
+			},
+			{
+				Config:      nativePromptTestConfig(srv.URL, `resource_budgets = { mode = "off", user_memory_percent = 50 }`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`Not allowed while mode is off`),
+			},
+			{
+				Config: nativePromptTestConfig(srv.URL,
+					`resource_budgets = { conversation_memory_percent = 50, conversation_memory_ceiling_percent = 30 }`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`Ceiling below the conversation percent`),
+			},
+			{
+				Config:      nativePromptTestConfig(srv.URL, `resource_budgets = { conversation_memory_target_mib = 512 }`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`Invalid Attribute Value`),
+			},
+			{
+				Config:      nativePromptTestConfig(srv.URL, `resource_budgets = { mode = "strict" }`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`Invalid Attribute Value`),
+			},
+			{Config: removed, PlanOnly: true},
+			{Config: unprotectedBotConfig(removed)},
+		},
+	})
+	if _, refused := api.stats(); len(refused) != 0 {
+		t.Fatalf("the API refused a write: %v", refused)
+	}
 }
 
 // TestConfigModelRemoved_UpgradeFromV060 is the `config.model` half of the

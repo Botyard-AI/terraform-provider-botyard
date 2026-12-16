@@ -62,6 +62,8 @@ type botNativeConfigModel struct {
 	ToolImages *botToolImagesModel `tfsdk:"tool_images"`
 	// Self-hosted bots only (see bot_host_policy.go).
 	HostPolicy *botHostPolicyModel `tfsdk:"host_policy"`
+	// Memory budgets (see bot_resource_budgets.go).
+	ResourceBudgets *botResourceBudgetsModel `tfsdk:"resource_budgets"`
 
 	// Platform-owned, read-only (see the block comment above).
 	ModelProvider  types.String `tfsdk:"model_provider"`
@@ -126,7 +128,8 @@ func botNativeConfigSchemaAttribute() schema.SingleNestedAttribute {
 					},
 				},
 			},
-			"host_policy": hostPolicySchemaAttribute(),
+			"host_policy":      hostPolicySchemaAttribute(),
+			"resource_budgets": resourceBudgetsSchemaAttribute(),
 
 			"model_provider": schema.StringAttribute{
 				Computed: true,
@@ -174,8 +177,8 @@ func buildNativeConfigPatch(cfg *botNativeConfigModel) json.RawMessage {
 }
 
 // buildNativeConfigPatchFrom is buildNativeConfigPatch for an update. `prior`
-// is the state's block, used only to clear a host_policy Terraform managed
-// before and the configuration no longer declares.
+// is the state's block, used only to clear a host_policy or resource_budgets
+// Terraform managed before and the configuration no longer declares.
 func buildNativeConfigPatchFrom(cfg, prior *botNativeConfigModel) json.RawMessage {
 	if cfg == nil {
 		return json.RawMessage("{}")
@@ -190,8 +193,13 @@ func buildNativeConfigPatchFrom(cfg, prior *botNativeConfigModel) json.RawMessag
 		m["tool_images"] = v
 	}
 	var priorHostPolicy *botHostPolicyModel
+	var priorBudgets *botResourceBudgetsModel
 	if prior != nil {
 		priorHostPolicy = prior.HostPolicy
+		priorBudgets = prior.ResourceBudgets
+	}
+	if v, ok := resourceBudgetsPatchValue(cfg.ResourceBudgets, priorBudgets); ok {
+		m["resource_budgets"] = v
 	}
 	if v, ok := hostPolicyPatchValue(cfg.HostPolicy, priorHostPolicy); ok {
 		if b, err := json.Marshal(v); err == nil {
@@ -259,5 +267,11 @@ func mapNativeBotConfig(nc *client.NativeBotConfig, cfg *botNativeConfigModel) {
 		cfg.ToolImages.Enabled = boolPtrToBool(ti.Enabled)
 		cfg.ToolImages.MaxDimensionPx = intPtrToInt64(ti.MaxDimensionPx)
 		cfg.ToolImages.DefaultDetail = enumPtrToStr(ti.DefaultDetail)
+	}
+
+	// resource_budgets knobs are not Computed either: a declared block takes
+	// the server's values as they are.
+	if cfg.ResourceBudgets != nil {
+		mapResourceBudgets(nc.ResourceBudgets, cfg.ResourceBudgets)
 	}
 }

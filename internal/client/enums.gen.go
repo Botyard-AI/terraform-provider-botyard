@@ -32,3 +32,9 @@ var HostPolicyServiceOwnerValues = []string{
 	"disabled",
 	"native",
 }
+
+// ResourceBudgetConfigPatchModeValues lists the members of ResourceBudgetConfigPatch.mode, in spec order.
+var ResourceBudgetConfigPatchModeValues = []string{
+	"balanced",
+	"off",
+}

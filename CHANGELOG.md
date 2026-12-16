@@ -12,6 +12,11 @@ a version.
 
 ## [Unreleased]
 
+### Added
+
+- `botyard_bot`: `native_config.resource_budgets` sets how a native bot's daemon caps memory per conversation and per person. `mode` is `balanced` (the default: the fleet rule, which scales with the machine) or `off` (no per-conversation or per-person cap; the bot's session limit and the daemon's reserve still apply). In `balanced` mode four optional knobs tune the rule: `conversation_memory_percent`, `conversation_memory_target_mib`, `conversation_memory_ceiling_percent` and `user_memory_percent`. The setting applies from the bot's next message, without a restart. Once the block is declared it owns every knob: a knob left out is sent as null, which resets it to the fleet default. Removing `resource_budgets` while keeping `native_config` resets the bot to `balanced` with the fleet defaults, so a bot set to `off` does not stay off once the configuration stops saying so. Removing the whole `native_config` block leaves the last applied budgets in place, with a plan warning. These rules fail at plan time: any knob with `mode = "off"`, a ceiling below the conversation percent when both are set, a percent outside 1-100, a target outside 1024-1048576 MiB, and an unknown `mode` (the vocabulary is generated from the vendored spec). Two rules stay with the API and fail at apply time with its 422: the ceiling compared with a fleet default when one of the two is unset, and a target above the bot's pod memory. Only the bot's owner can change the budgets; a bot cannot change its own. **Requires a Botyard API release with resource budgets.**
+- The vendored API spec and generated client are re-synced from the Botyard API.
+
 ## [1.0.0] - 2026-12-14
 
 ### Added

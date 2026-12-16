@@ -186,6 +186,16 @@ resource "botyard_bot" "triage" {
       max_dimension_px = 1568
       default_detail   = "high"
     }
+
+    # Memory budgets per conversation and per person. `balanced` (the default)
+    # is the fleet rule; a knob left out uses the fleet default. `off` removes
+    # the per-conversation and per-person caps and takes no knobs. Removing
+    # this block resets the bot to `balanced` with the fleet defaults.
+    resource_budgets = {
+      mode                                = "balanced"
+      conversation_memory_percent         = 30
+      conversation_memory_ceiling_percent = 80
+    }
   }
 }
 
@@ -368,6 +378,7 @@ Optional:
 The block is written whole on every change, never merged: a field left out is sent as its default or null. Removing the block, or setting `host_policy = null`, clears the stored policy. Removing the whole `native_config` block leaves it in place. A policy read by `terraform import` is not Terraform's to clear until Terraform has written one: left undeclared, it stays on the bot (with a plan warning).
 
 At plan time the provider checks values against the API's schema (the `enabled` and `service_owner` vocabularies, ranges, required fields) and three rules of the daemon's policy format: a `browser` requires `service_owner = "native"`, every browser, helper and view path must be absolute, and `browser.display` must match the view's display. The daemon checks more when it loads a policy (for example the syntax of a display name), so passing these checks does not guarantee the daemon accepts it. (see [below for nested schema](#nestedatt--native_config--host_policy))
+- `resource_budgets` (Attributes) Memory budgets for the bot's conversations and people: `balanced` (the fleet rule, optionally tuned by the knobs below) or `off`. Applies from the bot's next message, without a restart. Only the bot's owner can change it; a bot cannot change its own. Once this block is declared it owns every knob: a knob you leave out is sent as null, which resets it to the fleet default. Removing the block while keeping `native_config` resets the bot to `balanced` with the fleet defaults. Removing the whole `native_config` block leaves the last applied budgets in place. (see [below for nested schema](#nestedatt--native_config--resource_budgets))
 - `tool_images` (Attributes) How images returned by the bot's tools are shown to the model. Once this block is declared it owns all three fields: a field you leave out is sent as null, which resets it to the platform default. Removing the whole block leaves the last applied values in place, because the API treats an omitted `tool_images` as "no change". To return to the defaults, apply an empty block, `tool_images = {}`, first. (see [below for nested schema](#nestedatt--native_config--tool_images))
 - `tool_search` (Attributes) Tool Search: defer tool schemas out of the prompt behind a search surface instead of inlining every schema on every turn. Removing this block does NOT reset the setting: the API's target field is non-nullable with a default, so a patch that omits it means "no change" and the last applied values persist. Set the fields explicitly to change them. (see [below for nested schema](#nestedatt--native_config--tool_search))
 
@@ -433,6 +444,18 @@ Optional:
 - `web_port` (Number) websockify's loopback port, 1024 to 65535. Unset means 6080.
 
 
+
+
+<a id="nestedatt--native_config--resource_budgets"></a>
+### Nested Schema for `native_config.resource_budgets`
+
+Optional:
+
+- `conversation_memory_ceiling_percent` (Number) Most of the bot's session memory one conversation may use, in whole percent (1-100); it caps the target too. No less than `conversation_memory_percent`. Unset means the fleet default.
+- `conversation_memory_percent` (Number) Share of the bot's session memory one conversation gets, in whole percent (1-100). No more than `conversation_memory_ceiling_percent`. Unset means the fleet default.
+- `conversation_memory_target_mib` (Number) Memory one conversation gets at least, in MiB, even on a small machine: 1024 or more, and no more than the bot's pod memory (checked by the API at apply time). The ceiling percent still applies. Unset means the fleet default.
+- `mode` (String) `balanced` (the default) caps each conversation and each person with the fleet rule, which scales with the machine. `off` removes the per-person and per-conversation caps, so one conversation can use all of the bot's session memory; the bot's session limit and the daemon's reserve still apply. `off` has no knobs: setting any knob with it is an error.
+- `user_memory_percent` (Number) Share of the bot's session memory one person's conversations get together, in whole percent (1-100). Never less than one conversation's cap. Unset means the fleet default.
 
 
 <a id="nestedatt--native_config--tool_images"></a>

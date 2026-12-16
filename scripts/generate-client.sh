@@ -139,7 +139,9 @@ INT64_FIELDS=("ToolPolicyResponse.revision" "ToolPolicyUpsert.expected_revision"
 #     must refuse it. CI checks the committed file against the vendored spec.
 #   - BotInboundMessagingUpdate.inbound_bot_messaging: botyard_bot's
 #     inbound_bot_messaging (any_bot / member_bots).
-ENUM_FIELDS=("HostPolicy.enabled" "HostPolicy.service_owner" "BotInboundMessagingUpdate.inbound_bot_messaging")
+#   - ResourceBudgetConfigPatch.mode: native_config.resource_budgets.mode
+#     (balanced / off).
+ENUM_FIELDS=("HostPolicy.enabled" "HostPolicy.service_owner" "BotInboundMessagingUpdate.inbound_bot_messaging" "ResourceBudgetConfigPatch.mode")
 
 # `generate-client.sh --check-enums` only verifies enums.gen.go against the
 # vendored spec (no node or network), for CI.

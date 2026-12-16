@@ -287,6 +287,7 @@ func (r *BotResource) ValidateConfig(ctx context.Context, req resource.ValidateC
 
 	validateHostPolicyHosting(cfg, &resp.Diagnostics)
 	validateHostPolicyConfig(declaredHostPolicy(cfg), &resp.Diagnostics)
+	validateResourceBudgetsConfig(declaredResourceBudgets(cfg), &resp.Diagnostics)
 
 	// Validation cannot distinguish a new bot from an existing/imported one.
 	// Resolve omitted runtimes only in ModifyPlan, where state is available.
