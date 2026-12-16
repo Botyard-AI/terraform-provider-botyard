@@ -51,6 +51,8 @@ func createNativeConfig(cfg *botNativeConfigModel) client.NativeConfigPatch {
 		}
 		patch.ToolImages.Set(value)
 	}
+	// Declared budgets are sent whole: mode and every knob.
+	patch.ResourceBudgets = createResourceBudgets(cfg.ResourceBudgets)
 	// A declared host_policy is sent whole; an undeclared one is omitted.
 	if v, ok := hostPolicyPatchValue(cfg.HostPolicy, nil); ok {
 		patch.HostPolicy = v

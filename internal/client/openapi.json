@@ -7888,6 +7888,77 @@
         }
       }
     },
+    "/v1/orgs/{org_id}/connections": {
+      "get": {
+        "tags": [
+          "connections"
+        ],
+        "summary": "List Connections",
+        "description": "The org's connections: integration credentials and MCP servers, as one list.\n\nOrdered by product name, then account, then id. Each item has its\nconnection type (null when unclassified), account, owner, health\n(`ready` / `broken`, from stored state: no vendor is called), which bots\ncan use it and the actions it supports. Servers follow the MCP server\nlist's visibility rule, and bots you may not read are only counted. The\nactions say what the connection supports, not what you may do: each write\nchecks your permission itself.",
+        "operationId": "list_connections_v1_orgs__org_id__connections_get",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/orgs/{org_id}/credentials/presets": {
       "get": {
         "tags": [
@@ -12859,7 +12930,7 @@
           "integrations-github"
         ],
         "summary": "Issue Github Install Url",
-        "description": "Return a GitHub install URL with a fresh state UUID.",
+        "description": "Return a GitHub install URL with a fresh state UUID.\n\nWith ``mcp_connect_request_id``, the install answers that in-chat ask: the\nclaim links the asking bot to the new connection (#6329). The Review App\ninstall below takes no ask; it is not a connection a bot can request.",
         "operationId": "issue_github_install_url_v1_orgs__org_id__integrations_github_install_post",
         "parameters": [
           {
@@ -12870,6 +12941,25 @@
               "type": "string",
               "title": "Org Id"
             }
+          },
+          {
+            "name": "mcp_connect_request_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The in-chat connection request this connection answers, sent by the chat card. The bot that asked gets access to the new connection, and only that bot. Requires credential:credential.update as well. 404 when the request is not this org's or is for another kind of connection; 409 mcp_connect_request_answered when it already has a live connection.",
+              "title": "Mcp Connect Request Id"
+            },
+            "description": "The in-chat connection request this connection answers, sent by the chat card. The bot that asked gets access to the new connection, and only that bot. Requires credential:credential.update as well. 404 when the request is not this org's or is for another kind of connection; 409 mcp_connect_request_answered when it already has a live connection."
           }
         ],
         "requestBody": {
@@ -13367,6 +13457,25 @@
               "type": "string",
               "title": "Org Id"
             }
+          },
+          {
+            "name": "mcp_connect_request_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The in-chat connection request this connection answers, sent by the chat card. The bot that asked gets access to the new connection, and only that bot. Requires credential:credential.update as well. 404 when the request is not this org's or is for another kind of connection; 409 mcp_connect_request_answered when it already has a live connection.",
+              "title": "Mcp Connect Request Id"
+            },
+            "description": "The in-chat connection request this connection answers, sent by the chat card. The bot that asked gets access to the new connection, and only that bot. Requires credential:credential.update as well. 404 when the request is not this org's or is for another kind of connection; 409 mcp_connect_request_answered when it already has a live connection."
           }
         ],
         "requestBody": {
@@ -13455,6 +13564,25 @@
               "type": "string",
               "title": "Provider"
             }
+          },
+          {
+            "name": "mcp_connect_request_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The in-chat connection request this connection answers, sent by the chat card. The bot that asked gets access to the new connection, and only that bot. Requires credential:credential.update as well. 404 when the request is not this org's or is for another kind of connection; 409 mcp_connect_request_answered when it already has a live connection.",
+              "title": "Mcp Connect Request Id"
+            },
+            "description": "The in-chat connection request this connection answers, sent by the chat card. The bot that asked gets access to the new connection, and only that bot. Requires credential:credential.update as well. 404 when the request is not this org's or is for another kind of connection; 409 mcp_connect_request_answered when it already has a live connection."
           }
         ],
         "requestBody": {
@@ -13526,6 +13654,25 @@
               "type": "string",
               "title": "Org Id"
             }
+          },
+          {
+            "name": "mcp_connect_request_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The in-chat connection request this connection answers, sent by the chat card. The bot that asked gets access to the new connection, and only that bot. Requires credential:credential.update as well. 404 when the request is not this org's or is for another kind of connection; 409 mcp_connect_request_answered when it already has a live connection.",
+              "title": "Mcp Connect Request Id"
+            },
+            "description": "The in-chat connection request this connection answers, sent by the chat card. The bot that asked gets access to the new connection, and only that bot. Requires credential:credential.update as well. 404 when the request is not this org's or is for another kind of connection; 409 mcp_connect_request_answered when it already has a live connection."
           }
         ],
         "requestBody": {
@@ -29184,6 +29331,86 @@
         }
       }
     },
+    "/v1/orgs/{org_id}/bots/{bot_slug}/tool-states": {
+      "get": {
+        "tags": [
+          "bot-tools"
+        ],
+        "summary": "List Bot Tool States",
+        "description": "The state of each tool assigned to the bot that needs a connection, by slug.\n\nTools that name no connection type are not listed: they are not classified,\nso they have no state here.",
+        "operationId": "list_bot_tool_states_v1_orgs__org_id__bots__bot_slug__tool_states_get",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "bot_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Slug"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotToolStatePage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/orgs/{org_id}/bots/{bot_slug}/tool-policies": {
       "get": {
         "tags": [
@@ -29792,6 +30019,383 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ToolPolicySettingsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org_id}/bots/{bot_slug}/spend-limits": {
+      "get": {
+        "tags": [
+          "spend-limits"
+        ],
+        "summary": "List Bot Spend Limits",
+        "description": "List the bot's spend limits, each with the bot's spend in its current period.\n\nCounts the bot's model calls on every credential and its priced tool calls.\nReadable on every plan; ``editable`` says whether the plan allows changes.",
+        "operationId": "list_bot_spend_limits_v1_orgs__org_id__bots__bot_slug__spend_limits_get",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "bot_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendLimitListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "spend-limits"
+        ],
+        "summary": "Upsert Bot Spend Limits",
+        "description": "Create or replace the bot's limits, at most one per period, all-or-nothing.\n\nEach entry replaces the bot's whole limit for its period. Copies of the bot\nmade afterwards carry the new limits. Returns every limit of the bot.",
+        "operationId": "upsert_bot_spend_limits_v1_orgs__org_id__bots__bot_slug__spend_limits_put",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "bot_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpendLimitUpsertRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendLimitListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "spend-limits"
+        ],
+        "summary": "Delete Bot Spend Limits",
+        "description": "Delete the bot's limits for the named periods, all-or-nothing. Returns what remains.\n\nA period without a limit is ignored, so a repeated delete succeeds.",
+        "operationId": "delete_bot_spend_limits_v1_orgs__org_id__bots__bot_slug__spend_limits_delete",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "bot_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpendLimitDeleteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendLimitListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org_id}/credentials/{credential_id}/spend-limits": {
+      "get": {
+        "tags": [
+          "spend-limits"
+        ],
+        "summary": "List Credential Spend Limits",
+        "description": "List the credential's spend limits, each with its spend in the current period.\n\nCounts every model call made on the credential, by any bot or API key.\nReadable on every plan; ``editable`` says whether the plan allows changes.",
+        "operationId": "list_credential_spend_limits_v1_orgs__org_id__credentials__credential_id__spend_limits_get",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "credential_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Credential Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendLimitListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "spend-limits"
+        ],
+        "summary": "Upsert Credential Spend Limits",
+        "description": "Create or replace the credential's limits, at most one per period, all-or-nothing.\n\nEach entry replaces the credential's whole limit for its period. Returns\nevery limit of the credential.",
+        "operationId": "upsert_credential_spend_limits_v1_orgs__org_id__credentials__credential_id__spend_limits_put",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "credential_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Credential Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpendLimitUpsertRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendLimitListResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "spend-limits"
+        ],
+        "summary": "Delete Credential Spend Limits",
+        "description": "Delete the credential's limits for the named periods, all-or-nothing. Returns what remains.\n\nA period without a limit is ignored, so a repeated delete succeeds.",
+        "operationId": "delete_credential_spend_limits_v1_orgs__org_id__credentials__credential_id__spend_limits_delete",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "credential_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Credential Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpendLimitDeleteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendLimitListResponse"
                 }
               }
             }
@@ -31633,6 +32237,18 @@
             ],
             "title": "Truncate After Compaction",
             "description": "Per-model compaction: OpenClaw truncateAfterCompaction override. null = derive (true)."
+          },
+          "supports_recursive_tool_schemas": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supports Recursive Tool Schemas",
+            "description": "Whether the model accepts tool parameter schemas that refer back into themselves. false makes provider-proxy rewrite them without the loop on OpenRouter Responses; other providers ignore it. null = the default, which is true."
           },
           "recommended_priority": {
             "anyOf": [
@@ -37074,6 +37690,21 @@
         "title": "AgentContainerImageMcpServerCreate",
         "description": "A container-image MCP server create, as an agent describes one.\n\nIdentical in meaning to :class:`ContainerImageMcpServerCreate`; the only\ndifferences are the ones the redactor forces (entry lists rather than\ncaller-keyed maps). Use :meth:`to_service_body` and\n:meth:`from_service_body` to move between the two \u2014 never convert by hand."
       },
+      "AllBotsAccess": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "all_bots",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "AllBotsAccess",
+        "description": "Every bot in the org can use the connection."
+      },
       "AllocateRequest": {
         "properties": {
           "amount_eur": {
@@ -37900,6 +38531,104 @@
         ],
         "title": "ApnsEnvironment",
         "description": "APNs host a device token belongs to.\n\nProduction builds (ad-hoc and App Store) mint production tokens; dev-client\nbuilds mint sandbox tokens. A token sent to the other host is rejected with\n``BadDeviceToken``, so the environment is stored per registration."
+      },
+      "AppliedBalancedBudgets": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "const": "balanced",
+            "title": "Mode",
+            "description": "Discriminator: balanced budgets."
+          },
+          "config_generation": {
+            "type": "integer",
+            "title": "Config Generation",
+            "description": "The bot's config generation the daemon applied this setting at. A newer edit that has not reached the bot yet has a higher generation."
+          },
+          "conversation_memory_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Memory Percent",
+            "description": "One conversation's share of session memory, in whole percent."
+          },
+          "conversation_memory_target_mib": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Memory Target Mib",
+            "description": "The memory one conversation gets at least, in MiB."
+          },
+          "conversation_memory_ceiling_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Memory Ceiling Percent",
+            "description": "The most of session memory one conversation may have, in whole percent."
+          },
+          "user_memory_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Memory Percent",
+            "description": "One person's share of session memory, in whole percent."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode",
+          "config_generation",
+          "conversation_memory_percent",
+          "conversation_memory_target_mib",
+          "conversation_memory_ceiling_percent",
+          "user_memory_percent"
+        ],
+        "title": "AppliedBalancedBudgets",
+        "description": "The applied setting: balanced, with the knobs as the owner set them.\n\n``null`` knobs use the fleet default."
+      },
+      "AppliedBudgetsOff": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "const": "off",
+            "title": "Mode",
+            "description": "Discriminator: budgets off."
+          },
+          "config_generation": {
+            "type": "integer",
+            "title": "Config Generation",
+            "description": "The bot's config generation the daemon applied this setting at. A newer edit that has not reached the bot yet has a higher generation."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode",
+          "config_generation"
+        ],
+        "title": "AppliedBudgetsOff",
+        "description": "The applied setting: budgets off. Off carries no knobs."
       },
       "AppliedDelete": {
         "properties": {
@@ -39352,6 +40081,12 @@
             "$ref": "#/components/schemas/PricedToolsSwitchedOffContent"
           },
           {
+            "$ref": "#/components/schemas/SpendLimitSetContent"
+          },
+          {
+            "$ref": "#/components/schemas/SpendLimitDeletedContent"
+          },
+          {
             "$ref": "#/components/schemas/ScimMembershipAppliedContent"
           },
           {
@@ -39415,6 +40150,8 @@
             "billing.priced_tools.switch_on_requested": "#/components/schemas/PricedToolsSwitchOnRequestedContent",
             "billing.priced_tools.switched_off": "#/components/schemas/PricedToolsSwitchedOffContent",
             "billing.priced_tools.switched_on": "#/components/schemas/PricedToolsSwitchedOnContent",
+            "billing.spend_limit.deleted": "#/components/schemas/SpendLimitDeletedContent",
+            "billing.spend_limit.set": "#/components/schemas/SpendLimitSetContent",
             "billing.starter_credit_device.granted": "#/components/schemas/StarterCreditDeviceGrantedContent",
             "billing.starter_credit_device.policy_updated": "#/components/schemas/StarterCreditDevicePolicyUpdatedContent",
             "billing.starter_credit_device.refused": "#/components/schemas/StarterCreditDeviceRefusedContent",
@@ -40041,7 +40778,9 @@
           "billing.priced_tools.switch_on_requested",
           "billing.priced_tools.switched_on",
           "billing.priced_tools.switched_off",
-          "billing.turn.fell_back"
+          "billing.turn.fell_back",
+          "billing.spend_limit.set",
+          "billing.spend_limit.deleted"
         ],
         "title": "AuditEventType",
         "type": "string"
@@ -40873,6 +41612,78 @@
         ],
         "title": "BalanceSource",
         "description": "Where an org's billing balance comes from."
+      },
+      "BalancedResourceBudgets": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "const": "balanced",
+            "title": "Mode",
+            "description": "balanced (the default) caps each conversation and each person with the fleet rule, which scales with the machine, tuned by the knobs below. off removes the per-person and per-conversation caps, so one conversation can use all of this bot's session memory; the bot's session limit and the daemon's reserve still apply."
+          },
+          "conversation_memory_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Memory Percent",
+            "description": "Share of the bot's session memory one conversation gets, in whole percent (1-100). Unset uses the fleet default (40). No more than the ceiling percent. Not allowed while mode is off."
+          },
+          "conversation_memory_target_mib": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1048576.0,
+                "minimum": 1024.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Memory Target Mib",
+            "description": "Memory one conversation gets at least, in MiB, even on a small machine (1024 or more, and no more than the bot's pod memory). The ceiling percent still applies. Unset uses the fleet default (6144). Not allowed while mode is off."
+          },
+          "conversation_memory_ceiling_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Memory Ceiling Percent",
+            "description": "Most of the bot's session memory one conversation may use, in whole percent (1-100); it caps the target too. Unset uses the fleet default (90). No less than the conversation percent. Not allowed while mode is off."
+          },
+          "user_memory_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Memory Percent",
+            "description": "Share of the bot's session memory one person's conversations get together, in whole percent (1-100). Never less than one conversation's cap. Unset uses the fleet default (50). Not allowed while mode is off."
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "BalancedResourceBudgets",
+        "description": "The fleet's balanced rule, with the owner's optional knob values.\n\n``mode`` is always ``balanced`` once read. Stored or sent ``null`` (or no\n``mode`` at all) also means balanced, so a bot that sets nothing behaves\nexactly as before this setting existed."
       },
       "BasicHeaderScheme": {
         "additionalProperties": false,
@@ -48512,6 +49323,99 @@
         "title": "BotToolRetrySyncRequest",
         "description": "Request body for retrying failed tool-assignment config pushes.\n\nAn empty/omitted ``tool_ids`` retries every failed assignment on the bot."
       },
+      "BotToolState": {
+        "properties": {
+          "tool_id": {
+            "type": "string",
+            "title": "Tool Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "connection_type": {
+            "type": "string",
+            "title": "Connection Type"
+          },
+          "state": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ToolStateReady"
+              },
+              {
+                "$ref": "#/components/schemas/ToolStateNeedsConnection"
+              },
+              {
+                "$ref": "#/components/schemas/ToolStateNoAccess"
+              },
+              {
+                "$ref": "#/components/schemas/ToolStateBroken"
+              }
+            ],
+            "title": "State",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "broken": "#/components/schemas/ToolStateBroken",
+                "needs_connection": "#/components/schemas/ToolStateNeedsConnection",
+                "no_access": "#/components/schemas/ToolStateNoAccess",
+                "ready": "#/components/schemas/ToolStateReady"
+              }
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "tool_id",
+          "slug",
+          "name",
+          "connection_type",
+          "state"
+        ],
+        "title": "BotToolState",
+        "description": "One assigned tool that needs a connection, and its state for this bot."
+      },
+      "BotToolStatePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BotToolState"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "BotToolStatePage",
+        "description": "One page of a bot's assigned tools that need a connection. Untyped tools are not listed."
+      },
       "BotToolUsageEntry": {
         "properties": {
           "tool_id": {
@@ -49572,6 +50476,119 @@
         ],
         "title": "BucketsStrip",
         "description": "A fast schedule's strip: ``bucket_count`` buckets of ``bucket_seconds``."
+      },
+      "BudgetCap": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/BudgetCapOutcome",
+            "description": "``FLEET_DEFAULT``: no knob feeding this cap was set. ``OVERRIDE``: the cap is what the knobs ask for. ``OVERRIDE_CLAMPED``: a knob was set but the cap differs (the ceiling cut a conversation, or a person was raised to the conversation cap). ``UNSPECIFIED``: not reported, or an outcome this API does not know yet."
+          },
+          "effective_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Bytes",
+            "description": "The ``memory.max`` in force, in bytes. ``null`` when unknown, never zero."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outcome",
+          "effective_bytes"
+        ],
+        "title": "BudgetCap",
+        "description": "One cap under balanced budgets, and how the daemon resolved it."
+      },
+      "BudgetCapOutcome": {
+        "type": "string",
+        "enum": [
+          "BUDGET_CAP_OUTCOME_UNSPECIFIED",
+          "BUDGET_CAP_OUTCOME_FLEET_DEFAULT",
+          "BUDGET_CAP_OUTCOME_OVERRIDE",
+          "BUDGET_CAP_OUTCOME_OVERRIDE_CLAMPED"
+        ],
+        "title": "BudgetCapOutcome"
+      },
+      "BudgetsInForceBalanced": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "const": "balanced",
+            "title": "State",
+            "description": "Discriminator: balanced budgets in force."
+          },
+          "conversation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BudgetCap"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The per-conversation cap; ``null`` when not reported."
+          },
+          "user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BudgetCap"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The per-person cap; ``null`` when not reported."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "conversation",
+          "user"
+        ],
+        "title": "BudgetsInForceBalanced",
+        "description": "Balanced budgets are in force: per-conversation and per-person caps."
+      },
+      "BudgetsInForceOff": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "const": "off",
+            "title": "State",
+            "description": "Discriminator: budgets off."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "BudgetsInForceOff",
+        "description": "Budgets are off: no per-conversation or per-person memory ceiling."
+      },
+      "BudgetsInForceUndetermined": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "const": "undetermined",
+            "title": "State",
+            "description": "Discriminator: the budgets in force are unknown."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "BudgetsInForceUndetermined",
+        "description": "The daemon could not tell which budgets are in force. Not the same as off."
       },
       "BuiltInPricedToolUsage": {
         "properties": {
@@ -56631,6 +57648,62 @@
         "title": "ConnectAction",
         "description": "Send the user to authorise at the vendor. Only the run that issued it returns it."
       },
+      "ConnectionAction": {
+        "type": "string",
+        "enum": [
+          "reconnect",
+          "revoke",
+          "share"
+        ],
+        "title": "ConnectionAction",
+        "description": "What the backend supports for a connection in its current state."
+      },
+      "ConnectionHealth": {
+        "type": "string",
+        "enum": [
+          "ready",
+          "broken"
+        ],
+        "title": "ConnectionHealth",
+        "description": "A connection's health, in Botyard's own terms. No backend state leaks through."
+      },
+      "ConnectionPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Connections before paging."
+          },
+          "connections": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CredentialConnection"
+                },
+                {
+                  "$ref": "#/components/schemas/HostedServerConnection"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "credential": "#/components/schemas/CredentialConnection",
+                  "server": "#/components/schemas/HostedServerConnection"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Connections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "connections"
+        ],
+        "title": "ConnectionPage",
+        "description": "One page of an org's connections, ordered by product name, account, then id."
+      },
       "ConnectionSetupCredentialForm": {
         "properties": {
           "kind": {
@@ -61617,6 +62690,141 @@
         "title": "CredentialBotLinksResponse",
         "description": "Current explicit bot assignments for a credential."
       },
+      "CredentialConnection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Tagged id: `credential:<uuid>` or `server:<uuid>`."
+          },
+          "connection_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Type",
+            "description": "The connection type: one per product the user connects, e.g. `github`. Null when the connection is not classified."
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "description": "The product's name."
+          },
+          "account": {
+            "type": "string",
+            "title": "Account",
+            "description": "The connection's own name."
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CandidateOwner"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who signed in (`kind=connected_by`), else who added it (`kind=added_by`). Null when no owner is recorded."
+          },
+          "health": {
+            "$ref": "#/components/schemas/ConnectionHealth",
+            "description": "From stored state; no vendor is asked."
+          },
+          "bot_access": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AllBotsAccess"
+              },
+              {
+                "$ref": "#/components/schemas/ListedBotsAccess"
+              }
+            ],
+            "title": "Bot Access",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "all_bots": "#/components/schemas/AllBotsAccess",
+                "listed": "#/components/schemas/ListedBotsAccess"
+              }
+            }
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectionAction"
+            },
+            "type": "array",
+            "title": "Actions",
+            "description": "What the connection supports now. Each write still checks your permission."
+          },
+          "kind": {
+            "type": "string",
+            "const": "credential",
+            "title": "Kind"
+          },
+          "credential_id": {
+            "type": "string",
+            "title": "Credential Id"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/CredentialProvider"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "last_test_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Test Status"
+          },
+          "external_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Account Id",
+            "description": "The upstream account key, when the provider has one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "connection_type",
+          "display_name",
+          "account",
+          "owner",
+          "health",
+          "bot_access",
+          "actions",
+          "kind",
+          "credential_id",
+          "provider",
+          "label",
+          "enabled",
+          "last_test_status",
+          "external_account_id"
+        ],
+        "title": "CredentialConnection",
+        "description": "An org integration credential."
+      },
       "CredentialCreate": {
         "properties": {
           "cyber_access_program": {
@@ -62182,6 +63390,7 @@
           "avolaflow",
           "reddit_ads",
           "garmin",
+          "xero",
           "economic",
           "composio",
           "custom"
@@ -63706,6 +64915,23 @@
         ],
         "title": "DiagramPayload",
         "description": "Validated Mermaid source for a :class:`DiagramContentBlock`.\n\nUnlike chart/table payloads (row arrays), a diagram's heavy data is a single\ntext blob \u2014 the Mermaid source. It is not parsed server-side (the Mermaid\nparser is JS-only and diagram syntax evolves); the frontend renderer parses\nit and degrades gracefully on failure."
+      },
+      "DisableSpeedRollout": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "maximum": 9007199254740990.0,
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "description": "Revision to replace. A mismatch rejects the entire edit."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_revision"
+        ],
+        "title": "DisableSpeedRollout"
       },
       "DismissItem": {
         "properties": {
@@ -71011,6 +72237,118 @@
         "type": "object",
         "title": "HostPolicy"
       },
+      "HostedServerConnection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Tagged id: `credential:<uuid>` or `server:<uuid>`."
+          },
+          "connection_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Type",
+            "description": "The connection type: one per product the user connects, e.g. `github`. Null when the connection is not classified."
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "description": "The product's name."
+          },
+          "account": {
+            "type": "string",
+            "title": "Account",
+            "description": "The connection's own name."
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CandidateOwner"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who signed in (`kind=connected_by`), else who added it (`kind=added_by`). Null when no owner is recorded."
+          },
+          "health": {
+            "$ref": "#/components/schemas/ConnectionHealth",
+            "description": "From stored state; no vendor is asked."
+          },
+          "bot_access": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AllBotsAccess"
+              },
+              {
+                "$ref": "#/components/schemas/ListedBotsAccess"
+              }
+            ],
+            "title": "Bot Access",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "all_bots": "#/components/schemas/AllBotsAccess",
+                "listed": "#/components/schemas/ListedBotsAccess"
+              }
+            }
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectionAction"
+            },
+            "type": "array",
+            "title": "Actions",
+            "description": "What the connection supports now. Each write still checks your permission."
+          },
+          "kind": {
+            "type": "string",
+            "const": "server",
+            "title": "Kind"
+          },
+          "mcp_server_id": {
+            "type": "string",
+            "title": "Mcp Server Id"
+          },
+          "mcp_catalog_entry_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mcp Catalog Entry Id"
+          },
+          "access": {
+            "$ref": "#/components/schemas/McpServerAccess"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "connection_type",
+          "display_name",
+          "account",
+          "owner",
+          "health",
+          "bot_access",
+          "actions",
+          "kind",
+          "mcp_server_id",
+          "mcp_catalog_entry_id",
+          "access"
+        ],
+        "title": "HostedServerConnection",
+        "description": "An org MCP server, including one created by a connect-first sign-in."
+      },
       "HostingPair": {
         "properties": {
           "hosting_type": {
@@ -74974,6 +76312,42 @@
         ],
         "title": "LinkedConversationSummary",
         "description": "Safe metadata for a conversation linked to a task."
+      },
+      "ListedBotsAccess": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "listed",
+            "title": "Kind"
+          },
+          "bots": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateBot"
+            },
+            "type": "array",
+            "title": "Bots",
+            "description": "Bots with access that you may read, by name; at most 20."
+          },
+          "more_count": {
+            "type": "integer",
+            "title": "More Count",
+            "description": "Further bots with access that you may read."
+          },
+          "hidden_count": {
+            "type": "integer",
+            "title": "Hidden Count",
+            "description": "Bots with access that you may not read."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "bots",
+          "more_count",
+          "hidden_count"
+        ],
+        "title": "ListedBotsAccess",
+        "description": "Only the listed bots can use the connection."
       },
       "LlmBillingMode": {
         "type": "string",
@@ -83619,6 +84993,18 @@
           "tool_pinning": {
             "$ref": "#/components/schemas/ToolPinningConfig",
             "description": "Which tools each conversation keeps loaded instead of deferring them behind tool search: how many, which always and which never. Unset uses the defaults (20, chosen by usage). Native bots only."
+          },
+          "resource_budgets": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BalancedResourceBudgets"
+              },
+              {
+                "$ref": "#/components/schemas/OffResourceBudgets"
+              }
+            ],
+            "title": "Resource Budgets",
+            "description": "Memory budgets for this bot's conversations and people: balanced (the fleet rule, optionally tuned by its knobs) or off. Applies from the next message without a restart. Unset reads as balanced with the fleet defaults. Native bots only."
           }
         },
         "type": "object",
@@ -84061,6 +85447,17 @@
               }
             ],
             "description": "Pinned-tools overrides (see ToolPinningConfigPatch). Null or omitted means no change."
+          },
+          "resource_budgets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResourceBudgetConfigPatch"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Memory budget overrides (see ResourceBudgetConfigPatch). Null or omitted means no change."
           }
         },
         "additionalProperties": false,
@@ -85920,6 +87317,22 @@
         ],
         "title": "ObservedState",
         "description": "Operator's view of where a bot is in the reconciler phase pipeline.\n\nPhase sub-states (``provisioning:*`` / ``updating:*``) track progress\nthrough the pipeline; see ``core.services.provisioner.reconciler`` for the\nfull state machine. Legacy bare ``provisioning`` / ``updating`` values are\nretained for rollout safety and automatically route to ``*_INFRA`` when\nencountered by the reconciler."
+      },
+      "OffResourceBudgets": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "const": "off",
+            "title": "Mode",
+            "description": "balanced (the default) caps each conversation and each person with the fleet rule, which scales with the machine, tuned by the knobs below. off removes the per-person and per-conversation caps, so one conversation can use all of this bot's session memory; the bot's session limit and the daemon's reserve still apply."
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "OffResourceBudgets",
+        "description": "No owner-level memory cap; ``sessions/`` still applies.\n\nIt has no knobs. A knob sent with it is refused rather than silently\ndropped, so an owner never believes a number is in force when it is not;\na ``null`` knob (what a merge carries over from a cleared balanced shape)\nis accepted and discarded."
       },
       "OidcConnection": {
         "properties": {
@@ -90088,7 +91501,7 @@
             },
             "type": "array",
             "title": "Candidates",
-            "description": "The org's servers from this entry that you may see, by account name."
+            "description": "The org's servers that serve this connection (made from its entry, or from an entry of its connection type) that you may see, by account name."
           },
           "more_candidates_count": {
             "type": "integer",
@@ -93381,7 +94794,7 @@
             },
             "type": "array",
             "title": "Mcp Server Ids",
-            "description": "Servers from this entry visible to the installer. Binds when exactly one."
+            "description": "Servers visible to the installer that serve this connection: made from its entry, or from an entry of its connection type. Binds when exactly one."
           },
           "mcp_server_id": {
             "anyOf": [
@@ -93393,7 +94806,7 @@
               }
             ],
             "title": "Mcp Server Id",
-            "description": "The server this install binds: one the bot already has from this entry, else the only one visible, else the one named by `use_server`. None when the connection is pending."
+            "description": "The server this install binds: one the bot already has that serves it, else the only one visible, else the one named by `use_server`. None when the connection is pending."
           },
           "missing_tools": {
             "items": {
@@ -97580,6 +98993,28 @@
         "title": "RegenerateCommand",
         "description": "Regenerate an assistant reply: branch before it, so the model answers again.\n\nLedger and transcript only. Starting the regenerated turn needs a native\ndispatch path that has no new user message, which does not exist yet."
       },
+      "ReplaceSpeedRollout": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "maximum": 9007199254740990.0,
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "description": "Revision to replace. A mismatch rejects the entire edit."
+          },
+          "policy": {
+            "$ref": "#/components/schemas/SpeedPolicy",
+            "description": "Replace all targets in one transaction. Omitted targets lose their overrides."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_revision",
+          "policy"
+        ],
+        "title": "ReplaceSpeedRollout"
+      },
       "ReportData": {
         "properties": {
           "type": {
@@ -98042,6 +99477,7 @@
           "wallet",
           "credit",
           "usage",
+          "spend_limit",
           "integration",
           "external_chat",
           "permission",
@@ -98058,6 +99494,164 @@
         ],
         "title": "Resource",
         "description": "The noun a permission acts on (a permission axis).\n\n**Partial and growing** \u2014 this seeds the resources implied by the current\nvocabulary + the mapped ``/v1/admin`` surface; Phase B (API) and Phase C\n(MCP) add members as they annotate each route/tool. The same enum names both\nthe permission's capability noun and, for instance scoping, an addressable\nobject type (:class:`~botyard_core.authz.models.ResourceScope`); the two\ncoincide for most resources (``task``, ``bot``) and differ only for\nsub-resources (``bot:config`` targets a ``bot`` object)."
+      },
+      "ResourceBudgetConfigPatch": {
+        "properties": {
+          "mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResourceBudgetMode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "balanced (the default) caps each conversation and each person with the fleet rule, which scales with the machine, tuned by the knobs below. off removes the per-person and per-conversation caps, so one conversation can use all of this bot's session memory; the bot's session limit and the daemon's reserve still apply. Null returns to balanced."
+          },
+          "conversation_memory_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Memory Percent",
+            "description": "Share of the bot's session memory one conversation gets, in whole percent (1-100). Unset uses the fleet default (40). No more than the ceiling percent. Not allowed while mode is off."
+          },
+          "conversation_memory_target_mib": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1048576.0,
+                "minimum": 1024.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Memory Target Mib",
+            "description": "Memory one conversation gets at least, in MiB, even on a small machine (1024 or more, and no more than the bot's pod memory). The ceiling percent still applies. Unset uses the fleet default (6144). Not allowed while mode is off."
+          },
+          "conversation_memory_ceiling_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Memory Ceiling Percent",
+            "description": "Most of the bot's session memory one conversation may use, in whole percent (1-100); it caps the target too. Unset uses the fleet default (90). No less than the conversation percent. Not allowed while mode is off."
+          },
+          "user_memory_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Memory Percent",
+            "description": "Share of the bot's session memory one person's conversations get together, in whole percent (1-100). Never less than one conversation's cap. Unset uses the fleet default (50). Not allowed while mode is off."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ResourceBudgetConfigPatch",
+        "description": "Patchable memory budgets (native bots only).\n\nPartial on purpose: an omitted field is left unchanged and an explicit\n``null`` returns that field to its default (balanced, or the fleet's knob\nvalue). The patch is deep-merged over the stored shape and the result is\nvalidated as a whole, so turning budgets off while knobs are stored is\nrefused until they are cleared in the same patch, and switching back to\nbalanced may set knobs in the same patch."
+      },
+      "ResourceBudgetMode": {
+        "type": "string",
+        "enum": [
+          "balanced",
+          "off"
+        ],
+        "title": "ResourceBudgetMode",
+        "description": "How botyardd caps per-user and per-conversation memory on a native bot."
+      },
+      "ResourceBudgets": {
+        "properties": {
+          "applied_request": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AppliedBalancedBudgets"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AppliedBudgetsOff"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "mode",
+                  "mapping": {
+                    "balanced": "#/components/schemas/AppliedBalancedBudgets",
+                    "off": "#/components/schemas/AppliedBudgetsOff"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied Request",
+            "description": "The setting the daemon applied. ``null`` when it has applied none and runs the fleet's balanced rule."
+          },
+          "effective": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BudgetsInForceBalanced"
+              },
+              {
+                "$ref": "#/components/schemas/BudgetsInForceOff"
+              },
+              {
+                "$ref": "#/components/schemas/BudgetsInForceUndetermined"
+              }
+            ],
+            "title": "Effective",
+            "description": "The budgets in force.",
+            "discriminator": {
+              "propertyName": "state",
+              "mapping": {
+                "balanced": "#/components/schemas/BudgetsInForceBalanced",
+                "off": "#/components/schemas/BudgetsInForceOff",
+                "undetermined": "#/components/schemas/BudgetsInForceUndetermined"
+              }
+            }
+          },
+          "sessions_memory_max_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessions Memory Max Bytes",
+            "description": "The session memory the caps were resolved against, in bytes. ``null`` when it could not be read."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "applied_request",
+          "effective",
+          "sessions_memory_max_bytes"
+        ],
+        "title": "ResourceBudgets",
+        "description": "The memory budgets a native bot's daemon applied."
       },
       "ResourceConsumerType": {
         "type": "string",
@@ -98099,11 +99693,23 @@
                 "type": "null"
               }
             ]
+          },
+          "budgets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResourceBudgets"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The memory budgets the daemon applied. Native bots only; ``null`` when the bot has not reported them, which reads as not applied."
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "title": "ResourceMetrics"
+        "title": "ResourceMetrics",
+        "description": "One snapshot of a bot's storage, memory and CPU, and its memory budgets."
       },
       "ResourceQuantities": {
         "properties": {
@@ -98171,7 +99777,8 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "title": "ResourceReport"
+        "title": "ResourceReport",
+        "description": "A bot's live resource usage, as its runtime reported it."
       },
       "ResourceScopePayload": {
         "properties": {
@@ -106541,6 +108148,175 @@
         "title": "SpeechPartDelta",
         "description": "A partial update (delta) for a `SpeechPart` to append transcript text and/or audio data."
       },
+      "SpeedBotTarget": {
+        "properties": {
+          "org_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Org Id",
+            "description": "Organization UUID in lowercase."
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrialMode"
+              },
+              {
+                "type": "string",
+                "const": "off"
+              }
+            ],
+            "title": "Mode",
+            "description": "Use control for measurement only. Off excludes the target from measurement too."
+          },
+          "kind": {
+            "type": "string",
+            "const": "bot",
+            "title": "Kind",
+            "description": "Override the organization default for one bot."
+          },
+          "bot_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Bot Id",
+            "description": "Hosted native bot UUID in lowercase."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "org_id",
+          "mode",
+          "kind",
+          "bot_id"
+        ],
+        "title": "SpeedBotTarget"
+      },
+      "SpeedOrgTarget": {
+        "properties": {
+          "org_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "title": "Org Id",
+            "description": "Organization UUID in lowercase."
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrialMode"
+              },
+              {
+                "type": "string",
+                "const": "off"
+              }
+            ],
+            "title": "Mode",
+            "description": "Use control for measurement only. Off excludes the target from measurement too."
+          },
+          "kind": {
+            "type": "string",
+            "const": "org",
+            "title": "Kind",
+            "description": "Default for eligible bots in this organization."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "org_id",
+          "mode",
+          "kind"
+        ],
+        "title": "SpeedOrgTarget"
+      },
+      "SpeedPolicy": {
+        "properties": {
+          "targets": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/SpeedOrgTarget"
+                },
+                {
+                  "$ref": "#/components/schemas/SpeedBotTarget"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "bot": "#/components/schemas/SpeedBotTarget",
+                  "org": "#/components/schemas/SpeedOrgTarget"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 128,
+            "minItems": 1,
+            "title": "Targets",
+            "description": "Complete selection. Each organization default and bot may occur once."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "targets"
+        ],
+        "title": "SpeedPolicy"
+      },
+      "SpeedRevision": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "Policy revision. Zero means no operator has saved a policy."
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision"
+        ],
+        "title": "SpeedRevision"
+      },
+      "SpeedSetting": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "Policy revision. Zero means no operator has saved a policy."
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At",
+            "description": "Database edit time, not the time readers applied the change."
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpeedPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Current selection. Null means disabled for everyone."
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision",
+          "updated_at",
+          "policy"
+        ],
+        "title": "SpeedSetting"
+      },
       "SpendBillingModeKey": {
         "properties": {
           "kind": {
@@ -107242,6 +109018,305 @@
         "title": "SpendFilterOptionsResponse",
         "description": "Options per requested facet, in request order."
       },
+      "SpendLimitAuditValues": {
+        "properties": {
+          "limit_usd": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Limit Usd"
+          },
+          "hard_cap": {
+            "type": "boolean",
+            "title": "Hard Cap"
+          },
+          "alert_thresholds_percent": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Alert Thresholds Percent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "limit_usd",
+          "hard_cap",
+          "alert_thresholds_percent"
+        ],
+        "title": "SpendLimitAuditValues",
+        "description": "What one spend limit says, as the audit log records it."
+      },
+      "SpendLimitDeleteRequest": {
+        "properties": {
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/SpendLimitPeriod"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Periods",
+            "description": "Periods whose limits to delete."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "periods"
+        ],
+        "title": "SpendLimitDeleteRequest",
+        "description": "Delete limits by period. A period without a limit is ignored; repeats count once."
+      },
+      "SpendLimitDeletedContent": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "const": "billing.spend_limit.deleted",
+            "title": "Event Type",
+            "default": "billing.spend_limit.deleted"
+          },
+          "subject_kind": {
+            "$ref": "#/components/schemas/SpendSubjectKind"
+          },
+          "period": {
+            "$ref": "#/components/schemas/SpendLimitPeriod"
+          },
+          "before": {
+            "$ref": "#/components/schemas/SpendLimitAuditValues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_kind",
+          "period",
+          "before"
+        ],
+        "title": "SpendLimitDeletedContent",
+        "description": "A spend limit was deleted (PlatDev #6282)."
+      },
+      "SpendLimitListResponse": {
+        "properties": {
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/SpendLimitResponse"
+            },
+            "type": "array",
+            "title": "Limits"
+          },
+          "editable": {
+            "type": "boolean",
+            "title": "Editable",
+            "description": "Whether the org's plan lets anyone change these limits. False after a downgrade: the limits stay in force and stay readable, but only an upgrade makes them editable again. Says nothing about the caller's own permission."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "limits",
+          "editable"
+        ],
+        "title": "SpendLimitListResponse",
+        "description": "Every limit the subject has, day before month."
+      },
+      "SpendLimitPeriod": {
+        "type": "string",
+        "enum": [
+          "day",
+          "month"
+        ],
+        "title": "SpendLimitPeriod",
+        "description": "The window a limit's amount applies to. Both are UTC calendar windows."
+      },
+      "SpendLimitResponse": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/SpendLimitPeriod"
+          },
+          "limit_usd": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Limit Usd"
+          },
+          "hard_cap": {
+            "type": "boolean",
+            "title": "Hard Cap"
+          },
+          "alert_thresholds_percent": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Alert Thresholds Percent",
+            "description": "Ascending."
+          },
+          "spent_usd": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Spent Usd",
+            "description": "Effective provider cost counted against this subject in the current period. Recorded spend only, so it can trail a call that is still running."
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start",
+            "description": "First UTC day of the current period."
+          },
+          "resets_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Resets At",
+            "description": "When the current period ends (midnight UTC)."
+          },
+          "updated_by_actor_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActorType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_by_actor_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By Actor Id"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "period",
+          "limit_usd",
+          "hard_cap",
+          "alert_thresholds_percent",
+          "spent_usd",
+          "period_start",
+          "resets_at",
+          "updated_by_actor_type",
+          "updated_by_actor_id",
+          "updated_at"
+        ],
+        "title": "SpendLimitResponse",
+        "description": "One saved limit, with what the subject has spent in the current period."
+      },
+      "SpendLimitSetContent": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "const": "billing.spend_limit.set",
+            "title": "Event Type",
+            "default": "billing.spend_limit.set"
+          },
+          "subject_kind": {
+            "$ref": "#/components/schemas/SpendSubjectKind"
+          },
+          "period": {
+            "$ref": "#/components/schemas/SpendLimitPeriod"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpendLimitAuditValues"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "after": {
+            "$ref": "#/components/schemas/SpendLimitAuditValues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_kind",
+          "period",
+          "after"
+        ],
+        "title": "SpendLimitSetContent",
+        "description": "A spend limit was created or changed (PlatDev #6282).\n\n``before`` is null for a new limit. The subject is the event's target\n(``bot`` or ``credential``); ``period`` says which of its limits."
+      },
+      "SpendLimitUpsertRequest": {
+        "properties": {
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/SpendLimitWrite"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Limits",
+            "description": "Limits to save, at most one per period."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "limits"
+        ],
+        "title": "SpendLimitUpsertRequest",
+        "description": "Create or replace limits, all-or-nothing in one transaction.\n\nEach entry replaces the subject's limit for its period. At most one entry\nper period: a repeat is refused rather than resolved by order."
+      },
+      "SpendLimitWrite": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/SpendLimitPeriod",
+            "description": "The UTC calendar window the amount applies to."
+          },
+          "limit_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,7}|(?=[\\d.]{1,10}0*$)\\d{0,7}\\.\\d{0,2}0*$)"
+              }
+            ],
+            "title": "Limit Usd",
+            "description": "Spend allowed per period, in USD of effective provider cost. Cents at most."
+          },
+          "hard_cap": {
+            "type": "boolean",
+            "title": "Hard Cap",
+            "description": "Refuse new model calls once the period's spend reaches the limit, until the period resets or the limit is raised."
+          },
+          "alert_thresholds_percent": {
+            "items": {
+              "type": "integer",
+              "maximum": 100.0,
+              "minimum": 1.0
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Alert Thresholds Percent",
+            "description": "Percentages of the limit at which org admins are alerted, each 1-100, no repeats. Stored in ascending order."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "period",
+          "limit_usd",
+          "hard_cap"
+        ],
+        "title": "SpendLimitWrite",
+        "description": "One limit to save: the subject's whole limit for ``period``."
+      },
       "SpendMetrics": {
         "properties": {
           "spend_usd": {
@@ -107638,6 +109713,15 @@
         ],
         "title": "SpendSeriesPoint",
         "description": "One series' spend in one time bucket."
+      },
+      "SpendSubjectKind": {
+        "type": "string",
+        "enum": [
+          "bot",
+          "credential"
+        ],
+        "title": "SpendSubjectKind",
+        "description": "What a spend limit, or a daily spend total, is about."
       },
       "SpendSummaryRequest": {
         "properties": {
@@ -111748,6 +113832,49 @@
         "title": "ToolImageConfigPatch",
         "description": "Patchable tool-image fields (native bots only).\n\nThe target fields are nullable and ``None`` there means \"platform\ndefault\", so an explicit ``null`` here resets a field to the default and\nan omitted field is left unchanged."
       },
+      "ToolNoAccessNeedsPermissionGrant": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "needs_permission_grant",
+            "title": "Code",
+            "default": "needs_permission_grant"
+          },
+          "missing_permissions": {
+            "items": {
+              "$ref": "#/components/schemas/MissingPermissionResponse"
+            },
+            "type": "array",
+            "title": "Missing Permissions",
+            "description": "What the bot lacks for this tool. Empty only when catalog_unmapped is true."
+          },
+          "catalog_unmapped": {
+            "type": "boolean",
+            "title": "Catalog Unmapped",
+            "description": "The catalogue does not say what this tool needs, so it is not treated as ready."
+          }
+        },
+        "type": "object",
+        "required": [
+          "missing_permissions",
+          "catalog_unmapped"
+        ],
+        "title": "ToolNoAccessNeedsPermissionGrant",
+        "description": "The bot reaches a ready connection but lacks a permission the tool declares."
+      },
+      "ToolNoAccessNotShared": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "not_shared",
+            "title": "Code",
+            "default": "not_shared"
+          }
+        },
+        "type": "object",
+        "title": "ToolNoAccessNotShared",
+        "description": "The org has a connection of the type, but none is shared with this bot."
+      },
       "ToolOutputChunkEvent": {
         "properties": {
           "tool_call_id": {
@@ -113845,6 +115972,79 @@
         "title": "ToolServabilityResponse",
         "description": "One catalog tool annotated with servability for a hosting profile.\n\nThe pre-creation companion to the plain catalog listing: a picker for a\n``(hosting_type, harness)`` profile offers the servable rows and shows\nthe rest disabled with ``unservable_reason``."
       },
+      "ToolStateBroken": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "broken",
+            "title": "Kind",
+            "default": "broken"
+          }
+        },
+        "type": "object",
+        "title": "ToolStateBroken",
+        "description": "Every connection of the type this bot can reach is broken."
+      },
+      "ToolStateNeedsConnection": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "needs_connection",
+            "title": "Kind",
+            "default": "needs_connection"
+          }
+        },
+        "type": "object",
+        "title": "ToolStateNeedsConnection",
+        "description": "The org has no connection of the type."
+      },
+      "ToolStateNoAccess": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "no_access",
+            "title": "Kind",
+            "default": "no_access"
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ToolNoAccessNotShared"
+              },
+              {
+                "$ref": "#/components/schemas/ToolNoAccessNeedsPermissionGrant"
+              }
+            ],
+            "title": "Reason",
+            "discriminator": {
+              "propertyName": "code",
+              "mapping": {
+                "needs_permission_grant": "#/components/schemas/ToolNoAccessNeedsPermissionGrant",
+                "not_shared": "#/components/schemas/ToolNoAccessNotShared"
+              }
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "ToolStateNoAccess",
+        "description": "A connection of the type exists, but this bot cannot use the tool through it yet."
+      },
+      "ToolStateReady": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "ready",
+            "title": "Kind",
+            "default": "ready"
+          }
+        },
+        "type": "object",
+        "title": "ToolStateReady",
+        "description": "The bot reaches a ready connection of the type and holds what the tool needs."
+      },
       "ToolsConfig": {
         "properties": {
           "exec_host": {
@@ -114272,6 +116472,16 @@
         ],
         "title": "TransportExpiredMessageError",
         "type": "object"
+      },
+      "TrialMode": {
+        "type": "string",
+        "enum": [
+          "control",
+          "catalogue",
+          "wake",
+          "both"
+        ],
+        "title": "TrialMode"
       },
       "TurnAttendance": {
         "type": "string",
@@ -122204,6 +124414,9 @@
       "name": "bot-templates"
     },
     {
+      "name": "connections"
+    },
+    {
       "name": "routing"
     },
     {
@@ -122355,6 +124568,9 @@
     },
     {
       "name": "bot-tool-policies"
+    },
+    {
+      "name": "spend-limits"
     },
     {
       "name": "suggestions"

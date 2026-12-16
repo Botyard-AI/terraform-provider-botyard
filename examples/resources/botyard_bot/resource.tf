@@ -162,6 +162,16 @@ resource "botyard_bot" "triage" {
       max_dimension_px = 1568
       default_detail   = "high"
     }
+
+    # Memory budgets per conversation and per person. `balanced` (the default)
+    # is the fleet rule; a knob left out uses the fleet default. `off` removes
+    # the per-conversation and per-person caps and takes no knobs. Removing
+    # this block resets the bot to `balanced` with the fleet defaults.
+    resource_budgets = {
+      mode                                = "balanced"
+      conversation_memory_percent         = 30
+      conversation_memory_ceiling_percent = 80
+    }
   }
 }
 

@@ -92,6 +92,16 @@ const (
 	ApiProtocolOpenaiCompatible   ApiProtocol = "openai_compatible"
 )
 
+// Defines values for AppliedBalancedBudgetsMode.
+const (
+	AppliedBalancedBudgetsModeBalanced AppliedBalancedBudgetsMode = "balanced"
+)
+
+// Defines values for AppliedBudgetsOffMode.
+const (
+	AppliedBudgetsOffModeOff AppliedBudgetsOffMode = "off"
+)
+
 // Defines values for ApprovalActionKind.
 const (
 	ApprovalActionKindApproval ApprovalActionKind = "approval"
@@ -119,6 +129,11 @@ const (
 // Defines values for AwaitingConnectActionKind.
 const (
 	AwaitingConnectActionKindAwaitingConnect AwaitingConnectActionKind = "awaiting_connect"
+)
+
+// Defines values for BalancedResourceBudgetsMode.
+const (
+	BalancedResourceBudgetsModeBalanced BalancedResourceBudgetsMode = "balanced"
 )
 
 // Defines values for BotAccess.
@@ -370,6 +385,29 @@ const (
 	BoundVaultInstallConnectionKindBoundVault BoundVaultInstallConnectionKind = "bound_vault"
 )
 
+// Defines values for BudgetCapOutcome.
+const (
+	BudgetCapOutcomeBUDGETCAPOUTCOMEFLEETDEFAULT    BudgetCapOutcome = "BUDGET_CAP_OUTCOME_FLEET_DEFAULT"
+	BudgetCapOutcomeBUDGETCAPOUTCOMEOVERRIDE        BudgetCapOutcome = "BUDGET_CAP_OUTCOME_OVERRIDE"
+	BudgetCapOutcomeBUDGETCAPOUTCOMEOVERRIDECLAMPED BudgetCapOutcome = "BUDGET_CAP_OUTCOME_OVERRIDE_CLAMPED"
+	BudgetCapOutcomeBUDGETCAPOUTCOMEUNSPECIFIED     BudgetCapOutcome = "BUDGET_CAP_OUTCOME_UNSPECIFIED"
+)
+
+// Defines values for BudgetsInForceBalancedState.
+const (
+	BudgetsInForceBalancedStateBalanced BudgetsInForceBalancedState = "balanced"
+)
+
+// Defines values for BudgetsInForceOffState.
+const (
+	BudgetsInForceOffStateOff BudgetsInForceOffState = "off"
+)
+
+// Defines values for BudgetsInForceUndeterminedState.
+const (
+	BudgetsInForceUndeterminedStateUndetermined BudgetsInForceUndeterminedState = "undetermined"
+)
+
 // Defines values for BuiltinToolRefRuntime.
 const (
 	BuiltinToolRefRuntimeNative   BuiltinToolRefRuntime = "native"
@@ -590,6 +628,7 @@ const (
 	CredentialProviderTavily                 CredentialProvider = "tavily"
 	CredentialProviderUserClaudeSubscription CredentialProvider = "user_claude_subscription"
 	CredentialProviderVercelAiGateway        CredentialProvider = "vercel_ai_gateway"
+	CredentialProviderXero                   CredentialProvider = "xero"
 )
 
 // Defines values for CredentialScope.
@@ -1195,6 +1234,11 @@ const (
 	ObservedStateUpdatingInfra             ObservedState = "updating:infra"
 )
 
+// Defines values for OffResourceBudgetsMode.
+const (
+	OffResourceBudgetsModeOff OffResourceBudgetsMode = "off"
+)
+
 // Defines values for OpenAICyberAccessProgram.
 const (
 	OpenAICyberAccessProgramDaybreakBlue OpenAICyberAccessProgram = "daybreak_blue"
@@ -1743,6 +1787,7 @@ const (
 	ResourceSettings             Resource = "settings"
 	ResourceSignInPolicy         Resource = "sign_in_policy"
 	ResourceSkill                Resource = "skill"
+	ResourceSpendLimit           Resource = "spend_limit"
 	ResourceSsoConnection        Resource = "sso_connection"
 	ResourceSubscription         Resource = "subscription"
 	ResourceSystemToolAssignment Resource = "system_tool_assignment"
@@ -1761,6 +1806,12 @@ const (
 	ResourceWeb                  Resource = "web"
 	ResourceWorkflowCredential   Resource = "workflow_credential"
 	ResourceWorkflowRun          Resource = "workflow_run"
+)
+
+// Defines values for ResourceBudgetMode.
+const (
+	ResourceBudgetModeBalanced ResourceBudgetMode = "balanced"
+	ResourceBudgetModeOff      ResourceBudgetMode = "off"
 )
 
 // Defines values for RevokedWorkloadIdentityStatus.
@@ -2523,6 +2574,44 @@ type AnyArgsKind string
 // ApiProtocol Wire protocol for communicating with a provider.
 type ApiProtocol string
 
+// AppliedBalancedBudgets The applied setting: balanced, with the knobs as the owner set them.
+//
+// “null“ knobs use the fleet default.
+type AppliedBalancedBudgets struct {
+	// ConfigGeneration The bot's config generation the daemon applied this setting at. A newer edit that has not reached the bot yet has a higher generation.
+	ConfigGeneration int `json:"config_generation"`
+
+	// ConversationMemoryCeilingPercent The most of session memory one conversation may have, in whole percent.
+	ConversationMemoryCeilingPercent *int `json:"conversation_memory_ceiling_percent"`
+
+	// ConversationMemoryPercent One conversation's share of session memory, in whole percent.
+	ConversationMemoryPercent *int `json:"conversation_memory_percent"`
+
+	// ConversationMemoryTargetMib The memory one conversation gets at least, in MiB.
+	ConversationMemoryTargetMib *int `json:"conversation_memory_target_mib"`
+
+	// Mode Discriminator: balanced budgets.
+	Mode AppliedBalancedBudgetsMode `json:"mode"`
+
+	// UserMemoryPercent One person's share of session memory, in whole percent.
+	UserMemoryPercent *int `json:"user_memory_percent"`
+}
+
+// AppliedBalancedBudgetsMode Discriminator: balanced budgets.
+type AppliedBalancedBudgetsMode string
+
+// AppliedBudgetsOff The applied setting: budgets off. Off carries no knobs.
+type AppliedBudgetsOff struct {
+	// ConfigGeneration The bot's config generation the daemon applied this setting at. A newer edit that has not reached the bot yet has a higher generation.
+	ConfigGeneration int `json:"config_generation"`
+
+	// Mode Discriminator: budgets off.
+	Mode AppliedBudgetsOffMode `json:"mode"`
+}
+
+// AppliedBudgetsOffMode Discriminator: budgets off.
+type AppliedBudgetsOffMode string
+
 // ApprovalAction The capacity gate wants a human to approve exactly this create; then re-run.
 type ApprovalAction struct {
 	Detail string             `json:"detail"`
@@ -2566,6 +2655,31 @@ type AwaitingConnectAction struct {
 
 // AwaitingConnectActionKind defines model for AwaitingConnectAction.Kind.
 type AwaitingConnectActionKind string
+
+// BalancedResourceBudgets The fleet's balanced rule, with the owner's optional knob values.
+//
+// “mode“ is always “balanced“ once read. Stored or sent “null“ (or no
+// “mode“ at all) also means balanced, so a bot that sets nothing behaves
+// exactly as before this setting existed.
+type BalancedResourceBudgets struct {
+	// ConversationMemoryCeilingPercent Most of the bot's session memory one conversation may use, in whole percent (1-100); it caps the target too. Unset uses the fleet default (90). No less than the conversation percent. Not allowed while mode is off.
+	ConversationMemoryCeilingPercent *int `json:"conversation_memory_ceiling_percent"`
+
+	// ConversationMemoryPercent Share of the bot's session memory one conversation gets, in whole percent (1-100). Unset uses the fleet default (40). No more than the ceiling percent. Not allowed while mode is off.
+	ConversationMemoryPercent *int `json:"conversation_memory_percent"`
+
+	// ConversationMemoryTargetMib Memory one conversation gets at least, in MiB, even on a small machine (1024 or more, and no more than the bot's pod memory). The ceiling percent still applies. Unset uses the fleet default (6144). Not allowed while mode is off.
+	ConversationMemoryTargetMib *int `json:"conversation_memory_target_mib"`
+
+	// Mode balanced (the default) caps each conversation and each person with the fleet rule, which scales with the machine, tuned by the knobs below. off removes the per-person and per-conversation caps, so one conversation can use all of this bot's session memory; the bot's session limit and the daemon's reserve still apply.
+	Mode BalancedResourceBudgetsMode `json:"mode"`
+
+	// UserMemoryPercent Share of the bot's session memory one person's conversations get together, in whole percent (1-100). Never less than one conversation's cap. Unset uses the fleet default (50). Not allowed while mode is off.
+	UserMemoryPercent *int `json:"user_memory_percent"`
+}
+
+// BalancedResourceBudgetsMode balanced (the default) caps each conversation and each person with the fleet rule, which scales with the machine, tuned by the knobs below. off removes the per-person and per-conversation caps, so one conversation can use all of this bot's session memory; the bot's session limit and the daemon's reserve still apply.
+type BalancedResourceBudgetsMode string
 
 // BasicHeaderScheme “Basic base64(username:password)“ — RFC 7617.
 //
@@ -3662,8 +3776,10 @@ type BotResourcesNotFoundStatus string
 // BotResourcesOk The bot's runtime answered.
 type BotResourcesOk struct {
 	// BotSlug The bot as named in the request.
-	BotSlug string         `json:"bot_slug"`
-	Report  ResourceReport `json:"report"`
+	BotSlug string `json:"bot_slug"`
+
+	// Report A bot's live resource usage, as its runtime reported it.
+	Report ResourceReport `json:"report"`
 
 	// Status Discriminator: the runtime answered.
 	Status BotResourcesOkStatus `json:"status"`
@@ -3941,6 +4057,29 @@ type BotToolRetrySyncRequest struct {
 	ToolIds *[]string `json:"tool_ids"`
 }
 
+// BotToolState One assigned tool that needs a connection, and its state for this bot.
+type BotToolState struct {
+	ConnectionType string             `json:"connection_type"`
+	Name           string             `json:"name"`
+	Slug           string             `json:"slug"`
+	State          BotToolState_State `json:"state"`
+	ToolId         string             `json:"tool_id"`
+}
+
+// BotToolState_State defines model for BotToolState.State.
+type BotToolState_State struct {
+	union json.RawMessage
+}
+
+// BotToolStatePage One page of a bot's assigned tools that need a connection. Untyped tools are not listed.
+type BotToolStatePage struct {
+	HasMore bool           `json:"has_more"`
+	Items   []BotToolState `json:"items"`
+	Limit   int            `json:"limit"`
+	Offset  int            `json:"offset"`
+	Total   int            `json:"total"`
+}
+
 // BotToolUsageEntry One tool assigned to the bot, with its usage and adaptive-pinning score.
 type BotToolUsageEntry struct {
 	// FleetShare The tool's share of the fleet-wide usage prior over this bot's assigned platform tools, from 0 to 1. Always 0 for an organization's own tools.
@@ -4178,6 +4317,49 @@ type BrowserConfig struct {
 	// NoSandbox Add ``--no-sandbox`` to Chromium's launch args. Required for non-root container deployments where Chromium's setuid + namespace sandboxes can't initialise. Default ``True`` because every Botyard bot pod runs non-root.
 	NoSandbox *bool `json:"no_sandbox,omitempty"`
 }
+
+// BudgetCap One cap under balanced budgets, and how the daemon resolved it.
+type BudgetCap struct {
+	// EffectiveBytes The ``memory.max`` in force, in bytes. ``null`` when unknown, never zero.
+	EffectiveBytes *int             `json:"effective_bytes"`
+	Outcome        BudgetCapOutcome `json:"outcome"`
+}
+
+// BudgetCapOutcome defines model for BudgetCapOutcome.
+type BudgetCapOutcome string
+
+// BudgetsInForceBalanced Balanced budgets are in force: per-conversation and per-person caps.
+type BudgetsInForceBalanced struct {
+	// Conversation The per-conversation cap; ``null`` when not reported.
+	Conversation *BudgetCap `json:"conversation"`
+
+	// State Discriminator: balanced budgets in force.
+	State BudgetsInForceBalancedState `json:"state"`
+
+	// User The per-person cap; ``null`` when not reported.
+	User *BudgetCap `json:"user"`
+}
+
+// BudgetsInForceBalancedState Discriminator: balanced budgets in force.
+type BudgetsInForceBalancedState string
+
+// BudgetsInForceOff Budgets are off: no per-conversation or per-person memory ceiling.
+type BudgetsInForceOff struct {
+	// State Discriminator: budgets off.
+	State BudgetsInForceOffState `json:"state"`
+}
+
+// BudgetsInForceOffState Discriminator: budgets off.
+type BudgetsInForceOffState string
+
+// BudgetsInForceUndetermined The daemon could not tell which budgets are in force. Not the same as off.
+type BudgetsInForceUndetermined struct {
+	// State Discriminator: the budgets in force are unknown.
+	State BudgetsInForceUndeterminedState `json:"state"`
+}
+
+// BudgetsInForceUndeterminedState Discriminator: the budgets in force are unknown.
+type BudgetsInForceUndeterminedState string
 
 // BuiltinToolRef A tool built into the bot's own runtime (OpenClaw or native), named.
 //
@@ -8899,6 +9081,9 @@ type NativeBotConfig struct {
 	// and model is the model ID within that provider (e.g. ``"gpt-5.4"``).
 	Model ModelRef `json:"model"`
 
+	// ResourceBudgets Memory budgets for this bot's conversations and people: balanced (the fleet rule, optionally tuned by its knobs) or off. Applies from the next message without a restart. Unset reads as balanced with the fleet defaults. Native bots only.
+	ResourceBudgets *NativeBotConfig_ResourceBudgets `json:"resource_budgets,omitempty"`
+
 	// ToolImages How a native bot treats images its MCP tools return.
 	//
 	// Every field is optional and ``None`` means "the platform default", so a
@@ -8963,6 +9148,11 @@ type NativeBotConfig struct {
 	// threshold mechanism, so the runtime mapping treats ``auto`` as enabled.
 	// Owners can still select ``off`` explicitly from the bot detail page.
 	ToolSearch *ToolSearchConfig `json:"tool_search,omitempty"`
+}
+
+// NativeBotConfig_ResourceBudgets Memory budgets for this bot's conversations and people: balanced (the fleet rule, optionally tuned by its knobs) or off. Applies from the next message without a restart. Unset reads as balanced with the fleet defaults. Native bots only.
+type NativeBotConfig_ResourceBudgets struct {
+	union json.RawMessage
 }
 
 // NativeBotResponse A hosted Botyard-native bot: its config is a native config.
@@ -9177,6 +9367,9 @@ type NativeConfigPatch struct {
 	// Model Model ref override
 	Model nullable.Nullable[SparseNativeConfigPatchModel] `json:"model,omitempty"`
 
+	// ResourceBudgets Memory budget overrides (see ResourceBudgetConfigPatch). Null or omitted means no change.
+	ResourceBudgets nullable.Nullable[SparseNativeConfigPatchResourceBudgets] `json:"resource_budgets,omitempty"`
+
 	// ToolImages Tool-image overrides (see ToolImageConfigPatch). Null or omitted means no change.
 	ToolImages nullable.Nullable[SparseNativeConfigPatchToolImages] `json:"tool_images,omitempty"`
 
@@ -9297,6 +9490,20 @@ type NotifyHumansAction struct {
 // retained for rollout safety and automatically route to “*_INFRA“ when
 // encountered by the reconciler.
 type ObservedState string
+
+// OffResourceBudgets No owner-level memory cap; “sessions/“ still applies.
+//
+// It has no knobs. A knob sent with it is refused rather than silently
+// dropped, so an owner never believes a number is in force when it is not;
+// a “null“ knob (what a merge carries over from a cleared balanced shape)
+// is accepted and discarded.
+type OffResourceBudgets struct {
+	// Mode balanced (the default) caps each conversation and each person with the fleet rule, which scales with the machine, tuned by the knobs below. off removes the per-person and per-conversation caps, so one conversation can use all of this bot's session memory; the bot's session limit and the daemon's reserve still apply.
+	Mode OffResourceBudgetsMode `json:"mode"`
+}
+
+// OffResourceBudgetsMode balanced (the default) caps each conversation and each person with the fleet rule, which scales with the machine, tuned by the knobs below. off removes the per-person and per-conversation caps, so one conversation can use all of this bot's session memory; the bot's session limit and the daemon's reserve still apply.
+type OffResourceBudgetsMode string
 
 // OpenAICyberAccessProgram Supported explicit OpenAI access programs.
 type OpenAICyberAccessProgram string
@@ -10274,7 +10481,7 @@ type PackLeavePendingChoiceChoice string
 
 // PackMcpConnectionPreview An MCP catalogue-entry connection: how to connect a new account, or which to reuse.
 type PackMcpConnectionPreview struct {
-	// Candidates The org's servers from this entry that you may see, by account name.
+	// Candidates The org's servers that serve this connection (made from its entry, or from an entry of its connection type) that you may see, by account name.
 	Candidates        []PackConnectionCandidate    `json:"candidates"`
 	Kind              PackMcpConnectionPreviewKind `json:"kind"`
 	McpCatalogEntryId string                       `json:"mcp_catalog_entry_id"`
@@ -10855,10 +11062,10 @@ type PlannedMcpConnection struct {
 	Action PlannedAction            `json:"action"`
 	Kind   PlannedMcpConnectionKind `json:"kind"`
 
-	// McpServerId The server this install binds: one the bot already has from this entry, else the only one visible, else the one named by `use_server`. None when the connection is pending.
+	// McpServerId The server this install binds: one the bot already has that serves it, else the only one visible, else the one named by `use_server`. None when the connection is pending.
 	McpServerId *string `json:"mcp_server_id"`
 
-	// McpServerIds Servers from this entry visible to the installer. Binds when exactly one.
+	// McpServerIds Servers visible to the installer that serve this connection: made from its entry, or from an entry of its connection type. Binds when exactly one.
 	McpServerIds []string `json:"mcp_server_ids"`
 
 	// MissingTools Tool names the pack enables that the bound server has not discovered.
@@ -11564,11 +11771,63 @@ type RescueStage string
 // sub-resources (“bot:config“ targets a “bot“ object).
 type Resource string
 
-// ResourceMetrics defines model for ResourceMetrics.
+// ResourceBudgetConfigPatch Patchable memory budgets (native bots only).
+//
+// Partial on purpose: an omitted field is left unchanged and an explicit
+// “null“ returns that field to its default (balanced, or the fleet's knob
+// value). The patch is deep-merged over the stored shape and the result is
+// validated as a whole, so turning budgets off while knobs are stored is
+// refused until they are cleared in the same patch, and switching back to
+// balanced may set knobs in the same patch.
+type ResourceBudgetConfigPatch struct {
+	// ConversationMemoryCeilingPercent Most of the bot's session memory one conversation may use, in whole percent (1-100); it caps the target too. Unset uses the fleet default (90). No less than the conversation percent. Not allowed while mode is off.
+	ConversationMemoryCeilingPercent nullable.Nullable[SparseResourceBudgetConfigPatchConversationMemoryCeilingPercent] `json:"conversation_memory_ceiling_percent,omitempty"`
+
+	// ConversationMemoryPercent Share of the bot's session memory one conversation gets, in whole percent (1-100). Unset uses the fleet default (40). No more than the ceiling percent. Not allowed while mode is off.
+	ConversationMemoryPercent nullable.Nullable[SparseResourceBudgetConfigPatchConversationMemoryPercent] `json:"conversation_memory_percent,omitempty"`
+
+	// ConversationMemoryTargetMib Memory one conversation gets at least, in MiB, even on a small machine (1024 or more, and no more than the bot's pod memory). The ceiling percent still applies. Unset uses the fleet default (6144). Not allowed while mode is off.
+	ConversationMemoryTargetMib nullable.Nullable[SparseResourceBudgetConfigPatchConversationMemoryTargetMib] `json:"conversation_memory_target_mib,omitempty"`
+
+	// Mode balanced (the default) caps each conversation and each person with the fleet rule, which scales with the machine, tuned by the knobs below. off removes the per-person and per-conversation caps, so one conversation can use all of this bot's session memory; the bot's session limit and the daemon's reserve still apply. Null returns to balanced.
+	Mode nullable.Nullable[SparseResourceBudgetConfigPatchMode] `json:"mode,omitempty"`
+
+	// UserMemoryPercent Share of the bot's session memory one person's conversations get together, in whole percent (1-100). Never less than one conversation's cap. Unset uses the fleet default (50). Not allowed while mode is off.
+	UserMemoryPercent nullable.Nullable[SparseResourceBudgetConfigPatchUserMemoryPercent] `json:"user_memory_percent,omitempty"`
+}
+
+// ResourceBudgetMode How botyardd caps per-user and per-conversation memory on a native bot.
+type ResourceBudgetMode string
+
+// ResourceBudgets The memory budgets a native bot's daemon applied.
+type ResourceBudgets struct {
+	// AppliedRequest The setting the daemon applied. ``null`` when it has applied none and runs the fleet's balanced rule.
+	AppliedRequest *ResourceBudgets_AppliedRequest `json:"applied_request"`
+
+	// Effective The budgets in force.
+	Effective ResourceBudgets_Effective `json:"effective"`
+
+	// SessionsMemoryMaxBytes The session memory the caps were resolved against, in bytes. ``null`` when it could not be read.
+	SessionsMemoryMaxBytes *int `json:"sessions_memory_max_bytes"`
+}
+
+// ResourceBudgets_AppliedRequest The setting the daemon applied. “null“ when it has applied none and runs the fleet's balanced rule.
+type ResourceBudgets_AppliedRequest struct {
+	union json.RawMessage
+}
+
+// ResourceBudgets_Effective The budgets in force.
+type ResourceBudgets_Effective struct {
+	union json.RawMessage
+}
+
+// ResourceMetrics One snapshot of a bot's storage, memory and CPU, and its memory budgets.
 type ResourceMetrics struct {
-	Cpu     *CpuMetrics     `json:"cpu"`
-	Memory  *MemoryMetrics  `json:"memory"`
-	Storage *StorageMetrics `json:"storage"`
+	// Budgets The memory budgets the daemon applied. Native bots only; ``null`` when the bot has not reported them, which reads as not applied.
+	Budgets *ResourceBudgets `json:"budgets"`
+	Cpu     *CpuMetrics      `json:"cpu"`
+	Memory  *MemoryMetrics   `json:"memory"`
+	Storage *StorageMetrics  `json:"storage"`
 }
 
 // ResourceQuantities A set of resource line-items as K8s quantities, keyed by metered resource.
@@ -11605,7 +11864,7 @@ type ResourceQuantity struct {
 	ResourceType MeteredResource `json:"resource_type"`
 }
 
-// ResourceReport defines model for ResourceReport.
+// ResourceReport A bot's live resource usage, as its runtime reported it.
 type ResourceReport struct {
 	Metrics *ResourceMetrics `json:"metrics"`
 
@@ -12746,6 +13005,16 @@ type SparseNativeConfigPatchHostPolicy = HostPolicy
 // and model is the model ID within that provider (e.g. “"gpt-5.4"“).
 type SparseNativeConfigPatchModel = ModelRef
 
+// SparseNativeConfigPatchResourceBudgets Patchable memory budgets (native bots only).
+//
+// Partial on purpose: an omitted field is left unchanged and an explicit
+// “null“ returns that field to its default (balanced, or the fleet's knob
+// value). The patch is deep-merged over the stored shape and the result is
+// validated as a whole, so turning budgets off while knobs are stored is
+// refused until they are cleared in the same patch, and switching back to
+// balanced may set knobs in the same patch.
+type SparseNativeConfigPatchResourceBudgets = ResourceBudgetConfigPatch
+
 // SparseNativeConfigPatchToolImages Patchable tool-image fields (native bots only).
 //
 // The target fields are nullable and “None“ there means "platform
@@ -12803,6 +13072,21 @@ type SparseOpenClawConfigPatchThinkingDefault string
 // patch. Setting “mode“ back to “always“ or “off“ does not require
 // clearing the threshold first.
 type SparseOpenClawConfigPatchToolSearch = ToolSearchConfigPatch
+
+// SparseResourceBudgetConfigPatchConversationMemoryCeilingPercent Most of the bot's session memory one conversation may use, in whole percent (1-100); it caps the target too. Unset uses the fleet default (90). No less than the conversation percent. Not allowed while mode is off.
+type SparseResourceBudgetConfigPatchConversationMemoryCeilingPercent = int
+
+// SparseResourceBudgetConfigPatchConversationMemoryPercent Share of the bot's session memory one conversation gets, in whole percent (1-100). Unset uses the fleet default (40). No more than the ceiling percent. Not allowed while mode is off.
+type SparseResourceBudgetConfigPatchConversationMemoryPercent = int
+
+// SparseResourceBudgetConfigPatchConversationMemoryTargetMib Memory one conversation gets at least, in MiB, even on a small machine (1024 or more, and no more than the bot's pod memory). The ceiling percent still applies. Unset uses the fleet default (6144). Not allowed while mode is off.
+type SparseResourceBudgetConfigPatchConversationMemoryTargetMib = int
+
+// SparseResourceBudgetConfigPatchMode How botyardd caps per-user and per-conversation memory on a native bot.
+type SparseResourceBudgetConfigPatchMode = ResourceBudgetMode
+
+// SparseResourceBudgetConfigPatchUserMemoryPercent Share of the bot's session memory one person's conversations get together, in whole percent (1-100). Never less than one conversation's cap. Unset uses the fleet default (50). Not allowed while mode is off.
+type SparseResourceBudgetConfigPatchUserMemoryPercent = int
 
 // SparseSessionConfigPatchWriteLockMaxHoldMs Watchdog force-release threshold for the session lock (ms).
 type SparseSessionConfigPatchWriteLockMaxHoldMs = int
@@ -13324,6 +13608,21 @@ type ToolImageConfigPatch struct {
 	MaxDimensionPx nullable.Nullable[SparseToolImageConfigPatchMaxDimensionPx] `json:"max_dimension_px,omitempty"`
 }
 
+// ToolNoAccessNeedsPermissionGrant The bot reaches a ready connection but lacks a permission the tool declares.
+type ToolNoAccessNeedsPermissionGrant struct {
+	// CatalogUnmapped The catalogue does not say what this tool needs, so it is not treated as ready.
+	CatalogUnmapped bool   `json:"catalog_unmapped"`
+	Code            string `json:"code"`
+
+	// MissingPermissions What the bot lacks for this tool. Empty only when catalog_unmapped is true.
+	MissingPermissions []MissingPermissionResponse `json:"missing_permissions"`
+}
+
+// ToolNoAccessNotShared The org has a connection of the type, but none is shared with this bot.
+type ToolNoAccessNotShared struct {
+	Code string `json:"code"`
+}
+
 // ToolPermissionCheckRequest The tool set to resolve. **One call for N tools, never N calls.**
 //
 // N separate resolutions could interleave with a concurrent grant and return a
@@ -13785,6 +14084,32 @@ type ToolServabilityResponse struct {
 
 	// UnservableReason Why the profile cannot serve this tool (null when servable)
 	UnservableReason *string `json:"unservable_reason"`
+}
+
+// ToolStateBroken Every connection of the type this bot can reach is broken.
+type ToolStateBroken struct {
+	Kind string `json:"kind"`
+}
+
+// ToolStateNeedsConnection The org has no connection of the type.
+type ToolStateNeedsConnection struct {
+	Kind string `json:"kind"`
+}
+
+// ToolStateNoAccess A connection of the type exists, but this bot cannot use the tool through it yet.
+type ToolStateNoAccess struct {
+	Kind   string                   `json:"kind"`
+	Reason ToolStateNoAccess_Reason `json:"reason"`
+}
+
+// ToolStateNoAccess_Reason defines model for ToolStateNoAccess.Reason.
+type ToolStateNoAccess_Reason struct {
+	union json.RawMessage
+}
+
+// ToolStateReady The bot reaches a ready connection of the type and holds what the tool needs.
+type ToolStateReady struct {
+	Kind string `json:"kind"`
 }
 
 // ToolsConfig Tools and execution security policy.
@@ -14520,6 +14845,12 @@ type ListBotChatCommandsV1OrgsOrgIdBotsChatCommandsGetParams struct {
 type ListBotCredentialsV1OrgsOrgIdBotsBotSlugCredentialsGetParams struct {
 	// Scope Filter by credential scope
 	Scope *CredentialScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetParams defines parameters for ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGet.
+type ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetParams struct {
+	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
 // ListCredentialsV1OrgsOrgIdCredentialsGetParams defines parameters for ListCredentialsV1OrgsOrgIdCredentialsGet.
@@ -17658,6 +17989,155 @@ func (t *BotResourcesBatchResponse_Results_Item) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsToolStateReady returns the union data inside the BotToolState_State as a ToolStateReady
+func (t BotToolState_State) AsToolStateReady() (ToolStateReady, error) {
+	var body ToolStateReady
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromToolStateReady overwrites any union data inside the BotToolState_State as the provided ToolStateReady
+func (t *BotToolState_State) FromToolStateReady(v ToolStateReady) error {
+	v.Kind = "ready"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeToolStateReady performs a merge with any union data inside the BotToolState_State, using the provided ToolStateReady
+func (t *BotToolState_State) MergeToolStateReady(v ToolStateReady) error {
+	v.Kind = "ready"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsToolStateNeedsConnection returns the union data inside the BotToolState_State as a ToolStateNeedsConnection
+func (t BotToolState_State) AsToolStateNeedsConnection() (ToolStateNeedsConnection, error) {
+	var body ToolStateNeedsConnection
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromToolStateNeedsConnection overwrites any union data inside the BotToolState_State as the provided ToolStateNeedsConnection
+func (t *BotToolState_State) FromToolStateNeedsConnection(v ToolStateNeedsConnection) error {
+	v.Kind = "needs_connection"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeToolStateNeedsConnection performs a merge with any union data inside the BotToolState_State, using the provided ToolStateNeedsConnection
+func (t *BotToolState_State) MergeToolStateNeedsConnection(v ToolStateNeedsConnection) error {
+	v.Kind = "needs_connection"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsToolStateNoAccess returns the union data inside the BotToolState_State as a ToolStateNoAccess
+func (t BotToolState_State) AsToolStateNoAccess() (ToolStateNoAccess, error) {
+	var body ToolStateNoAccess
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromToolStateNoAccess overwrites any union data inside the BotToolState_State as the provided ToolStateNoAccess
+func (t *BotToolState_State) FromToolStateNoAccess(v ToolStateNoAccess) error {
+	v.Kind = "no_access"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeToolStateNoAccess performs a merge with any union data inside the BotToolState_State, using the provided ToolStateNoAccess
+func (t *BotToolState_State) MergeToolStateNoAccess(v ToolStateNoAccess) error {
+	v.Kind = "no_access"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsToolStateBroken returns the union data inside the BotToolState_State as a ToolStateBroken
+func (t BotToolState_State) AsToolStateBroken() (ToolStateBroken, error) {
+	var body ToolStateBroken
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromToolStateBroken overwrites any union data inside the BotToolState_State as the provided ToolStateBroken
+func (t *BotToolState_State) FromToolStateBroken(v ToolStateBroken) error {
+	v.Kind = "broken"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeToolStateBroken performs a merge with any union data inside the BotToolState_State, using the provided ToolStateBroken
+func (t *BotToolState_State) MergeToolStateBroken(v ToolStateBroken) error {
+	v.Kind = "broken"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t BotToolState_State) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t BotToolState_State) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "broken":
+		return t.AsToolStateBroken()
+	case "needs_connection":
+		return t.AsToolStateNeedsConnection()
+	case "no_access":
+		return t.AsToolStateNoAccess()
+	case "ready":
+		return t.AsToolStateReady()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t BotToolState_State) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *BotToolState_State) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsConfigFieldDiffNewValue0 returns the union data inside the ConfigFieldDiff_NewValue as a ConfigFieldDiffNewValue0
 func (t ConfigFieldDiff_NewValue) AsConfigFieldDiffNewValue0() (ConfigFieldDiffNewValue0, error) {
 	var body ConfigFieldDiffNewValue0
@@ -20619,6 +21099,68 @@ func (t NamedPackTool_Tool) MarshalJSON() ([]byte, error) {
 }
 
 func (t *NamedPackTool_Tool) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsBalancedResourceBudgets returns the union data inside the NativeBotConfig_ResourceBudgets as a BalancedResourceBudgets
+func (t NativeBotConfig_ResourceBudgets) AsBalancedResourceBudgets() (BalancedResourceBudgets, error) {
+	var body BalancedResourceBudgets
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBalancedResourceBudgets overwrites any union data inside the NativeBotConfig_ResourceBudgets as the provided BalancedResourceBudgets
+func (t *NativeBotConfig_ResourceBudgets) FromBalancedResourceBudgets(v BalancedResourceBudgets) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBalancedResourceBudgets performs a merge with any union data inside the NativeBotConfig_ResourceBudgets, using the provided BalancedResourceBudgets
+func (t *NativeBotConfig_ResourceBudgets) MergeBalancedResourceBudgets(v BalancedResourceBudgets) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsOffResourceBudgets returns the union data inside the NativeBotConfig_ResourceBudgets as a OffResourceBudgets
+func (t NativeBotConfig_ResourceBudgets) AsOffResourceBudgets() (OffResourceBudgets, error) {
+	var body OffResourceBudgets
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromOffResourceBudgets overwrites any union data inside the NativeBotConfig_ResourceBudgets as the provided OffResourceBudgets
+func (t *NativeBotConfig_ResourceBudgets) FromOffResourceBudgets(v OffResourceBudgets) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeOffResourceBudgets performs a merge with any union data inside the NativeBotConfig_ResourceBudgets, using the provided OffResourceBudgets
+func (t *NativeBotConfig_ResourceBudgets) MergeOffResourceBudgets(v OffResourceBudgets) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t NativeBotConfig_ResourceBudgets) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *NativeBotConfig_ResourceBudgets) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -23833,6 +24375,214 @@ func (t *ProfilePackSupport_Unsupported_Item) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsAppliedBalancedBudgets returns the union data inside the ResourceBudgets_AppliedRequest as a AppliedBalancedBudgets
+func (t ResourceBudgets_AppliedRequest) AsAppliedBalancedBudgets() (AppliedBalancedBudgets, error) {
+	var body AppliedBalancedBudgets
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAppliedBalancedBudgets overwrites any union data inside the ResourceBudgets_AppliedRequest as the provided AppliedBalancedBudgets
+func (t *ResourceBudgets_AppliedRequest) FromAppliedBalancedBudgets(v AppliedBalancedBudgets) error {
+	v.Mode = "balanced"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAppliedBalancedBudgets performs a merge with any union data inside the ResourceBudgets_AppliedRequest, using the provided AppliedBalancedBudgets
+func (t *ResourceBudgets_AppliedRequest) MergeAppliedBalancedBudgets(v AppliedBalancedBudgets) error {
+	v.Mode = "balanced"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAppliedBudgetsOff returns the union data inside the ResourceBudgets_AppliedRequest as a AppliedBudgetsOff
+func (t ResourceBudgets_AppliedRequest) AsAppliedBudgetsOff() (AppliedBudgetsOff, error) {
+	var body AppliedBudgetsOff
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAppliedBudgetsOff overwrites any union data inside the ResourceBudgets_AppliedRequest as the provided AppliedBudgetsOff
+func (t *ResourceBudgets_AppliedRequest) FromAppliedBudgetsOff(v AppliedBudgetsOff) error {
+	v.Mode = "off"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAppliedBudgetsOff performs a merge with any union data inside the ResourceBudgets_AppliedRequest, using the provided AppliedBudgetsOff
+func (t *ResourceBudgets_AppliedRequest) MergeAppliedBudgetsOff(v AppliedBudgetsOff) error {
+	v.Mode = "off"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ResourceBudgets_AppliedRequest) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"mode"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t ResourceBudgets_AppliedRequest) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "balanced":
+		return t.AsAppliedBalancedBudgets()
+	case "off":
+		return t.AsAppliedBudgetsOff()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t ResourceBudgets_AppliedRequest) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ResourceBudgets_AppliedRequest) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsBudgetsInForceBalanced returns the union data inside the ResourceBudgets_Effective as a BudgetsInForceBalanced
+func (t ResourceBudgets_Effective) AsBudgetsInForceBalanced() (BudgetsInForceBalanced, error) {
+	var body BudgetsInForceBalanced
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBudgetsInForceBalanced overwrites any union data inside the ResourceBudgets_Effective as the provided BudgetsInForceBalanced
+func (t *ResourceBudgets_Effective) FromBudgetsInForceBalanced(v BudgetsInForceBalanced) error {
+	v.State = "balanced"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBudgetsInForceBalanced performs a merge with any union data inside the ResourceBudgets_Effective, using the provided BudgetsInForceBalanced
+func (t *ResourceBudgets_Effective) MergeBudgetsInForceBalanced(v BudgetsInForceBalanced) error {
+	v.State = "balanced"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBudgetsInForceOff returns the union data inside the ResourceBudgets_Effective as a BudgetsInForceOff
+func (t ResourceBudgets_Effective) AsBudgetsInForceOff() (BudgetsInForceOff, error) {
+	var body BudgetsInForceOff
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBudgetsInForceOff overwrites any union data inside the ResourceBudgets_Effective as the provided BudgetsInForceOff
+func (t *ResourceBudgets_Effective) FromBudgetsInForceOff(v BudgetsInForceOff) error {
+	v.State = "off"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBudgetsInForceOff performs a merge with any union data inside the ResourceBudgets_Effective, using the provided BudgetsInForceOff
+func (t *ResourceBudgets_Effective) MergeBudgetsInForceOff(v BudgetsInForceOff) error {
+	v.State = "off"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBudgetsInForceUndetermined returns the union data inside the ResourceBudgets_Effective as a BudgetsInForceUndetermined
+func (t ResourceBudgets_Effective) AsBudgetsInForceUndetermined() (BudgetsInForceUndetermined, error) {
+	var body BudgetsInForceUndetermined
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBudgetsInForceUndetermined overwrites any union data inside the ResourceBudgets_Effective as the provided BudgetsInForceUndetermined
+func (t *ResourceBudgets_Effective) FromBudgetsInForceUndetermined(v BudgetsInForceUndetermined) error {
+	v.State = "undetermined"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeBudgetsInForceUndetermined performs a merge with any union data inside the ResourceBudgets_Effective, using the provided BudgetsInForceUndetermined
+func (t *ResourceBudgets_Effective) MergeBudgetsInForceUndetermined(v BudgetsInForceUndetermined) error {
+	v.State = "undetermined"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ResourceBudgets_Effective) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"state"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t ResourceBudgets_Effective) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "balanced":
+		return t.AsBudgetsInForceBalanced()
+	case "off":
+		return t.AsBudgetsInForceOff()
+	case "undetermined":
+		return t.AsBudgetsInForceUndetermined()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t ResourceBudgets_Effective) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ResourceBudgets_Effective) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsPromptScheduleAction returns the union data inside the ScheduleCreate_Action as a PromptScheduleAction
 func (t ScheduleCreate_Action) AsPromptScheduleAction() (PromptScheduleAction, error) {
 	var body PromptScheduleAction
@@ -24698,6 +25448,95 @@ func (t *ToolPolicyUpsert_Rules) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsToolNoAccessNotShared returns the union data inside the ToolStateNoAccess_Reason as a ToolNoAccessNotShared
+func (t ToolStateNoAccess_Reason) AsToolNoAccessNotShared() (ToolNoAccessNotShared, error) {
+	var body ToolNoAccessNotShared
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromToolNoAccessNotShared overwrites any union data inside the ToolStateNoAccess_Reason as the provided ToolNoAccessNotShared
+func (t *ToolStateNoAccess_Reason) FromToolNoAccessNotShared(v ToolNoAccessNotShared) error {
+	v.Code = "not_shared"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeToolNoAccessNotShared performs a merge with any union data inside the ToolStateNoAccess_Reason, using the provided ToolNoAccessNotShared
+func (t *ToolStateNoAccess_Reason) MergeToolNoAccessNotShared(v ToolNoAccessNotShared) error {
+	v.Code = "not_shared"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsToolNoAccessNeedsPermissionGrant returns the union data inside the ToolStateNoAccess_Reason as a ToolNoAccessNeedsPermissionGrant
+func (t ToolStateNoAccess_Reason) AsToolNoAccessNeedsPermissionGrant() (ToolNoAccessNeedsPermissionGrant, error) {
+	var body ToolNoAccessNeedsPermissionGrant
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromToolNoAccessNeedsPermissionGrant overwrites any union data inside the ToolStateNoAccess_Reason as the provided ToolNoAccessNeedsPermissionGrant
+func (t *ToolStateNoAccess_Reason) FromToolNoAccessNeedsPermissionGrant(v ToolNoAccessNeedsPermissionGrant) error {
+	v.Code = "needs_permission_grant"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeToolNoAccessNeedsPermissionGrant performs a merge with any union data inside the ToolStateNoAccess_Reason, using the provided ToolNoAccessNeedsPermissionGrant
+func (t *ToolStateNoAccess_Reason) MergeToolNoAccessNeedsPermissionGrant(v ToolNoAccessNeedsPermissionGrant) error {
+	v.Code = "needs_permission_grant"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ToolStateNoAccess_Reason) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"code"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t ToolStateNoAccess_Reason) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "needs_permission_grant":
+		return t.AsToolNoAccessNeedsPermissionGrant()
+	case "not_shared":
+		return t.AsToolNoAccessNotShared()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t ToolStateNoAccess_Reason) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ToolStateNoAccess_Reason) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsToolsConfigElevatedAllowFrom0 returns the union data inside the ToolsConfig_ElevatedAllowFrom_Item as a ToolsConfigElevatedAllowFrom0
 func (t ToolsConfig_ElevatedAllowFrom_Item) AsToolsConfigElevatedAllowFrom0() (ToolsConfigElevatedAllowFrom0, error) {
 	var body ToolsConfigElevatedAllowFrom0
@@ -25140,6 +25979,9 @@ type ClientInterface interface {
 	UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPut(ctx context.Context, orgId string, botSlug string, body UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGet request
+	ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGet(ctx context.Context, orgId string, botSlug string, params *ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteWithBody request with any body
 	UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -26518,6 +27360,18 @@ func (c *Client) UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySetting
 
 func (c *Client) UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPut(ctx context.Context, orgId string, botSlug string, body UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutRequest(c.Server, orgId, botSlug, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGet(ctx context.Context, orgId string, botSlug string, params *ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetRequest(c.Server, orgId, botSlug, params)
 	if err != nil {
 		return nil, err
 	}
@@ -31111,6 +31965,85 @@ func NewUpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutReque
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetRequest generates requests for ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGet
+func NewListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetRequest(server string, orgId string, botSlug string, params *ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "bot_slug", runtime.ParamLocationPath, botSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bots/%s/tool-states", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "limit", runtime.ParamLocationQuery, *params.Limit); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Offset != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "offset", runtime.ParamLocationQuery, *params.Offset); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -36510,6 +37443,9 @@ type ClientWithResponsesInterface interface {
 
 	UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutWithResponse(ctx context.Context, orgId string, botSlug string, body UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse, error)
 
+	// ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetWithResponse request
+	ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetWithResponse(ctx context.Context, orgId string, botSlug string, params *ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetParams, reqEditors ...RequestEditorFn) (*ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetResponse, error)
+
 	// UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteWithBodyWithResponse request with any body
 	UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteResponse, error)
 
@@ -38215,6 +39151,29 @@ func (r UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutRespo
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *BotToolStatePage
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -41239,6 +42198,15 @@ func (c *ClientWithResponses) UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugTool
 		return nil, err
 	}
 	return ParseUpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutResponse(rsp)
+}
+
+// ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetWithResponse request returning *ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetResponse
+func (c *ClientWithResponses) ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetWithResponse(ctx context.Context, orgId string, botSlug string, params *ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetParams, reqEditors ...RequestEditorFn) (*ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetResponse, error) {
+	rsp, err := c.ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGet(ctx, orgId, botSlug, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetResponse(rsp)
 }
 
 // UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteWithBodyWithResponse request with arbitrary body returning *UnassignToolsV1OrgsOrgIdBotsBotSlugToolsDeleteResponse
@@ -44420,6 +45388,39 @@ func ParseUpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutRes
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest ToolPolicySettingsResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetResponse parses an HTTP response from a ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetWithResponse call
+func ParseListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetResponse(rsp *http.Response) (*ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BotToolStatePage
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
