@@ -12,9 +12,11 @@ a version.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-17
+
 ### Added
 
-- `botyard_bot_tool_policy` supports `send_email.ask_rules`, `sudo_exec.ask_commands`, `process_start.ask_programs` and `fallback = "allow"`. An omitted ask list is read but not written; `[]` clears it. Destroy and replacement still remove the whole policy. Requires an API with conditional ask rules. The vendored OpenAPI document and generated client are refreshed.
+- `botyard_bot_tool_policy` supports `send_email.ask_rules`, `sudo_exec.ask_commands`, `process_start.ask_programs` and `fallback = "allow"`. An omitted ask list is read but not written; `[]` clears it. Destroy and replacement still remove the whole policy. Requires an API with conditional ask rules. The vendored OpenAPI document and generated client are refreshed. (#80)
 
 ## [1.1.0] - 2026-12-16
 
@@ -306,7 +308,8 @@ a version.
 
 - Bumped `google.golang.org/grpc` (GO-2026-4762) and `golang.org/x/net` (GO-2026-5026), and pinned a patched Go toolchain. (#6)
 
-[Unreleased]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.9.0...v1.0.0
 [0.9.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.8.0...v0.9.0
