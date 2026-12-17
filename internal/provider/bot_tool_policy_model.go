@@ -286,7 +286,8 @@ func sudoExecToAPI(ctx context.Context, sx sudoExecPolicyModel, diags *diag.Diag
 	diags.Append(sx.Commands.ElementsAs(ctx, &cmds, false)...)
 	out := client.SudoCommandPolicy{Commands: []client.SudoCommandRule{}}
 	for _, c := range cmds {
-		args := sudoArgsToAPI(ctx, c.Args, diags)
+		var args client.SudoCommandRule_Args
+		sudoArgsToAPI(ctx, c.Args, &args, diags)
 		flags := sortedStrings(ctx, c.ForbiddenFlags, diags)
 		rule := client.SudoCommandRule{Program: c.Program.ValueString(), Args: args, ForbiddenFlags: &flags}
 		if !c.MaxArgs.IsNull() {
@@ -300,21 +301,36 @@ func sudoExecToAPI(ctx context.Context, sx sudoExecPolicyModel, diags *diag.Diag
 		diags.Append(sx.AskCommands.ElementsAs(ctx, &ask, false)...)
 		rules := make([]client.SudoAskRule, 0, len(ask))
 		for _, c := range ask {
-			args := sudoArgsToAPI(ctx, c.Args, diags)
-			rules = append(rules, client.SudoAskRule{Program: c.Program.ValueString(), Args: client.SudoAskRule_Args(args)})
+			var args client.SudoAskRule_Args
+			sudoArgsToAPI(ctx, c.Args, &args, diags)
+			rules = append(rules, client.SudoAskRule{Program: c.Program.ValueString(), Args: args})
 		}
 		out.AskCommands = &rules
 	}
 	return out
 }
 
-func sudoArgsToAPI(ctx context.Context, obj types.Object, diags *diag.Diagnostics) client.SudoCommandRule_Args {
+// Share matcher logic, not the representation of the two generated unions.
+// Each rule uses its own generated codec in both directions.
+type sudoArgsEncoder interface {
+	FromAnyArgs(client.AnyArgs) error
+	FromNoArgs(client.NoArgs) error
+	FromSubcommandArgs(client.SubcommandArgs) error
+	FromExactArgs(client.ExactArgs) error
+}
+
+type sudoArgsDecoder interface {
+	Discriminator() (string, error)
+	AsSubcommandArgs() (client.SubcommandArgs, error)
+	AsExactArgs() (client.ExactArgs, error)
+}
+
+func sudoArgsToAPI(ctx context.Context, obj types.Object, args sudoArgsEncoder, diags *diag.Diagnostics) {
 	var a sudoArgsModel
 	diags.Append(obj.As(ctx, &a, basetypes.ObjectAsOptions{})...)
 	if diags.HasError() {
-		return client.SudoCommandRule_Args{}
+		return
 	}
-	var args client.SudoCommandRule_Args
 	var err error
 	switch kind := a.Kind.ValueString(); kind {
 	case sudoArgsAny:
@@ -335,13 +351,11 @@ func sudoArgsToAPI(ctx context.Context, obj types.Object, diags *diag.Diagnostic
 	default:
 		diags.AddError("Unsupported sudo_exec argument matcher",
 			fmt.Sprintf("Argument matcher kind %q has no API form. This is a bug in the provider.", kind))
-		return client.SudoCommandRule_Args{}
+		return
 	}
 	if err != nil {
 		diags.AddError("Error encoding sudo_exec argument matcher", err.Error())
-		return client.SudoCommandRule_Args{}
 	}
-	return args
 }
 
 // sortedStrings reads a known string set, sorted. A null set is empty.
@@ -582,7 +596,7 @@ func sudoExecFromAPI(ctx context.Context, raw []byte, p client.SudoCommandPolicy
 	var asks []attr.Value
 	if p.AskCommands != nil {
 		for _, c := range *p.AskCommands {
-			args := sudoArgsFromAPI(ctx, c.Program, client.SudoCommandRule_Args(c.Args), diags)
+			args := sudoArgsFromAPI(ctx, c.Program, c.Args, diags)
 			cmd, d := types.ObjectValue(sudoAskType.AttrTypes, map[string]attr.Value{"program": types.StringValue(c.Program), "args": args})
 			diags.Append(d...)
 			asks = append(asks, cmd)
@@ -595,7 +609,7 @@ func sudoExecFromAPI(ctx context.Context, raw []byte, p client.SudoCommandPolicy
 	return obj
 }
 
-func sudoArgsFromAPI(ctx context.Context, program string, matcher client.SudoCommandRule_Args, diags *diag.Diagnostics) types.Object {
+func sudoArgsFromAPI(ctx context.Context, program string, matcher sudoArgsDecoder, diags *diag.Diagnostics) types.Object {
 	failed := func(summary string, err error) types.Object {
 		diags.AddError(summary, err.Error())
 		return types.ObjectNull(sudoArgsAttrTypes())

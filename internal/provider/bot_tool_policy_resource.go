@@ -182,8 +182,8 @@ func sendEmailPolicySchema() schema.SingleNestedAttribute {
 				Default: setdefault.StaticValue(types.SetValueMust(types.StringType, []attr.Value{
 					types.StringValue("to"), types.StringValue("cc"), types.StringValue("bcc"),
 				})),
-				MarkdownDescription: "Headers whose recipients must match a rule: any of `to`, `cc`, `bcc`. " +
-					"Recipients in other headers are not judged. Defaults to all three.",
+				MarkdownDescription: "Headers checked against allow rules: any of `to`, `cc`, `bcc`. " +
+					"Ask rules still check every header. Defaults to all three.",
 				Validators: []validator.Set{
 					setvalidator.SizeAtLeast(1),
 					setvalidator.ValueStringsAre(stringvalidator.OneOf("to", "cc", "bcc")),
@@ -338,8 +338,8 @@ func processStartPolicySchema() schema.SingleNestedAttribute {
 				Computed: true,
 				Default:  booldefault.StaticBool(false),
 				MarkdownDescription: "Allow shell mode: a `shell` script, a `command` whose program is a shell, or " +
-					"loading the user's shell startup files. With it set, shell mode is allowed outright; the " +
-					"program list cannot constrain a shell. Defaults to `false`.",
+					"loading the user's shell startup files. When enabled, shell mode bypasses the `programs` allow list, " +
+					"but a nonempty `ask_programs` still requires approval. Defaults to `false`.",
 			},
 			"allowed_env_names": schema.SetAttribute{
 				Optional:    true,

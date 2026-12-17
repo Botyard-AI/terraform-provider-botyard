@@ -126,7 +126,7 @@ func (a *fakeToolPolicyAPI) handle(t *testing.T) func(http.ResponseWriter, *http
 			// Mirror keep_unsent_ask_rules, including a stored empty list on create.
 			key := map[string]string{"send_email": "ask_rules", "sudo_exec": "ask_commands", "process_start": "ask_programs"}[tool]
 			if _, ok := p.Rules[key]; !ok {
-				p.Rules[key] = []any{}
+				p.Rules[key] = json.RawMessage(`[]`)
 				if cur != nil && cur.rules[key] != nil {
 					p.Rules[key] = cur.rules[key]
 				}
@@ -1084,7 +1084,7 @@ func TestBotToolPolicy_UpgradeFromV110(t *testing.T) {
 				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: cfg,
 				PreConfig: func() {
 					api.mutate(toolPolicySendEmail, func(p *fakeToolPolicy) {
-						p.rules["ask_rules"] = []any{map[string]any{"kind": "org_members"}}
+						p.rules["ask_rules"] = []client.EmailOrgMembersRule{{Kind: emailRuleOrgMembers}}
 					})
 				},
 				ConfigPlanChecks: emptyRefreshedPlan,

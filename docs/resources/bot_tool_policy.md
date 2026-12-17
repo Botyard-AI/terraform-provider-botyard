@@ -119,7 +119,7 @@ Required:
 
 Optional:
 
-- `allow_shells` (Boolean) Allow shell mode: a `shell` script, a `command` whose program is a shell, or loading the user's shell startup files. With it set, shell mode is allowed outright; the program list cannot constrain a shell. Defaults to `false`.
+- `allow_shells` (Boolean) Allow shell mode: a `shell` script, a `command` whose program is a shell, or loading the user's shell startup files. When enabled, shell mode bypasses the `programs` allow list, but a nonempty `ask_programs` still requires approval. Defaults to `false`.
 - `allowed_env_names` (Set of String) Environment variables a call may set, by exact name, through env assignments or secret leases. Each one lets every allowed program read a value the bot controls, and some (`LD_PRELOAD`, `BASH_ENV`, `GIT_SSH_COMMAND`...) make a program run other code: name only variables that are plain data to all of them, such as an API key.
 - `ask_programs` (List of String) Ask for these absolute paths or bare names in any directory, including programs started by `env`. A nonempty list also asks for shell mode and opaque `env` calls. Omit to preserve; `[]` clears.
 
@@ -134,7 +134,7 @@ Optional:
 - `allowed_domains` (Set of String) Domains whose every address is allowed. Subdomains do not match. Lower-case.
 - `allowed_domains_and_subdomains` (Set of String) Domains whose every address, and every address at any subdomain, is allowed. Write `acme.com`, not `*.acme.com`. Lower-case.
 - `ask_rules` (Attributes List) Ask for these recipients in **any** header, even unchecked ones. While set and nonempty, non-plain addresses also ask. Omit to preserve; `[]` clears. (see [below for nested schema](#nestedatt--send_email--ask_rules))
-- `checked_headers` (Set of String) Headers whose recipients must match a rule: any of `to`, `cc`, `bcc`. Recipients in other headers are not judged. Defaults to all three.
+- `checked_headers` (Set of String) Headers checked against allow rules: any of `to`, `cc`, `bcc`. Ask rules still check every header. Defaults to all three.
 - `max_recipients` (Number) Most recipients per email across To, CC and BCC (1–50). Unset for no extra cap.
 
 <a id="nestedatt--send_email--ask_rules"></a>
