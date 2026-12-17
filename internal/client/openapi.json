@@ -1049,7 +1049,7 @@
           "organizations"
         ],
         "summary": "Create Org For User",
-        "description": "Create a new organization. The authenticated user becomes the owner.\n\nIf ``slug`` is omitted, one is auto-generated from the name. The org\nhas no plan attached at creation; the require-plan route gate redirects\nthe user to ``/plan-required`` on first navigation, where the plan\npicker writes the Subscription row.",
+        "description": "Create a new organization. The authenticated user becomes the owner.\n\nIf ``slug`` is omitted, one is auto-generated from the name. The org\nhas no plan attached at creation; the require-plan route gate redirects\nthe user to ``/plan-required`` on first navigation, where the plan\npicker writes the Subscription row.\n\nIf every organization you belong to has been suspended, the request is\nrefused with 409 ``org_suspended``. Contact support to restore access.",
         "operationId": "create_org_for_user_v1_orgs_post",
         "requestBody": {
           "content": {
@@ -9179,7 +9179,7 @@
           "routing"
         ],
         "summary": "Update Routing Profiles",
-        "description": "Rename or respec routing profiles, all or none.\n\n``version`` must be the version last read (409 otherwise). A new spec is\nvalidated as on create, and also against every bot bound to the profile:\neach of its credentials must be linked to each of them.",
+        "description": "Rename or respec routing profiles, all or none.\n\n``version`` must be the version last read (409 otherwise). A new spec is\nvalidated as on create, and also against every bot bound to the profile:\neach of its credentials must be linked to each of them. A credential an\nactively bound bot lacks is linked to it here, after its other LLM\nproviders, when it is an enabled, connected LLM credential other than User\nClaude **and** the caller could link it to that bot directly\n(:func:`_may_link_to_bot`, PlatDev #7082). Otherwise the save is refused as\nbefore, all or none.",
         "operationId": "update_routing_profiles_v1_orgs__org_id__routing_profiles_patch",
         "parameters": [
           {
@@ -24187,7 +24187,7 @@
           "subscriptions"
         ],
         "summary": "Uncancel Subscription",
-        "description": "Uncancel a subscription that is set to cancel at the end of the billing period.\n\nReverses a previous cancellation \u2014 the subscription will continue to renew.\nRequires owner role.",
+        "description": "Uncancel a subscription that is set to cancel at the end of the billing period.\n\nReverses a previous cancellation \u2014 the subscription will continue to renew.\nRequires owner role. Refused (409 ``org_suspended``) for a suspended org.",
         "operationId": "uncancel_subscription_v1_orgs__org_id__subscriptions_uncancel_post",
         "parameters": [
           {
@@ -31759,6 +31759,84 @@
         "title": "ActivityBucketResponse",
         "description": "A single time bucket with conversation and message counts."
       },
+      "ActivityDetail": {
+        "properties": {
+          "window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window Start",
+            "description": "Start of the first bucket in UTC."
+          },
+          "bucket_hours": {
+            "type": "integer",
+            "title": "Bucket Hours",
+            "description": "Hours per bucket: one up to seven days, otherwise 24."
+          },
+          "messages": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Messages",
+            "description": "User messages in consecutive buckets through the current partial bucket."
+          },
+          "spend": {
+            "items": {
+              "$ref": "#/components/schemas/ActivitySpend"
+            },
+            "type": "array",
+            "title": "Spend",
+            "description": "Model spend for the window by credential type only."
+          }
+        },
+        "type": "object",
+        "required": [
+          "window_start",
+          "bucket_hours",
+          "messages",
+          "spend"
+        ],
+        "title": "ActivityDetail"
+      },
+      "ActivitySpend": {
+        "properties": {
+          "billing_mode": {
+            "$ref": "#/components/schemas/LlmBillingMode",
+            "description": "Credential type. Subscriptions include personal plans."
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd",
+            "description": "Provider cost or catalogue estimate. Null if no calls were priced."
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls",
+            "description": "All recorded model calls."
+          },
+          "unpriced_calls": {
+            "type": "integer",
+            "title": "Unpriced Calls",
+            "description": "Calls without a price, excluded from cost."
+          }
+        },
+        "type": "object",
+        "required": [
+          "billing_mode",
+          "cost_usd",
+          "calls",
+          "unpriced_calls"
+        ],
+        "title": "ActivitySpend"
+      },
       "ActivityStatsResponse": {
         "properties": {
           "start": {
@@ -34137,6 +34215,75 @@
           "source_coverage"
         ],
         "title": "AdminObservabilityOverviewResponse"
+      },
+      "AdminOrgReinstatedContent": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "const": "admin.org.reinstated",
+            "title": "Event Type",
+            "default": "admin.org.reinstated"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "AdminOrgReinstatedContent",
+        "description": "A platform admin set one suspended organization back to active (PlatDev #7034).\n\nThe org is the event's resource. Its bots are not resumed."
+      },
+      "AdminOrgSuspendedContent": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "const": "admin.org.suspended",
+            "title": "Event Type",
+            "default": "admin.org.suspended"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "already_suspended": {
+            "type": "boolean",
+            "title": "Already Suspended"
+          },
+          "bot_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bot Ids"
+          },
+          "newly_suspended_bot_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Newly Suspended Bot Ids"
+          },
+          "revoked_session_user_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Revoked Session User Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "already_suspended",
+          "bot_ids",
+          "newly_suspended_bot_ids",
+          "revoked_session_user_ids"
+        ],
+        "title": "AdminOrgSuspendedContent",
+        "description": "A platform admin suspended one organization (PlatDev #7034).\n\nThe org is the event's resource. ``bot_ids`` are every live bot of the org,\nall now suspended; ``newly_suspended_bot_ids`` are the ones this call\nmoved there (the rest were suspended already). ``revoked_session_user_ids``\nare the members whose Better Auth sessions were deleted because they have\nno other active org. All three are sorted and may be empty."
       },
       "AdminPack": {
         "properties": {
@@ -38314,6 +38461,23 @@
         "title": "AnyArgs",
         "description": "Any arguments."
       },
+      "AnyMatch": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "any",
+            "title": "Kind",
+            "description": "Matcher kind."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "AnyMatch",
+        "description": "Any value at all: for a free-text parameter such as a subject or a body (PlatDev #7030)."
+      },
       "ApiKeyCreate": {
         "properties": {
           "name": {
@@ -40072,6 +40236,12 @@
             "$ref": "#/components/schemas/StarterCreditSignupRefusedContent"
           },
           {
+            "$ref": "#/components/schemas/EmailBlockPatternCreatedContent"
+          },
+          {
+            "$ref": "#/components/schemas/EmailBlockPatternDeletedContent"
+          },
+          {
             "$ref": "#/components/schemas/PricedToolsSwitchOnRequestedContent"
           },
           {
@@ -40115,6 +40285,15 @@
           },
           {
             "$ref": "#/components/schemas/TurnFellBackContent"
+          },
+          {
+            "$ref": "#/components/schemas/FreeCreditRevokedContent"
+          },
+          {
+            "$ref": "#/components/schemas/AdminOrgSuspendedContent"
+          },
+          {
+            "$ref": "#/components/schemas/AdminOrgReinstatedContent"
           }
         ],
         "discriminator": {
@@ -40123,6 +40302,8 @@
             "admin.action.performed": "#/components/schemas/AdminActionPerformedContent",
             "admin.claude_connection.erased": "#/components/schemas/AdminClaudeConnectionErasedContent",
             "admin.mcp_catalog_entry.updated": "#/components/schemas/AdminMcpCatalogEntryUpdatedContent",
+            "admin.org.reinstated": "#/components/schemas/AdminOrgReinstatedContent",
+            "admin.org.suspended": "#/components/schemas/AdminOrgSuspendedContent",
             "admin.platform_team.granted": "#/components/schemas/PlatformTeamGrantedContent",
             "admin.platform_team.revoked": "#/components/schemas/PlatformTeamRevokedContent",
             "admin.user.removed": "#/components/schemas/AdminUserRemovedContent",
@@ -40147,6 +40328,9 @@
             "authz.workforce_board_member.added": "#/components/schemas/AuthzWorkforceBoardMemberAddedContent",
             "authz.workforce_board_member.removed": "#/components/schemas/AuthzWorkforceBoardMemberRemovedContent",
             "authz.workforce_board_member.role_changed": "#/components/schemas/AuthzWorkforceBoardMemberRoleChangedContent",
+            "billing.email_block_pattern.created": "#/components/schemas/EmailBlockPatternCreatedContent",
+            "billing.email_block_pattern.deleted": "#/components/schemas/EmailBlockPatternDeletedContent",
+            "billing.free_credit.revoked": "#/components/schemas/FreeCreditRevokedContent",
             "billing.priced_tools.switch_on_requested": "#/components/schemas/PricedToolsSwitchOnRequestedContent",
             "billing.priced_tools.switched_off": "#/components/schemas/PricedToolsSwitchedOffContent",
             "billing.priced_tools.switched_on": "#/components/schemas/PricedToolsSwitchedOnContent",
@@ -40775,12 +40959,17 @@
           "billing.starter_credit_device.policy_updated",
           "billing.starter_credit_signup.granted",
           "billing.starter_credit_signup.refused",
+          "billing.email_block_pattern.created",
+          "billing.email_block_pattern.deleted",
           "billing.priced_tools.switch_on_requested",
           "billing.priced_tools.switched_on",
           "billing.priced_tools.switched_off",
           "billing.turn.fell_back",
           "billing.spend_limit.set",
-          "billing.spend_limit.deleted"
+          "billing.spend_limit.deleted",
+          "billing.free_credit.revoked",
+          "admin.org.suspended",
+          "admin.org.reinstated"
         ],
         "title": "AuditEventType",
         "type": "string"
@@ -47077,6 +47266,17 @@
             "title": "Unexpected Argument Count",
             "default": 0
           },
+          "ask_rule_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ask Rule Index"
+          },
           "arguments_digest": {
             "type": "string",
             "title": "Arguments Digest"
@@ -48392,6 +48592,26 @@
             "type": "array",
             "title": "Refused Recipients",
             "default": []
+          },
+          "asked_by_rule": {
+            "type": "boolean",
+            "title": "Asked By Rule",
+            "default": false
+          },
+          "level": {
+            "$ref": "#/components/schemas/PolicyLevel",
+            "default": "bot"
+          },
+          "policy_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Id"
           }
         },
         "type": "object",
@@ -48401,7 +48621,7 @@
           "reason"
         ],
         "title": "BotRuntimeToolPolicyDecidedContent",
-        "description": "Typed content for a tool policy judging one call (PlatDev #5911).\n\nThe envelope's ``bot_id`` is the caller, ``resource_id`` the policy row\n(``resource_type=\"bot_tool_policy\"``) and ``target_id`` the tool, so a\nper-policy count over a window reads one index range.\n\n``verdict`` is the evaluator's answer. Until human approvals exist\n(PlatDev #3793) an ``ask`` is refused like a ``block``; it is kept apart\nso the counts can show which calls a person would have been asked about.\n``reason`` is a fixed sentence per verdict, never interpolated from the\ncall. ``refused_recipients`` lists the ``send_email`` recipients no rule\nallowed. Nothing else from the call is copied here: command arguments,\nprograms and scripts are untrusted text a bot chose, recorded only by the\ntools' own audit events under their redaction."
+        "description": "Typed content for a tool policy judging one call (PlatDev #5911).\n\nThe envelope's ``bot_id`` is the caller, ``resource_id`` the deciding\npolicy row (``resource_type=\"bot_tool_policy\"`` or, since PlatDev #7050,\n``\"org_tool_policy\"``) and ``target_id`` the tool, so a per-policy count\nover a window reads one index range.\n\n``verdict`` is the combined answer across the org and bot levels: the\nstrictest wins. ``level`` and ``policy_id`` name the level that decided\nit: the broadest that blocked or asked, or, for an allow, the narrowest\nthat judged the call, so a bot policy's own counts stay whole. An ``ask``\nis kept apart from a ``block`` so the counts show which calls a person\nwas, or would have been, asked about: an org's ask is put to an org\nowner, and refused where none could decide it (PlatDev #7053). ``reason`` is a\nfixed sentence per verdict, never interpolated from the call.\n``refused_recipients`` lists the ``send_email`` recipients some level's\nrules did not allow, or an ask rule caught, on a verdict other than\nallow. Nothing else from the call is copied here: command arguments,\nprograms and scripts are untrusted text a bot chose, recorded only by the\ntools' own audit events under their redaction."
       },
       "BotRuntimeTrustTier": {
         "type": "string",
@@ -50637,6 +50857,47 @@
         "title": "BuiltInPricedToolUsage",
         "description": "The priced calls of one platform tool: image generation or web search."
       },
+      "BuiltinToolPolicyGrant": {
+        "properties": {
+          "change": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EmailPolicyChange"
+              },
+              {
+                "$ref": "#/components/schemas/SudoPolicyChange"
+              },
+              {
+                "$ref": "#/components/schemas/ProcessStartPolicyChange"
+              }
+            ],
+            "title": "Change",
+            "description": "What approving changes in the policy.",
+            "discriminator": {
+              "propertyName": "tool",
+              "mapping": {
+                "process_start": "#/components/schemas/ProcessStartPolicyChange",
+                "send_email": "#/components/schemas/EmailPolicyChange",
+                "sudo_exec": "#/components/schemas/SudoPolicyChange"
+              }
+            }
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Revision",
+            "description": "The policy's revision when the bot asked. Approving is refused as stale once the policy has any other revision, is paused, or has been deleted."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "change",
+          "expected_revision"
+        ],
+        "title": "BuiltinToolPolicyGrant",
+        "description": "One built-in tool's part of a ``tool_policy.grant``: a change to its policy.\n\nThe policy existed and was on when the bot asked; approving applies the\nchange to it as it stood at ``expected_revision`` and refuses as stale once\nit has any other revision, is paused, or is gone."
+      },
       "BuiltinToolRef": {
         "properties": {
           "tool_id": {
@@ -52035,6 +52296,31 @@
         "title": "ChatPageContext",
         "description": "What the user's open Bot Page is showing, observed by the page script.\n\nEverything here is untrusted: the page is the bot's own arbitrary code and\ncan report anything. The server treats it as data shown to that same bot,\nnever as instructions, and drops it unless the exposure belongs to the\nconversation's bot."
       },
+      "ChatQuoteInput": {
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Message Id",
+            "description": "The quoted message. It must be a message (yours or the bot's) in a conversation you can open in this organization, usually this one."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "description": "The excerpt you selected, as shown (tables may be Markdown). Shown to the bot as quoted from that message; author and time come from the message itself."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message_id",
+          "text"
+        ],
+        "title": "ChatQuoteInput",
+        "description": "One excerpt the sender quotes from an earlier message."
+      },
       "ChatRequestMode": {
         "type": "string",
         "enum": [
@@ -52338,6 +52624,23 @@
               }
             ],
             "description": "What the user's open Bot Page is showing, when the chat is docked beside the bot's own page. Shown to the bot with this message only and never stored. Silently ignored unless the page belongs to this conversation's bot. A text over 4,000 characters is rejected."
+          },
+          "quotes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ChatQuoteInput"
+                },
+                "type": "array",
+                "maxItems": 5,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quotes",
+            "description": "Excerpts of earlier messages this message replies to. Stored with the message and shown to the bot with the quoted message's author and time, which the server reads from the message itself. People only. The same excerpt of the same message twice is rejected. All-or-nothing: the whole send is rejected if any quoted message is missing, removed, or in a conversation you cannot open."
           }
         },
         "additionalProperties": false,
@@ -60618,6 +60921,21 @@
             "title": "Media",
             "description": "Attached media (images, audio, video, documents). URLs are freshly presigned at read time when they point at our S3 \u2014 foreign URLs pass through unchanged. ``null`` for messages without attachments."
           },
+          "quotes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MessageQuote"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quotes",
+            "description": "Excerpts the sender quoted into this message, each with the quoted message's id, conversation, author and time as resolved by the server when it was sent. ``null`` for messages without quotes."
+          },
           "is_runtime_continuation": {
             "type": "boolean",
             "title": "Is Runtime Continuation",
@@ -63198,7 +63516,7 @@
             },
             "type": "array",
             "title": "Routing Efforts",
-            "description": "Every word a routing target on this provider and model saves with, in the vendor's order, toggle words (`enabled`, `disabled`) included. Empty when only null (the vendor default) saves, or when the catalogue does not know the model (a routing target refuses it: `routing_model_unknown`)."
+            "description": "Every word a routing target on this provider and model saves with, in the vendor's order, toggle words (`enabled`, `disabled`) included. Empty when only null (the vendor default) saves, or when routing cannot run the model (`routable` false: a routing target refuses it, `routing_model_unknown`)."
           },
           "setting_efforts": {
             "items": {
@@ -63245,7 +63563,17 @@
           "catalogued": {
             "type": "boolean",
             "title": "Catalogued",
-            "description": "Whether the model catalogue knows the model on this provider. A routing target needs it (`routing_model_unknown`); a bot's per-model setting does not."
+            "description": "Whether the model catalogue knows the model on this provider. Neither a routing target nor a bot's per-model setting needs it: see `routable`."
+          },
+          "routable": {
+            "type": "boolean",
+            "title": "Routable",
+            "description": "Whether a routing target can use the model on this provider: the model catalogue knows it, or its preset entry has a reasoning profile to route it on. False refuses the target (`routing_model_unknown`)."
+          },
+          "priced": {
+            "type": "boolean",
+            "title": "Priced",
+            "description": "Whether a call to the model on this provider can be priced: the provider states a bill, the model's own model catalogue row has a price, or the loaded genai-prices snapshot knows it. A target on a managed-credits credential needs it (`routing_model_unpriced`); BYOK, subscription and personal-Claude targets do not."
           }
         },
         "type": "object",
@@ -63259,7 +63587,9 @@
           "setting_protocol",
           "routing_protocol",
           "effort_default",
-          "catalogued"
+          "catalogued",
+          "routable",
+          "priced"
         ],
         "title": "CredentialModelEfforts",
         "description": "The effort words one model takes on one credential provider's lane."
@@ -65325,6 +65655,318 @@
         "title": "EmailAddressRule",
         "description": "Allow one exact address. ``jane+x@acme.com`` is a different address."
       },
+      "EmailBlockPatternCreate": {
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Pattern",
+            "description": "A whole-address glob such as 'temp4all*@proton.me' ('*' any run, '?' one character; no regex), or for kind=domain a bare domain such as 'example.com'. Matched case-insensitively against the address with its +tag removed and Gmail dots folded, so a glob may not contain '+'. A bare '*' or a glob with fewer than three literal characters is refused."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "glob",
+              "domain"
+            ],
+            "title": "Kind",
+            "description": "glob, or domain (matches the domain and its subdomains)"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "deny_starter_credit",
+              "deny_signup"
+            ],
+            "title": "Action",
+            "description": "What a match refuses. deny_signup is stored only until sign-up enforcement ships.",
+            "default": "deny_starter_credit"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why it is blocked, for the next admin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pattern",
+          "kind"
+        ],
+        "title": "EmailBlockPatternCreate",
+        "description": "One entry to add."
+      },
+      "EmailBlockPatternCreateRequest": {
+        "properties": {
+          "patterns": {
+            "items": {
+              "$ref": "#/components/schemas/EmailBlockPatternCreate"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Patterns",
+            "description": "Entries to add (1 to 100); all are added or none"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "patterns"
+        ],
+        "title": "EmailBlockPatternCreateRequest",
+        "description": "Entries to add, all or none.\n\nPatterns are normalized before comparison. Two entries that normalize to the\nsame kind, action and pattern, or one that is already active, refuse the\nwhole request with a 422 naming each offending entry."
+      },
+      "EmailBlockPatternCreatedContent": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "const": "billing.email_block_pattern.created",
+            "title": "Event Type",
+            "default": "billing.email_block_pattern.created"
+          },
+          "email_block_pattern_id": {
+            "type": "string",
+            "title": "Email Block Pattern Id"
+          },
+          "pattern": {
+            "type": "string",
+            "title": "Pattern"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "glob",
+              "domain"
+            ],
+            "title": "Kind"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "deny_starter_credit",
+              "deny_signup"
+            ],
+            "title": "Action"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email_block_pattern_id",
+          "pattern",
+          "kind",
+          "action"
+        ],
+        "title": "EmailBlockPatternCreatedContent",
+        "description": "Typed content for an added email block pattern."
+      },
+      "EmailBlockPatternDeletedContent": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "const": "billing.email_block_pattern.deleted",
+            "title": "Event Type",
+            "default": "billing.email_block_pattern.deleted"
+          },
+          "email_block_pattern_id": {
+            "type": "string",
+            "title": "Email Block Pattern Id"
+          },
+          "pattern": {
+            "type": "string",
+            "title": "Pattern"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "glob",
+              "domain"
+            ],
+            "title": "Kind"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "deny_starter_credit",
+              "deny_signup"
+            ],
+            "title": "Action"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email_block_pattern_id",
+          "pattern",
+          "kind",
+          "action"
+        ],
+        "title": "EmailBlockPatternDeletedContent",
+        "description": "Typed content for a removed (soft-deleted) email block pattern."
+      },
+      "EmailBlockPatternDeletionRequest": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Ids",
+            "description": "Pattern ids to remove (1 to 100); all are removed or none"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "EmailBlockPatternDeletionRequest",
+        "description": "Entries to remove, all or none.\n\nRepeated ids are removed once. An unknown or already-removed id refuses the\nwhole request with a 422 naming it."
+      },
+      "EmailBlockPatternDeletionResponse": {
+        "properties": {
+          "deleted": {
+            "items": {
+              "$ref": "#/components/schemas/EmailBlockPatternResponse"
+            },
+            "type": "array",
+            "title": "Deleted",
+            "description": "The entries now removed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deleted"
+        ],
+        "title": "EmailBlockPatternDeletionResponse",
+        "description": "The entries removed."
+      },
+      "EmailBlockPatternListResponse": {
+        "properties": {
+          "patterns": {
+            "items": {
+              "$ref": "#/components/schemas/EmailBlockPatternResponse"
+            },
+            "type": "array",
+            "title": "Patterns",
+            "description": "Active entries, newest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "patterns"
+        ],
+        "title": "EmailBlockPatternListResponse",
+        "description": "Every active entry, newest first."
+      },
+      "EmailBlockPatternResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Pattern id; pass it to the deletions route to remove the entry"
+          },
+          "pattern": {
+            "type": "string",
+            "title": "Pattern",
+            "description": "The stored, normalized pattern: lowercase, Gmail dots folded"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "glob",
+              "domain"
+            ],
+            "title": "Kind",
+            "description": "glob: '*' and '?' over the whole normalized address; domain: the domain and every subdomain"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "deny_starter_credit",
+              "deny_signup"
+            ],
+            "title": "Action",
+            "description": "deny_starter_credit: refused on both card-free claim paths; deny_signup: stored only, not enforced yet"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why an admin added it; never shown to users"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By",
+            "description": "Who added it, as '<actor_type>:<id>'"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "When it was added"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "pattern",
+          "kind",
+          "action",
+          "reason",
+          "created_by",
+          "created_at"
+        ],
+        "title": "EmailBlockPatternResponse",
+        "description": "One active entry on the email block list."
+      },
       "EmailDomainAndSubdomainsRule": {
         "properties": {
           "kind": {
@@ -65398,6 +66040,101 @@
         "title": "EmailOrgMembersRule",
         "description": "Allow the address of any current member of the bot's org."
       },
+      "EmailPolicyChange": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "const": "send_email",
+            "title": "Tool",
+            "description": "The policy to change."
+          },
+          "add_rules": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/EmailAddressRule"
+                },
+                {
+                  "$ref": "#/components/schemas/EmailDomainRule"
+                },
+                {
+                  "$ref": "#/components/schemas/EmailDomainAndSubdomainsRule"
+                },
+                {
+                  "$ref": "#/components/schemas/EmailOrgMembersRule"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "address": "#/components/schemas/EmailAddressRule",
+                  "domain": "#/components/schemas/EmailDomainRule",
+                  "domain_and_subdomains": "#/components/schemas/EmailDomainAndSubdomainsRule",
+                  "org_members": "#/components/schemas/EmailOrgMembersRule"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Add Rules",
+            "description": "Recipient rules to add: an address, a domain, a domain and its subdomains, or the organization's members."
+          },
+          "checked_headers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EmailHeader"
+                },
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked Headers",
+            "description": "The headers whose recipients must match a rule from now on; null to keep them. Recipients in a header left out are not checked at all."
+          },
+          "max_recipients": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Recipients",
+            "description": "The new most recipients per email across To, CC and BCC; null to keep it."
+          },
+          "fallback": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ask",
+                  "block"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback",
+            "description": "What an email no rule allows gets from now on, 'ask' (a person first) or 'block'; null to keep it."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool"
+        ],
+        "title": "EmailPolicyChange",
+        "description": "Change the bot's ``send_email`` policy. Leave out what should stay as it is."
+      },
       "EmailRecipientPolicy": {
         "properties": {
           "tool": {
@@ -65460,6 +66197,37 @@
             ],
             "title": "Max Recipients",
             "description": "Most recipients per email across To, CC and BCC; null for no extra cap."
+          },
+          "ask_rules": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/EmailAddressRule"
+                },
+                {
+                  "$ref": "#/components/schemas/EmailDomainRule"
+                },
+                {
+                  "$ref": "#/components/schemas/EmailDomainAndSubdomainsRule"
+                },
+                {
+                  "$ref": "#/components/schemas/EmailOrgMembersRule"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "address": "#/components/schemas/EmailAddressRule",
+                  "domain": "#/components/schemas/EmailDomainRule",
+                  "domain_and_subdomains": "#/components/schemas/EmailDomainAndSubdomainsRule",
+                  "org_members": "#/components/schemas/EmailOrgMembersRule"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Ask Rules",
+            "description": "Recipients that make the call ask a person first, even when an allow rule or the fallback would allow it. Judged in every header, checked or not. While any exist, a recipient that is not a single plain address also asks. Left out of a write, the stored ones are kept; send an empty list to clear them."
           }
         },
         "additionalProperties": false,
@@ -70764,6 +71532,215 @@
         "title": "FleetSerializedConfigResponse",
         "description": "Desired config serialized for a specific OpenClaw version."
       },
+      "FreeCreditAlreadySettled": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "const": "already_settled",
+            "title": "Outcome",
+            "default": "already_settled"
+          },
+          "org_id": {
+            "type": "string",
+            "title": "Org Id",
+            "description": "The org"
+          },
+          "plan_credit_grant_id": {
+            "type": "string",
+            "title": "Plan Credit Grant Id",
+            "description": "The free-credit grant"
+          },
+          "expired_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expired At",
+            "description": "When it was settled"
+          },
+          "expired_eur": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Expired Eur",
+            "description": "What that settlement removed, in EUR"
+          }
+        },
+        "type": "object",
+        "required": [
+          "org_id",
+          "plan_credit_grant_id",
+          "expired_at",
+          "expired_eur"
+        ],
+        "title": "FreeCreditAlreadySettled",
+        "description": "The free-credit grant was already settled (revoked, or lapsed). Nothing written."
+      },
+      "FreeCreditNotHeld": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "const": "no_free_credit",
+            "title": "Outcome",
+            "default": "no_free_credit"
+          },
+          "org_id": {
+            "type": "string",
+            "title": "Org Id",
+            "description": "The org"
+          }
+        },
+        "type": "object",
+        "required": [
+          "org_id"
+        ],
+        "title": "FreeCreditNotHeld",
+        "description": "The org never received the free credit. Nothing written."
+      },
+      "FreeCreditOrgNotFound": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "const": "org_not_found",
+            "title": "Outcome",
+            "default": "org_not_found"
+          },
+          "org_id": {
+            "type": "string",
+            "title": "Org Id",
+            "description": "The requested id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "org_id"
+        ],
+        "title": "FreeCreditOrgNotFound",
+        "description": "No org has this id. Nothing written."
+      },
+      "FreeCreditRevocationFailed": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "const": "failed",
+            "title": "Outcome",
+            "default": "failed"
+          },
+          "org_id": {
+            "type": "string",
+            "title": "Org Id",
+            "description": "The org"
+          },
+          "error": {
+            "type": "string",
+            "enum": [
+              "managed_credits_unavailable",
+              "provider_error",
+              "ledger_not_ready"
+            ],
+            "title": "Error",
+            "description": "managed_credits_unavailable: the instance cannot reach the org's managed key, or the grant has no FX rate. provider_error: OpenRouter refused or failed. ledger_not_ready: the credit ledger is off, the starter credit has not posted to it yet, or it was granted before the ledger's start, so the ledger cannot record its revocation. Nothing was changed; retry later, except for a grant from before the ledger's start, which fails the same way every time."
+          }
+        },
+        "type": "object",
+        "required": [
+          "org_id",
+          "error"
+        ],
+        "title": "FreeCreditRevocationFailed",
+        "description": "The revocation for this org failed and was rolled back. A retry is safe."
+      },
+      "FreeCreditRevoked": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "const": "revoked",
+            "title": "Outcome",
+            "default": "revoked"
+          },
+          "org_id": {
+            "type": "string",
+            "title": "Org Id",
+            "description": "The org"
+          },
+          "plan_credit_grant_id": {
+            "type": "string",
+            "title": "Plan Credit Grant Id",
+            "description": "The free-credit grant that was settled"
+          },
+          "granted_eur": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Granted Eur",
+            "description": "What the grant gave, in EUR"
+          },
+          "revoked_eur": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Revoked Eur",
+            "description": "What was taken back, in EUR; zero when it had all been spent"
+          },
+          "revoked_credits": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Revoked Credits",
+            "description": "The same amount in credits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "org_id",
+          "plan_credit_grant_id",
+          "granted_eur",
+          "revoked_eur",
+          "revoked_credits"
+        ],
+        "title": "FreeCreditRevoked",
+        "description": "The org's free credit was revoked now. ``revoked_eur`` may be zero."
+      },
+      "FreeCreditRevokedContent": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "const": "billing.free_credit.revoked",
+            "title": "Event Type",
+            "default": "billing.free_credit.revoked"
+          },
+          "plan_credit_grant_id": {
+            "type": "string",
+            "title": "Plan Credit Grant Id"
+          },
+          "granted_eur": {
+            "type": "string",
+            "title": "Granted Eur"
+          },
+          "revoked_eur": {
+            "type": "string",
+            "title": "Revoked Eur"
+          },
+          "ledger_limit_eur": {
+            "type": "string",
+            "title": "Ledger Limit Eur"
+          },
+          "original_expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Original Expires At"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_credit_grant_id",
+          "granted_eur",
+          "revoked_eur",
+          "ledger_limit_eur",
+          "original_expires_at",
+          "reason"
+        ],
+        "title": "FreeCreditRevokedContent",
+        "description": "A platform admin revoked an org's free starter credit (PlatDev #7033).\n\nAmounts are decimal strings in EUR. ``revoked_eur`` is what was expired,\nzero when the grant had already been spent. ``original_expires_at`` is the\ndate the grant would have lapsed; the grant row keeps it."
+      },
       "FreshSubjectRecipe": {
         "properties": {
           "create": {
@@ -71332,10 +72309,13 @@
                 "$ref": "#/components/schemas/EnumMatch"
               },
               {
-                "$ref": "#/components/schemas/StringAllowListMatch"
+                "$ref": "#/components/schemas/GrantedStringAllowListMatch"
               },
               {
                 "$ref": "#/components/schemas/NumberRangeMatch"
+              },
+              {
+                "$ref": "#/components/schemas/AnyMatch"
               }
             ],
             "title": "Match",
@@ -71343,11 +72323,12 @@
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
+                "any": "#/components/schemas/AnyMatch",
                 "enum": "#/components/schemas/EnumMatch",
                 "exact": "#/components/schemas/GrantedExactMatch",
                 "int": "#/components/schemas/IntMatch",
                 "number_range": "#/components/schemas/NumberRangeMatch",
-                "string_allow_list": "#/components/schemas/StringAllowListMatch"
+                "string_allow_list": "#/components/schemas/GrantedStringAllowListMatch"
               }
             }
           }
@@ -71381,6 +72362,40 @@
         ],
         "title": "GrantedParameterSet",
         "description": "The parameter set a grant adds: every parameter a call may pass, in name order."
+      },
+      "GrantedStringAllowListMatch": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "string_allow_list",
+            "title": "Kind",
+            "description": "Matcher kind."
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Values",
+            "description": "The allowed strings."
+          },
+          "ignore_case": {
+            "type": "boolean",
+            "title": "Ignore Case",
+            "description": "Compare without regard to case or surrounding whitespace. Left out of the grant while off.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "values"
+        ],
+        "title": "GrantedStringAllowListMatch",
+        "description": "One of these strings, as a grant carries it: ``ignore_case`` only when it is set.\n\nThe policy's :class:`StringAllowListMatch` dumps ``ignore_case`` always. A\ngrant leaves it out while it is off, so a grant that does not use it has\nexactly the shape it had before the field existed (PlatDev #7030): an API\nreplica still on the older model, which refuses unknown keys, then reads,\nstores and fingerprints it during a rollout, and a pending grant still\nreads after a rollback. Omitted and ``false`` are one fingerprint; ``true``\nis another."
       },
       "Granularity": {
         "type": "string",
@@ -78609,6 +79624,164 @@
         "title": "McpArtifactState",
         "description": "Desired artifact and the durable observation available for one workload."
       },
+      "McpAskCondition-Input": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The parameter's name in the tool's input schema."
+          },
+          "match": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ExactMatch-Input"
+              },
+              {
+                "$ref": "#/components/schemas/IntMatch"
+              },
+              {
+                "$ref": "#/components/schemas/EnumMatch"
+              },
+              {
+                "$ref": "#/components/schemas/StringAllowListMatch"
+              },
+              {
+                "$ref": "#/components/schemas/NumberRangeMatch"
+              },
+              {
+                "$ref": "#/components/schemas/AnyMatch"
+              }
+            ],
+            "title": "Match",
+            "description": "The values that make the condition hold.",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "any": "#/components/schemas/AnyMatch",
+                "enum": "#/components/schemas/EnumMatch",
+                "exact": "#/components/schemas/ExactMatch-Input",
+                "int": "#/components/schemas/IntMatch",
+                "number_range": "#/components/schemas/NumberRangeMatch",
+                "string_allow_list": "#/components/schemas/StringAllowListMatch"
+              }
+            }
+          },
+          "when_absent": {
+            "type": "boolean",
+            "title": "When Absent",
+            "description": "Also hold when the call omits the parameter or passes null, for a parameter whose default is the value to ask about: a Gmail send without from_email sends as the connected account.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "match"
+        ],
+        "title": "McpAskCondition",
+        "description": "One condition of an ask rule: this parameter's value matches (PlatDev #7030)."
+      },
+      "McpAskCondition-Output": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The parameter's name in the tool's input schema."
+          },
+          "match": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ExactMatch-Output"
+              },
+              {
+                "$ref": "#/components/schemas/IntMatch"
+              },
+              {
+                "$ref": "#/components/schemas/EnumMatch"
+              },
+              {
+                "$ref": "#/components/schemas/StringAllowListMatch"
+              },
+              {
+                "$ref": "#/components/schemas/NumberRangeMatch"
+              },
+              {
+                "$ref": "#/components/schemas/AnyMatch"
+              }
+            ],
+            "title": "Match",
+            "description": "The values that make the condition hold.",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "any": "#/components/schemas/AnyMatch",
+                "enum": "#/components/schemas/EnumMatch",
+                "exact": "#/components/schemas/ExactMatch-Output",
+                "int": "#/components/schemas/IntMatch",
+                "number_range": "#/components/schemas/NumberRangeMatch",
+                "string_allow_list": "#/components/schemas/StringAllowListMatch"
+              }
+            }
+          },
+          "when_absent": {
+            "type": "boolean",
+            "title": "When Absent",
+            "description": "Also hold when the call omits the parameter or passes null, for a parameter whose default is the value to ask about: a Gmail send without from_email sends as the connected account.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "match"
+        ],
+        "title": "McpAskCondition",
+        "description": "One condition of an ask rule: this parameter's value matches (PlatDev #7030)."
+      },
+      "McpAskRule-Input": {
+        "properties": {
+          "when": {
+            "items": {
+              "$ref": "#/components/schemas/McpAskCondition-Input"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "When",
+            "description": "Conditions that must all hold for the rule to ask."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "when"
+        ],
+        "title": "McpAskRule",
+        "description": "When a person must be asked first: every condition holds (PlatDev #7030)."
+      },
+      "McpAskRule-Output": {
+        "properties": {
+          "when": {
+            "items": {
+              "$ref": "#/components/schemas/McpAskCondition-Output"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "When",
+            "description": "Conditions that must all hold for the rule to ask."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "when"
+        ],
+        "title": "McpAskRule",
+        "description": "When a person must be asked first: every condition holds (PlatDev #7030)."
+      },
       "McpCatalogBillingImplications": {
         "properties": {
           "metered": {
@@ -80107,6 +81280,9 @@
               },
               {
                 "$ref": "#/components/schemas/NumberRangeMatch"
+              },
+              {
+                "$ref": "#/components/schemas/AnyMatch"
               }
             ],
             "title": "Match",
@@ -80114,6 +81290,7 @@
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
+                "any": "#/components/schemas/AnyMatch",
                 "enum": "#/components/schemas/EnumMatch",
                 "exact": "#/components/schemas/ExactMatch-Input",
                 "int": "#/components/schemas/IntMatch",
@@ -80161,6 +81338,9 @@
               },
               {
                 "$ref": "#/components/schemas/NumberRangeMatch"
+              },
+              {
+                "$ref": "#/components/schemas/AnyMatch"
               }
             ],
             "title": "Match",
@@ -80168,6 +81348,7 @@
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
+                "any": "#/components/schemas/AnyMatch",
                 "enum": "#/components/schemas/EnumMatch",
                 "exact": "#/components/schemas/ExactMatch-Output",
                 "int": "#/components/schemas/IntMatch",
@@ -80977,9 +82158,28 @@
             "description": "The tool's name as the server lists it."
           },
           "bot_mcp_tool_policy_id": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Bot Mcp Tool Policy Id",
-            "description": "The parameter-set policy row that asked."
+            "description": "The bot's parameter-set policy row, when it asked."
+          },
+          "mcp_server_tool_policy_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mcp Server Tool Policy Id",
+            "description": "The MCP server's parameter-set policy row, when it asked."
           },
           "arguments": {
             "items": {
@@ -81003,12 +82203,11 @@
           "mcp_server_id",
           "server_label",
           "tool_name",
-          "bot_mcp_tool_policy_id",
           "arguments",
           "content_digest"
         ],
         "title": "McpServerToolRun",
-        "description": "A call of an MCP server tool awaiting a person's approval (PlatDev #6220).\n\nUnlike the first-party runs it carries the call's arguments, and the card\nmust show all of them in full: the grant buys the whole call, so a call\nwhose card would need more lines than a card holds, or a longer line, is\nrefused here and cannot be put on a card at all (the gate then refuses\nit like ``block``). The policy row that asked rides here, not in\n:attr:`ToolCallRunApprovalPayload.bot_tool_policy_id`, which names a\n``bot_tool_policies`` row. Approve-once only: no \"always allow\"."
+        "description": "A call of an MCP server tool awaiting a person's approval (PlatDev #6220).\n\nUnlike the first-party runs it carries the call's arguments, and the card\nmust show all of them in full: the grant buys the whole call, so a call\nwhose card would need more lines than a card holds, or a longer line, is\nrefused here and cannot be put on a card at all (the gate then refuses\nit like ``block``). The policy rows that asked ride here, not in\n:attr:`ToolCallRunApprovalPayload.bot_tool_policy_id`, which names a\n``bot_tool_policies`` row: the bot's, the MCP server's (PlatDev #7051), or\nboth when both asked. At least one is set. Each is left out of the dump\nwhen unset, so a run only the bot's policy asked about fingerprints exactly\nas it did before the server level existed. Approve-once only: no \"always\nallow\"."
       },
       "McpServerTransport": {
         "type": "string",
@@ -81344,6 +82543,15 @@
             "maxItems": 50,
             "title": "Parameter Sets",
             "description": "Allowed call shapes. A call matching any one of them is allowed."
+          },
+          "ask_rules": {
+            "items": {
+              "$ref": "#/components/schemas/McpAskRule-Input"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Ask Rules",
+            "description": "When a person must be asked first, even for a call a set allows. A call any rule holds for is asked (PlatDev #7030). Left out of a write, the stored ask rules are kept; send an empty list to clear them."
           }
         },
         "additionalProperties": false,
@@ -81364,6 +82572,15 @@
             "maxItems": 50,
             "title": "Parameter Sets",
             "description": "Allowed call shapes. A call matching any one of them is allowed."
+          },
+          "ask_rules": {
+            "items": {
+              "$ref": "#/components/schemas/McpAskRule-Output"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Ask Rules",
+            "description": "When a person must be asked first, even for a call a set allows. A call any rule holds for is asked (PlatDev #7030). Left out of a write, the stored ask rules are kept; send an empty list to clear them."
           }
         },
         "additionalProperties": false,
@@ -81515,6 +82732,7 @@
           "matched",
           "unmatched",
           "stale",
+          "ask_rule",
           "paused"
         ],
         "title": "McpToolPolicyOutcome",
@@ -81720,7 +82938,7 @@
           },
           "rules": {
             "$ref": "#/components/schemas/McpToolParameterRules-Input",
-            "description": "The allowed parameter sets."
+            "description": "The allowed parameter sets, and the ask rules that ask a person first. Left out, `ask_rules` keeps the stored ones."
           },
           "expected_revision": {
             "anyOf": [
@@ -82224,6 +83442,65 @@
         ],
         "title": "MessageMedia",
         "description": "A single media attachment persisted with a conversation message."
+      },
+      "MessageQuote": {
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "title": "Message Id",
+            "description": "The quoted message."
+          },
+          "conversation_id": {
+            "type": "string",
+            "title": "Conversation Id",
+            "description": "Conversation the quoted message belongs to. Usually the one the quote was sent in; differs when the user quoted into another conversation."
+          },
+          "sender_actor_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActorType"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who wrote the quoted message: ``bot`` for the bot's own replies, the sender's actor type for request rows."
+          },
+          "sender_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender Name",
+            "description": "Display name of the quoted message's author when known at send time."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "When the quoted message was created."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "description": "The excerpt the user selected, as their client serialized it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "message_id",
+          "conversation_id",
+          "created_at",
+          "text"
+        ],
+        "title": "MessageQuote",
+        "description": "One quoted excerpt, with its server-resolved attribution."
       },
       "MeterAggregation": {
         "type": "string",
@@ -89251,6 +90528,82 @@
         ],
         "title": "Or[WorkforceTaskFilterField]"
       },
+      "OrgAlreadyActive": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "const": "already_active",
+            "title": "Outcome",
+            "default": "already_active"
+          },
+          "org_id": {
+            "type": "string",
+            "title": "Org Id",
+            "description": "The org, unchanged"
+          }
+        },
+        "type": "object",
+        "required": [
+          "org_id"
+        ],
+        "title": "OrgAlreadyActive",
+        "description": "One org that was already active. Nothing was written."
+      },
+      "OrgAlreadySuspended": {
+        "properties": {
+          "org_id": {
+            "type": "string",
+            "title": "Org Id",
+            "description": "The suspended org"
+          },
+          "bot_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bot Ids",
+            "description": "Every live bot of the org, all now suspended, sorted"
+          },
+          "newly_suspended_bot_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Newly Suspended Bot Ids",
+            "description": "The bots this call moved to suspended, sorted; the rest already were"
+          },
+          "signed_out_user_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Signed Out User Ids",
+            "description": "Members with no other active org, whose sessions were deleted, sorted. Members of another active org keep their sessions"
+          },
+          "sessions_deleted": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Sessions Deleted",
+            "description": "Better Auth session rows deleted"
+          },
+          "outcome": {
+            "type": "string",
+            "const": "already_suspended",
+            "title": "Outcome",
+            "default": "already_suspended"
+          }
+        },
+        "type": "object",
+        "required": [
+          "org_id",
+          "bot_ids",
+          "newly_suspended_bot_ids",
+          "signed_out_user_ids",
+          "sessions_deleted"
+        ],
+        "title": "OrgAlreadySuspended",
+        "description": "One org that was already suspended. Its bots and sessions were converged anyway."
+      },
       "OrgAppFilterField": {
         "type": "string",
         "enum": [
@@ -89805,6 +91158,102 @@
         "title": "OrgPackVersions",
         "description": "Versions found, in request order, each with every item named."
       },
+      "OrgReinstated": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "const": "reinstated",
+            "title": "Outcome",
+            "default": "reinstated"
+          },
+          "org_id": {
+            "type": "string",
+            "title": "Org Id",
+            "description": "The reinstated org"
+          },
+          "suspended_bot_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suspended Bot Ids",
+            "description": "Live bots of the org that are still suspended, sorted. Owners resume them"
+          }
+        },
+        "type": "object",
+        "required": [
+          "org_id",
+          "suspended_bot_ids"
+        ],
+        "title": "OrgReinstated",
+        "description": "One org this call moved from suspended back to active."
+      },
+      "OrgReinstatementsCreate": {
+        "properties": {
+          "org_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Org Ids",
+            "description": "Orgs to act on, each at most once (a repeated id is a 422)"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason",
+            "description": "Why, recorded on each org's internal audit row. Never shown to the org. Surrounding whitespace is stripped; blank is a 422"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "org_ids",
+          "reason"
+        ],
+        "title": "OrgReinstatementsCreate",
+        "description": "Platform-admin request to set suspended organizations back to active.\n\nOne transaction for the whole batch, with one result per org. Bots stay\nsuspended: an owner resumes each one."
+      },
+      "OrgReinstatementsResponse": {
+        "properties": {
+          "results": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/OrgReinstated"
+                },
+                {
+                  "$ref": "#/components/schemas/OrgAlreadyActive"
+                },
+                {
+                  "$ref": "#/components/schemas/OrgSuspensionRefused"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "outcome",
+                "mapping": {
+                  "already_active": "#/components/schemas/OrgAlreadyActive",
+                  "refused": "#/components/schemas/OrgSuspensionRefused",
+                  "reinstated": "#/components/schemas/OrgReinstated"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Results",
+            "description": "One result per requested org"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "title": "OrgReinstatementsResponse",
+        "description": "Per-org outcome of one reinstatement request, in request order."
+      },
       "OrgResponse": {
         "properties": {
           "org_id": {
@@ -89944,6 +91393,162 @@
         ],
         "title": "OrgStatus",
         "description": "Organization lifecycle status."
+      },
+      "OrgSuspended": {
+        "properties": {
+          "org_id": {
+            "type": "string",
+            "title": "Org Id",
+            "description": "The suspended org"
+          },
+          "bot_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bot Ids",
+            "description": "Every live bot of the org, all now suspended, sorted"
+          },
+          "newly_suspended_bot_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Newly Suspended Bot Ids",
+            "description": "The bots this call moved to suspended, sorted; the rest already were"
+          },
+          "signed_out_user_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Signed Out User Ids",
+            "description": "Members with no other active org, whose sessions were deleted, sorted. Members of another active org keep their sessions"
+          },
+          "sessions_deleted": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Sessions Deleted",
+            "description": "Better Auth session rows deleted"
+          },
+          "outcome": {
+            "type": "string",
+            "const": "suspended",
+            "title": "Outcome",
+            "default": "suspended"
+          }
+        },
+        "type": "object",
+        "required": [
+          "org_id",
+          "bot_ids",
+          "newly_suspended_bot_ids",
+          "signed_out_user_ids",
+          "sessions_deleted"
+        ],
+        "title": "OrgSuspended",
+        "description": "One org this call moved from active to suspended."
+      },
+      "OrgSuspensionRefusal": {
+        "type": "string",
+        "enum": [
+          "org_not_found",
+          "org_deleted"
+        ],
+        "title": "OrgSuspensionRefusal",
+        "description": "Why one org was not suspended or reinstated. Nothing was written for it."
+      },
+      "OrgSuspensionRefused": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "const": "refused",
+            "title": "Outcome",
+            "default": "refused"
+          },
+          "org_id": {
+            "type": "string",
+            "title": "Org Id",
+            "description": "The refused org"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/OrgSuspensionRefusal",
+            "description": "Why nothing was written for it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "org_id",
+          "reason"
+        ],
+        "title": "OrgSuspensionRefused",
+        "description": "One org the call refused to suspend or reinstate."
+      },
+      "OrgSuspensionsCreate": {
+        "properties": {
+          "org_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Org Ids",
+            "description": "Orgs to act on, each at most once (a repeated id is a 422)"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason",
+            "description": "Why, recorded on each org's internal audit row. Never shown to the org. Surrounding whitespace is stripped; blank is a 422"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "org_ids",
+          "reason"
+        ],
+        "title": "OrgSuspensionsCreate",
+        "description": "Platform-admin request to suspend organizations.\n\nOne transaction for the whole batch, with one result per org. Each org that\nis not refused ends suspended, with every live bot suspended and the\nsessions of members with no other active org deleted."
+      },
+      "OrgSuspensionsResponse": {
+        "properties": {
+          "results": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/OrgSuspended"
+                },
+                {
+                  "$ref": "#/components/schemas/OrgAlreadySuspended"
+                },
+                {
+                  "$ref": "#/components/schemas/OrgSuspensionRefused"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "outcome",
+                "mapping": {
+                  "already_suspended": "#/components/schemas/OrgAlreadySuspended",
+                  "refused": "#/components/schemas/OrgSuspensionRefused",
+                  "suspended": "#/components/schemas/OrgSuspended"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Results",
+            "description": "One result per requested org"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "title": "OrgSuspensionsResponse",
+        "description": "Per-org outcome of one suspension request, in request order."
       },
       "OrgUpdate": {
         "properties": {
@@ -94229,6 +95834,80 @@
         "title": "PermissionSource",
         "description": "Which authority put a permission on an actor.\n\nFive authorities, distinguished by **who can change them** \u2014 which is the\nonly distinction a permissions view exists to make:\n\n``ROLE_BUNDLE``\n    The code-defined floor in :data:`~botyard_core.authz.roles.ROLE_PERMISSIONS`.\n    Changed by shipping code, never by a grant. Not revocable through this\n    surface; the way to remove it is to change the actor's *role*.\n``ROLE_DELTA``\n    A ``role_permissions`` row \u2014 an org's addition on top of the floor.\n    Revocable, but it affects **everyone holding the role**, not this actor.\n``ACTOR_GRANT``\n    An ``actor_grants`` row for this actor specifically. The only source a\n    per-actor revoke acts on.\n``SELF_GRANT``\n    The permanent, instance-scoped grant a bot holds over its own record.\n    Code-defined and never persisted, so there is no row to delete.\n``RESOURCE_MEMBER``\n    Instance-scoped authority synthesised from a ``resource_members`` row by\n    ``RESOURCE_ROLE_BUNDLES`` (#2940). Also never persisted as a grant, so\n    there is no grant row to delete \u2014 the way to remove it is to change or\n    remove the *membership*, which is why it must not render as revocable\n    here: the delete button would point at the wrong table.\n\n``ROLE_BUNDLE``, ``SELF_GRANT`` and ``RESOURCE_MEMBER`` are therefore **not\nrevocable**, and a UI must render them as such rather than as a grant with a\nmissing delete button \u2014 an action that reports success and changes nothing is\nworse than no action.\n\nThe MCP audit path's flat ``grant_source`` label (``org_viewer``,\n``org_bot_default``, ...) is derivable from ``(source, role_key)``, so the\ntwo surfaces stay reconcilable instead of forking into a third vocabulary."
       },
+      "PlanCreditRevocationsCreate": {
+        "properties": {
+          "org_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Org Ids",
+            "description": "Orgs whose free starter credit to revoke, each at most once (a repeated id is a 422). Only the free-credit promotion is touched; paid plan allowances, purchased credit and admin grants are not."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "description": "Why, recorded on each org's billing.free_credit.revoked audit row"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "org_ids",
+          "reason"
+        ],
+        "title": "PlanCreditRevocationsCreate",
+        "description": "Revoke the unspent free starter credit of each org (PlatDev #7033)."
+      },
+      "PlanCreditRevocationsResponse": {
+        "properties": {
+          "results": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/FreeCreditRevoked"
+                },
+                {
+                  "$ref": "#/components/schemas/FreeCreditAlreadySettled"
+                },
+                {
+                  "$ref": "#/components/schemas/FreeCreditNotHeld"
+                },
+                {
+                  "$ref": "#/components/schemas/FreeCreditOrgNotFound"
+                },
+                {
+                  "$ref": "#/components/schemas/FreeCreditRevocationFailed"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "outcome",
+                "mapping": {
+                  "already_settled": "#/components/schemas/FreeCreditAlreadySettled",
+                  "failed": "#/components/schemas/FreeCreditRevocationFailed",
+                  "no_free_credit": "#/components/schemas/FreeCreditNotHeld",
+                  "org_not_found": "#/components/schemas/FreeCreditOrgNotFound",
+                  "revoked": "#/components/schemas/FreeCreditRevoked"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Results",
+            "description": "One result per requested org, discriminated on outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "title": "PlanCreditRevocationsResponse",
+        "description": "Per-org outcome, in request order. Each org was its own transaction."
+      },
       "PlanFamily": {
         "type": "string",
         "enum": [
@@ -95568,6 +97247,16 @@
         "title": "PolicedToolState",
         "description": "One tool a policy can limit, as it stands for this bot."
       },
+      "PolicyLevel": {
+        "type": "string",
+        "enum": [
+          "org",
+          "mcp_server",
+          "bot"
+        ],
+        "title": "PolicyLevel",
+        "description": "Where a tool policy is set. Declared from the broadest to the narrowest."
+      },
       "PortalSessionResponse": {
         "properties": {
           "portal_url": {
@@ -96625,6 +98314,15 @@
             "maxItems": 100,
             "title": "Allowed Env Names",
             "description": "Environment variables a call may set, by exact name, through env assignments or secret leases. Empty: a call may set none."
+          },
+          "ask_programs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Ask Programs",
+            "description": "Programs that ask a person first, even when allowed: an absolute path matches exactly, a bare name matches that name in any directory. Every program an env chain starts is checked. While any exist, shell mode and an env call the policy cannot read also ask, since what they run cannot be ruled out. Left out of a write, the stored ones are kept; send an empty list to clear them."
           }
         },
         "additionalProperties": false,
@@ -96635,6 +98333,44 @@
         ],
         "title": "ProcessStartPolicy",
         "description": "Limit which programs native ``process_start`` may run.\n\nA ``shell`` script, a ``command`` whose program is a shell, and loading\nthe user's shell startup files all run arbitrary shell code, so each\ncounts as shell mode and is refused unless ``allow_shells`` is set. With\n``allow_shells`` set, shell mode is allowed outright: the program list\ncannot constrain a shell.\n\nAn environment variable can make an allowed program run other code\n(``LD_PRELOAD``, ``BASH_ENV``, ``GIT_SSH_COMMAND``...), and no list of\ndangerous names is complete. So every variable a call sets, whether through\n``env NAME=value`` or a secret lease (``secret_lease_env``), must be named\nin ``allowed_env_names``; any other is unmatched. Name only variables whose\nvalue is data to every allowed program, such as an API key."
+      },
+      "ProcessStartPolicyChange": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "const": "process_start",
+            "title": "Tool",
+            "description": "The policy to change."
+          },
+          "add_programs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Add Programs",
+            "description": "Absolute paths of programs to allow, with any arguments, e.g. '/usr/bin/git'."
+          },
+          "allow_shells": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Shells",
+            "description": "Whether shell mode (a shell script, a shell program, or shell startup files) is allowed from now on; null to keep it."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool"
+        ],
+        "title": "ProcessStartPolicyChange",
+        "description": "Change the bot's ``process_start`` policy. Leave out what should stay as it is."
       },
       "ProcessStartRun": {
         "properties": {
@@ -100932,6 +102668,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/InTurnCacheCostWarning"
+                },
+                {
+                  "$ref": "#/components/schemas/UncataloguedModelWarning"
                 }
               ],
               "discriminator": {
@@ -100940,7 +102679,8 @@
                   "in_turn_cache_cost": "#/components/schemas/InTurnCacheCostWarning",
                   "missing_modalities": "#/components/schemas/MissingModalitiesWarning",
                   "mixed_accounts": "#/components/schemas/MixedAccountsWarning",
-                  "smaller_context_window": "#/components/schemas/SmallerContextWindowWarning"
+                  "smaller_context_window": "#/components/schemas/SmallerContextWindowWarning",
+                  "uncatalogued_model": "#/components/schemas/UncataloguedModelWarning"
                 }
               }
             },
@@ -110627,7 +112367,9 @@
               "key_already_used",
               "device_already_claimed",
               "device_token_invalid",
-              "device_check_unavailable"
+              "device_check_unavailable",
+              "email_blocked",
+              "linked_to_suspended_org"
             ],
             "title": "Reason"
           },
@@ -110703,7 +112445,9 @@
               "network_breaker",
               "lock_contended",
               "grants_busy",
-              "reservation_expired"
+              "reservation_expired",
+              "email_blocked",
+              "linked_to_suspended_org"
             ],
             "title": "Reason"
           },
@@ -110967,6 +112711,12 @@
             "minItems": 1,
             "title": "Values",
             "description": "The allowed strings."
+          },
+          "ignore_case": {
+            "type": "boolean",
+            "title": "Ignore Case",
+            "description": "Compare without regard to case or surrounding whitespace, as email addresses are (PlatDev #7030). Off by default: values are compared exactly.",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -110976,7 +112726,7 @@
           "values"
         ],
         "title": "StringAllowListMatch",
-        "description": "One of these strings, compared exactly."
+        "description": "One of these strings, compared exactly unless ``ignore_case`` is set."
       },
       "SubcommandArgs": {
         "properties": {
@@ -111174,6 +112924,50 @@
         "title": "SubscriptionStatus",
         "description": "Subscription billing status (synced from payment provider)."
       },
+      "SudoAskRule": {
+        "properties": {
+          "program": {
+            "type": "string",
+            "title": "Program",
+            "description": "Absolute path or bare name of the program."
+          },
+          "args": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AnyArgs"
+              },
+              {
+                "$ref": "#/components/schemas/SubcommandArgs"
+              },
+              {
+                "$ref": "#/components/schemas/ExactArgs"
+              },
+              {
+                "$ref": "#/components/schemas/NoArgs"
+              }
+            ],
+            "title": "Args",
+            "description": "Which arguments ask.",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "any": "#/components/schemas/AnyArgs",
+                "exact": "#/components/schemas/ExactArgs",
+                "none": "#/components/schemas/NoArgs",
+                "subcommand": "#/components/schemas/SubcommandArgs"
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "program",
+          "args"
+        ],
+        "title": "SudoAskRule",
+        "description": "Ask a person before running one program as root with matching arguments.\n\n``program`` is an absolute path, matched exactly, or a bare name, matched\nagainst the last path segment of the called program wherever it lives\n(broader than an allow rule's bare name, which fails towards asking).\nArguments match as in :class:`SudoCommandRule`, so a ``subcommand``\nmatcher sees only the first argument: ``systemctl --now restart`` does not\nmatch ``restart``. Prefer ``any`` when the program itself warrants asking."
+      },
       "SudoCommandPolicy": {
         "properties": {
           "tool": {
@@ -111190,6 +112984,15 @@
             "maxItems": 200,
             "title": "Commands",
             "description": "Commands the bot may run as root."
+          },
+          "ask_commands": {
+            "items": {
+              "$ref": "#/components/schemas/SudoAskRule"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Ask Commands",
+            "description": "Commands that ask a person first, even when a command rule or the fallback would allow them. A command rule's forbidden flags still block. Left out of a write, the stored ones are kept; send an empty list to clear them."
           }
         },
         "additionalProperties": false,
@@ -111327,6 +113130,34 @@
         ],
         "title": "SudoExecRun",
         "description": "A ``sudo_exec`` call awaiting a person's approval."
+      },
+      "SudoPolicyChange": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "const": "sudo_exec",
+            "title": "Tool",
+            "description": "The policy to change."
+          },
+          "add_commands": {
+            "items": {
+              "$ref": "#/components/schemas/SudoCommandRule"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Add Commands",
+            "description": "Command rules to add, each a program and what its arguments may be. Ask for the narrowest rule that does the job: 'exact' or 'subcommand' arguments rather than 'any'."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool",
+          "add_commands"
+        ],
+        "title": "SudoPolicyChange",
+        "description": "Add command rules to the bot's ``sudo_exec`` policy."
       },
       "SuggestedSkill": {
         "properties": {
@@ -114136,6 +115967,12 @@
             "type": "array",
             "title": "Subjects",
             "description": "Per-recipient or per-command detail."
+          },
+          "asked_by_rule": {
+            "type": "boolean",
+            "title": "Asked By Rule",
+            "description": "The call asks because of an ask rule (or because the ask rules could not rule it out). Approving it can only be once: an added allow rule would not stop the ask.",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -114214,7 +116051,7 @@
           },
           "fallback": {
             "$ref": "#/components/schemas/ToolPolicyFallback",
-            "description": "What a call no rule allows gets: blocked, or a human is asked first."
+            "description": "What a call no rule allows gets: blocked, a human is asked first, or allowed. `allow` is for a policy whose ask rules name the only calls to stop."
           },
           "rules": {
             "oneOf": [
@@ -114254,7 +116091,8 @@
         "type": "string",
         "enum": [
           "block",
-          "ask"
+          "ask",
+          "allow"
         ],
         "title": "ToolPolicyFallback",
         "description": "What a call that no rule allows gets."
@@ -114287,17 +116125,22 @@
             },
             "type": "array",
             "maxItems": 4,
-            "minItems": 1,
             "title": "Policies",
-            "description": "Per tool, the parameter set approving allows and whether it creates the tool's policy or extends it at the revision the bot asked against."
+            "description": "Per MCP server tool, the parameter set approving allows and whether it creates the tool's policy or extends it at the revision the bot asked against."
+          },
+          "builtin_policies": {
+            "items": {
+              "$ref": "#/components/schemas/BuiltinToolPolicyGrant"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Builtin Policies",
+            "description": "Per built-in tool (send_email, sudo_exec, process_start), the change approving makes to its policy, at the revision the bot asked against."
           }
         },
         "type": "object",
-        "required": [
-          "policies"
-        ],
         "title": "ToolPolicyGrantApprovalDetails",
-        "description": "``tool_policy.grant`` \u2014 what approving adds to each tool's policy (PlatDev #6221)."
+        "description": "``tool_policy.grant`` \u2014 what approving adds to each tool's policy (PlatDev #6221, #7018)."
       },
       "ToolPolicyGrantApprovalPayload": {
         "properties": {
@@ -114321,18 +116164,23 @@
             },
             "type": "array",
             "maxItems": 4,
-            "minItems": 1,
             "title": "Policies",
-            "description": "One entry per tool, in (server, tool) order; a tool at most once."
+            "description": "MCP server tools: one entry per tool, in (server, tool) order; a tool at most once."
+          },
+          "builtin_policies": {
+            "items": {
+              "$ref": "#/components/schemas/BuiltinToolPolicyGrant"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Builtin Policies",
+            "description": "Built-in tools (send_email, sudo_exec, process_start): one change per tool, in tool order; a tool at most once."
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "policies"
-        ],
         "title": "ToolPolicyGrantApprovalPayload",
-        "description": "The payload of a ``tool_policy.grant`` approval: what approving adds, per tool."
+        "description": "The payload of a ``tool_policy.grant`` approval: what approving adds, per tool.\n\nMCP server tools in ``policies``, built-in typed tools in\n``builtin_policies`` (PlatDev #7018); at least one entry and at most\n:data:`MAX_GRANT_POLICIES` in all."
       },
       "ToolPolicyGrantCreate": {
         "properties": {
@@ -114928,7 +116776,7 @@
           },
           "fallback": {
             "$ref": "#/components/schemas/ToolPolicyFallback",
-            "description": "What a call no rule allows gets: blocked, or a human is asked first."
+            "description": "What a call no rule allows gets: blocked, a human is asked first, or allowed. `allow` is for a policy whose ask rules name the only calls to stop."
           },
           "rules": {
             "oneOf": [
@@ -116689,6 +118537,35 @@
         ],
         "title": "UnavailableAction",
         "description": "The connection cannot be set up; the rest of the pack is installed."
+      },
+      "UncataloguedModelWarning": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "uncatalogued_model",
+            "title": "Kind"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id",
+            "description": "The target whose model the catalogue lacks"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "The model id, as the target names it"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "target_id",
+          "model"
+        ],
+        "title": "UncataloguedModelWarning",
+        "description": "A target's model is not in the model catalogue, so routing uses its preset row's facts.\n\nRouting takes the window, input modalities and reasoning profile from the\ncurated preset row (#7037), and the catalogue's sync never checks them.\nprovider-proxy reads media support from the model catalogue only, so a\nstep it serves may replace images and PDFs with text notices. A step it\ndoes not serve (each person's own Claude, through claude-host) is not\naffected."
       },
       "UnevaluablePastCall": {
         "properties": {

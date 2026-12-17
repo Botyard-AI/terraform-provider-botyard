@@ -61,6 +61,7 @@ type BotToolPolicyResourceModel struct {
 }
 
 type sendEmailPolicyModel struct {
+	AskRules                    types.List  `tfsdk:"ask_rules"`
 	CheckedHeaders              types.Set   `tfsdk:"checked_headers"`
 	MaxRecipients               types.Int64 `tfsdk:"max_recipients"`
 	AllowOrgMembers             types.Bool  `tfsdk:"allow_org_members"`
@@ -70,7 +71,8 @@ type sendEmailPolicyModel struct {
 }
 
 type sudoExecPolicyModel struct {
-	Commands types.List `tfsdk:"commands"`
+	AskCommands types.List `tfsdk:"ask_commands"`
+	Commands    types.List `tfsdk:"commands"`
 }
 
 type sudoCommandModel struct {
@@ -88,6 +90,7 @@ type sudoArgsModel struct {
 }
 
 type processStartPolicyModel struct {
+	AskPrograms     types.List `tfsdk:"ask_programs"`
 	Programs        types.Set  `tfsdk:"programs"`
 	AllowShells     types.Bool `tfsdk:"allow_shells"`
 	AllowedEnvNames types.Set  `tfsdk:"allowed_env_names"`
@@ -97,6 +100,7 @@ var stringSetType = types.SetType{ElemType: types.StringType}
 
 func sendEmailAttrTypes() map[string]attr.Type {
 	return map[string]attr.Type{
+		"ask_rules":                      types.ListType{ElemType: emailAskType},
 		"checked_headers":                stringSetType,
 		"max_recipients":                 types.Int64Type,
 		"allow_org_members":              types.BoolType,
@@ -126,12 +130,14 @@ func sudoCommandAttrTypes() map[string]attr.Type {
 
 func sudoExecAttrTypes() map[string]attr.Type {
 	return map[string]attr.Type{
-		"commands": types.ListType{ElemType: types.ObjectType{AttrTypes: sudoCommandAttrTypes()}},
+		"ask_commands": types.ListType{ElemType: sudoAskType},
+		"commands":     types.ListType{ElemType: types.ObjectType{AttrTypes: sudoCommandAttrTypes()}},
 	}
 }
 
 func processStartAttrTypes() map[string]attr.Type {
 	return map[string]attr.Type{
+		"ask_programs":      types.ListType{ElemType: types.StringType},
 		"programs":          stringSetType,
 		"allow_shells":      types.BoolType,
 		"allowed_env_names": stringSetType,
@@ -210,6 +216,11 @@ func rulesFromModel(ctx context.Context, m *BotToolPolicyResourceModel, diags *d
 		if diags.HasError() {
 			return rules
 		}
+		if !ps.AskPrograms.IsNull() {
+			programs := []string{}
+			diags.Append(ps.AskPrograms.ElementsAs(ctx, &programs, false)...)
+			p.AskPrograms = &programs
+		}
 		err = rules.FromProcessStartPolicy(p)
 	default:
 		diags.AddError("Unsupported tool", fmt.Sprintf("Tool %q has no policy. This is a bug in the provider.", tool))
@@ -260,6 +271,9 @@ func sendEmailToAPI(ctx context.Context, se sendEmailPolicyModel, diags *diag.Di
 		headers = append(headers, client.EmailHeader(h))
 	}
 	out := client.EmailRecipientPolicy{CheckedHeaders: headers, Rules: items}
+	if !se.AskRules.IsNull() {
+		out.AskRules = emailAskToAPI(ctx, se.AskRules, diags)
+	}
 	if !se.MaxRecipients.IsNull() {
 		v := int(se.MaxRecipients.ValueInt64())
 		out.MaxRecipients = &v
@@ -272,38 +286,8 @@ func sudoExecToAPI(ctx context.Context, sx sudoExecPolicyModel, diags *diag.Diag
 	diags.Append(sx.Commands.ElementsAs(ctx, &cmds, false)...)
 	out := client.SudoCommandPolicy{Commands: []client.SudoCommandRule{}}
 	for _, c := range cmds {
-		var a sudoArgsModel
-		diags.Append(c.Args.As(ctx, &a, basetypes.ObjectAsOptions{})...)
-		if diags.HasError() {
-			return out
-		}
 		var args client.SudoCommandRule_Args
-		var err error
-		switch kind := a.Kind.ValueString(); kind {
-		case sudoArgsAny:
-			err = args.FromAnyArgs(client.AnyArgs{})
-		case sudoArgsNone:
-			err = args.FromNoArgs(client.NoArgs{})
-		case sudoArgsSubcommand:
-			sa := client.SubcommandArgs{Subcommands: sortedStrings(ctx, a.Subcommands, diags)}
-			if !a.ThenGlob.IsNull() {
-				g := a.ThenGlob.ValueString()
-				sa.ThenGlob = &g
-			}
-			err = args.FromSubcommandArgs(sa)
-		case sudoArgsExact:
-			values := []string{}
-			diags.Append(a.Values.ElementsAs(ctx, &values, false)...)
-			err = args.FromExactArgs(client.ExactArgs{Args: values})
-		default:
-			diags.AddError("Unsupported sudo_exec argument matcher",
-				fmt.Sprintf("Argument matcher kind %q has no API form. This is a bug in the provider.", kind))
-			return out
-		}
-		if err != nil {
-			diags.AddError("Error encoding sudo_exec argument matcher", err.Error())
-			return out
-		}
+		sudoArgsToAPI(ctx, c.Args, &args, diags)
 		flags := sortedStrings(ctx, c.ForbiddenFlags, diags)
 		rule := client.SudoCommandRule{Program: c.Program.ValueString(), Args: args, ForbiddenFlags: &flags}
 		if !c.MaxArgs.IsNull() {
@@ -312,7 +296,66 @@ func sudoExecToAPI(ctx context.Context, sx sudoExecPolicyModel, diags *diag.Diag
 		}
 		out.Commands = append(out.Commands, rule)
 	}
+	if !sx.AskCommands.IsNull() {
+		var ask []sudoAskModel
+		diags.Append(sx.AskCommands.ElementsAs(ctx, &ask, false)...)
+		rules := make([]client.SudoAskRule, 0, len(ask))
+		for _, c := range ask {
+			var args client.SudoAskRule_Args
+			sudoArgsToAPI(ctx, c.Args, &args, diags)
+			rules = append(rules, client.SudoAskRule{Program: c.Program.ValueString(), Args: args})
+		}
+		out.AskCommands = &rules
+	}
 	return out
+}
+
+// Share matcher logic, not the representation of the two generated unions.
+// Each rule uses its own generated codec in both directions.
+type sudoArgsEncoder interface {
+	FromAnyArgs(client.AnyArgs) error
+	FromNoArgs(client.NoArgs) error
+	FromSubcommandArgs(client.SubcommandArgs) error
+	FromExactArgs(client.ExactArgs) error
+}
+
+type sudoArgsDecoder interface {
+	Discriminator() (string, error)
+	AsSubcommandArgs() (client.SubcommandArgs, error)
+	AsExactArgs() (client.ExactArgs, error)
+}
+
+func sudoArgsToAPI(ctx context.Context, obj types.Object, args sudoArgsEncoder, diags *diag.Diagnostics) {
+	var a sudoArgsModel
+	diags.Append(obj.As(ctx, &a, basetypes.ObjectAsOptions{})...)
+	if diags.HasError() {
+		return
+	}
+	var err error
+	switch kind := a.Kind.ValueString(); kind {
+	case sudoArgsAny:
+		err = args.FromAnyArgs(client.AnyArgs{})
+	case sudoArgsNone:
+		err = args.FromNoArgs(client.NoArgs{})
+	case sudoArgsSubcommand:
+		sa := client.SubcommandArgs{Subcommands: sortedStrings(ctx, a.Subcommands, diags)}
+		if !a.ThenGlob.IsNull() {
+			g := a.ThenGlob.ValueString()
+			sa.ThenGlob = &g
+		}
+		err = args.FromSubcommandArgs(sa)
+	case sudoArgsExact:
+		values := []string{}
+		diags.Append(a.Values.ElementsAs(ctx, &values, false)...)
+		err = args.FromExactArgs(client.ExactArgs{Args: values})
+	default:
+		diags.AddError("Unsupported sudo_exec argument matcher",
+			fmt.Sprintf("Argument matcher kind %q has no API form. This is a bug in the provider.", kind))
+		return
+	}
+	if err != nil {
+		diags.AddError("Error encoding sudo_exec argument matcher", err.Error())
+	}
 }
 
 // sortedStrings reads a known string set, sorted. A null set is empty.
@@ -380,7 +423,7 @@ func applyPolicyToModel(ctx context.Context, p *client.ToolPolicyResponse, m *Bo
 			diags.AddError("Error decoding send_email rules", err.Error())
 			return nil
 		}
-		unknown := unmodeledKeys(raw, "", "tool", "rules", "checked_headers", "max_recipients")
+		unknown := unmodeledKeys(raw, "", "tool", "ask_rules", "rules", "checked_headers", "max_recipients")
 		m.SendEmail = sendEmailFromAPI(raw, rules, &unknown, diags)
 		return unknown
 	case toolPolicySudoExec:
@@ -389,7 +432,7 @@ func applyPolicyToModel(ctx context.Context, p *client.ToolPolicyResponse, m *Bo
 			diags.AddError("Error decoding sudo_exec rules", err.Error())
 			return nil
 		}
-		unknown := unmodeledKeys(raw, "", "tool", "commands")
+		unknown := unmodeledKeys(raw, "", "tool", "ask_commands", "commands")
 		m.SudoExec = sudoExecFromAPI(ctx, raw, rules, &unknown, diags)
 		return unknown
 	case toolPolicyProcessStart:
@@ -398,14 +441,21 @@ func applyPolicyToModel(ctx context.Context, p *client.ToolPolicyResponse, m *Bo
 			diags.AddError("Error decoding process_start rules", err.Error())
 			return nil
 		}
-		unknown := unmodeledKeys(raw, "", "tool", "programs", "allow_shells", "allowed_env_names")
+		unknown := unmodeledKeys(raw, "", "tool", "ask_programs", "programs", "allow_shells", "allowed_env_names")
 		allowShells := rules.AllowShells != nil && *rules.AllowShells
 		var envNames []string
 		if rules.AllowedEnvNames != nil {
 			envNames = *rules.AllowedEnvNames
 		}
+		var programs []string
+		if rules.AskPrograms != nil {
+			programs = *rules.AskPrograms
+		}
+		askPrograms, d := types.ListValueFrom(ctx, types.StringType, nonNil(programs))
+		diags.Append(d...)
 		obj, d := types.ObjectValue(processStartAttrTypes(), map[string]attr.Value{
 			"programs":          stringSet(rules.Programs, diags),
+			"ask_programs":      askPrograms,
 			"allow_shells":      types.BoolValue(allowShells),
 			"allowed_env_names": stringSet(envNames, diags),
 		})
@@ -424,9 +474,13 @@ func applyPolicyToModel(ctx context.Context, p *client.ToolPolicyResponse, m *Bo
 
 func sendEmailFromAPI(raw []byte, p client.EmailRecipientPolicy, unknown *[]string, diags *diag.Diagnostics) types.Object {
 	var probe struct {
-		Rules []json.RawMessage `json:"rules"`
+		Rules    []json.RawMessage `json:"rules"`
+		AskRules []json.RawMessage `json:"ask_rules"`
 	}
 	if json.Unmarshal(raw, &probe) == nil {
+		for i, r := range probe.AskRules {
+			*unknown = append(*unknown, unmodeledKeys(r, fmt.Sprintf("ask_rules[%d].", i), "kind", "address", "domain")...)
+		}
 		for i, r := range probe.Rules {
 			*unknown = append(*unknown, unmodeledKeys(r, fmt.Sprintf("rules[%d].", i), "kind", "address", "domain")...)
 		}
@@ -480,6 +534,7 @@ func sendEmailFromAPI(raw []byte, p client.EmailRecipientPolicy, unknown *[]stri
 	}
 	obj, d := types.ObjectValue(sendEmailAttrTypes(), map[string]attr.Value{
 		"checked_headers":                stringSet(headers, diags),
+		"ask_rules":                      emailAskFromAPI(p.AskRules, diags),
 		"max_recipients":                 maxRecipients,
 		"allow_org_members":              types.BoolValue(orgMembers),
 		"allowed_addresses":              stringSet(addresses, diags),
@@ -493,9 +548,18 @@ func sendEmailFromAPI(raw []byte, p client.EmailRecipientPolicy, unknown *[]stri
 func sudoExecFromAPI(ctx context.Context, raw []byte, p client.SudoCommandPolicy, unknown *[]string, diags *diag.Diagnostics) types.Object {
 	// Look one level down for unmodeled fields on each command and its args.
 	var probe struct {
-		Commands []map[string]json.RawMessage `json:"commands"`
+		Commands    []map[string]json.RawMessage `json:"commands"`
+		AskCommands []map[string]json.RawMessage `json:"ask_commands"`
 	}
 	if json.Unmarshal(raw, &probe) == nil {
+		for i, c := range probe.AskCommands {
+			for k := range c {
+				if !oneOfStr(k, "program", "args") {
+					*unknown = append(*unknown, fmt.Sprintf("ask_commands[%d].%s", i, k))
+				}
+			}
+			*unknown = append(*unknown, unmodeledKeys(c["args"], fmt.Sprintf("ask_commands[%d].args.", i), "kind", "subcommands", "then_glob", "args")...)
+		}
 		for i, c := range probe.Commands {
 			for k := range c {
 				if !oneOfStr(k, "program", "args", "forbidden_flags", "max_args") {
@@ -506,53 +570,10 @@ func sudoExecFromAPI(ctx context.Context, raw []byte, p client.SudoCommandPolicy
 				unmodeledKeys(c["args"], fmt.Sprintf("commands[%d].args.", i), "kind", "subcommands", "then_glob", "args")...)
 		}
 	}
-	failed := func(summary string, err error) types.Object {
-		diags.AddError(summary, err.Error())
-		return types.ObjectNull(sudoExecAttrTypes())
-	}
 	cmdType := types.ObjectType{AttrTypes: sudoCommandAttrTypes()}
 	cmds := make([]attr.Value, 0, len(p.Commands))
 	for _, c := range p.Commands {
-		kind, err := c.Args.Discriminator()
-		if err != nil {
-			return failed("Error decoding sudo_exec argument matcher", err)
-		}
-		subcommands := types.SetNull(types.StringType)
-		thenGlob := types.StringNull()
-		values := types.ListNull(types.StringType)
-		switch kind {
-		case sudoArgsAny, sudoArgsNone:
-		case sudoArgsSubcommand:
-			sa, err := c.Args.AsSubcommandArgs()
-			if err != nil {
-				return failed("Error decoding sudo_exec argument matcher", err)
-			}
-			subcommands = stringSet(sa.Subcommands, diags)
-			if sa.ThenGlob != nil {
-				thenGlob = types.StringValue(*sa.ThenGlob)
-			}
-		case sudoArgsExact:
-			ea, err := c.Args.AsExactArgs()
-			if err != nil {
-				return failed("Error decoding sudo_exec argument matcher", err)
-			}
-			l, d := types.ListValueFrom(ctx, types.StringType, nonNil(ea.Args))
-			diags.Append(d...)
-			values = l
-		default:
-			diags.AddError("Unsupported sudo_exec argument matcher",
-				fmt.Sprintf("Botyard returned a sudo_exec rule for %q whose args kind is %q, which this provider "+
-					"version cannot manage. Upgrade the provider, or change the rule in the Botyard app.",
-					c.Program, kind))
-			return types.ObjectNull(sudoExecAttrTypes())
-		}
-		args, d := types.ObjectValue(sudoArgsAttrTypes(), map[string]attr.Value{
-			"kind":        types.StringValue(kind),
-			"subcommands": subcommands,
-			"then_glob":   thenGlob,
-			"values":      values,
-		})
-		diags.Append(d...)
+		args := sudoArgsFromAPI(ctx, c.Program, c.Args, diags)
 		var flags []string
 		if c.ForbiddenFlags != nil {
 			flags = *c.ForbiddenFlags
@@ -572,9 +593,68 @@ func sudoExecFromAPI(ctx context.Context, raw []byte, p client.SudoCommandPolicy
 	}
 	list, d := types.ListValue(cmdType, cmds)
 	diags.Append(d...)
-	obj, d := types.ObjectValue(sudoExecAttrTypes(), map[string]attr.Value{"commands": list})
+	var asks []attr.Value
+	if p.AskCommands != nil {
+		for _, c := range *p.AskCommands {
+			args := sudoArgsFromAPI(ctx, c.Program, c.Args, diags)
+			cmd, d := types.ObjectValue(sudoAskType.AttrTypes, map[string]attr.Value{"program": types.StringValue(c.Program), "args": args})
+			diags.Append(d...)
+			asks = append(asks, cmd)
+		}
+	}
+	askList, d := types.ListValue(sudoAskType, asks)
+	diags.Append(d...)
+	obj, d := types.ObjectValue(sudoExecAttrTypes(), map[string]attr.Value{"commands": list, "ask_commands": askList})
 	diags.Append(d...)
 	return obj
+}
+
+func sudoArgsFromAPI(ctx context.Context, program string, matcher sudoArgsDecoder, diags *diag.Diagnostics) types.Object {
+	failed := func(summary string, err error) types.Object {
+		diags.AddError(summary, err.Error())
+		return types.ObjectNull(sudoArgsAttrTypes())
+	}
+	kind, err := matcher.Discriminator()
+	if err != nil {
+		return failed("Error decoding sudo_exec argument matcher", err)
+	}
+	subcommands := types.SetNull(types.StringType)
+	thenGlob := types.StringNull()
+	values := types.ListNull(types.StringType)
+	switch kind {
+	case sudoArgsAny, sudoArgsNone:
+	case sudoArgsSubcommand:
+		sa, err := matcher.AsSubcommandArgs()
+		if err != nil {
+			return failed("Error decoding sudo_exec argument matcher", err)
+		}
+		subcommands = stringSet(sa.Subcommands, diags)
+		if sa.ThenGlob != nil {
+			thenGlob = types.StringValue(*sa.ThenGlob)
+		}
+	case sudoArgsExact:
+		ea, err := matcher.AsExactArgs()
+		if err != nil {
+			return failed("Error decoding sudo_exec argument matcher", err)
+		}
+		l, d := types.ListValueFrom(ctx, types.StringType, nonNil(ea.Args))
+		diags.Append(d...)
+		values = l
+	default:
+		diags.AddError("Unsupported sudo_exec argument matcher",
+			fmt.Sprintf("Botyard returned a sudo_exec rule for %q whose args kind is %q, which this provider "+
+				"version cannot manage. Upgrade the provider, or change the rule in the Botyard app.",
+				program, kind))
+		return types.ObjectNull(sudoArgsAttrTypes())
+	}
+	args, d := types.ObjectValue(sudoArgsAttrTypes(), map[string]attr.Value{
+		"kind":        types.StringValue(kind),
+		"subcommands": subcommands,
+		"then_glob":   thenGlob,
+		"values":      values,
+	})
+	diags.Append(d...)
+	return args
 }
 
 // unmodeledKeys returns the keys of a JSON object that are not in known, each

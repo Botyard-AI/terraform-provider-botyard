@@ -1,6 +1,7 @@
 # Email: the bot may write to anyone at acme.com (and its subdomains), to the
 # organization's own members, and to one partner address. Anything else waits
-# for a person to approve it.
+# for a person to approve it. The finance mailbox always asks, even though
+# its domain is allowed. Set ask_rules = [] to clear; omit to preserve.
 resource "botyard_bot_tool_policy" "email" {
   bot_slug = botyard_bot.assistant.slug
   tool     = "send_email"
@@ -10,11 +11,12 @@ resource "botyard_bot_tool_policy" "email" {
     allow_org_members              = true
     allowed_domains_and_subdomains = ["acme.com"]
     allowed_addresses              = ["jane@partner.io"]
+    ask_rules                      = [{ kind = "address", address = "finance@acme.com" }]
     max_recipients                 = 10
   }
 }
 
-# Root commands: restart or inspect services, read one unit's journal, and
+# Root commands: ask before restarts, allow status, read one unit's journal, and
 # install only nginx packages. Everything else is refused.
 resource "botyard_bot_tool_policy" "sudo" {
   bot_slug = botyard_bot.assistant.slug
@@ -22,6 +24,7 @@ resource "botyard_bot_tool_policy" "sudo" {
   fallback = "block"
 
   sudo_exec = {
+    ask_commands = [{ program = "systemctl", args = { kind = "subcommand", subcommands = ["restart"] } }]
     commands = [
       {
         program         = "systemctl"
@@ -48,6 +51,7 @@ resource "botyard_bot_tool_policy" "processes" {
   fallback = "block"
 
   process_start = {
+    ask_programs      = ["make"] # Ask even for the allowed path below.
     programs          = ["/usr/bin/git", "/usr/bin/make"]
     allowed_env_names = ["GITHUB_TOKEN"]
   }

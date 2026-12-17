@@ -4,7 +4,8 @@ page_title: "botyard_bot_tool_policy Resource - Botyard"
 subcategory: ""
 description: |-
   Manages a bot's tool policy for one tool: which calls of send_email, sudo_exec or process_start the bot may make, and what a call no rule allows gets (fallback). A policy limits a tool the bot has; it never grants one. Requires a plan with tool policies (Enterprise).
-  Use one resource per bot and tool, and set exactly the block that matches tool. Terraform owns the whole policy: Botyard replaces it on every write.
+  Use one resource per bot and tool, and set exactly the block that matches tool. Omit the ask list to read it without managing it; set it to [] to clear it. Terraform manages the rest of the policy. Destroy or replacement deletes all rules, including omitted ask lists.
+  Explicit prohibitions take precedence, then ask rules, allow rules and finally the fallback. With fallback = "allow", unmatched calls pass: ask rules are not a security boundary.
   Changes made outside Terraform. Choosing Always allow on an approval card adds a rule to the stored policy. The next plan shows it as drift and would remove it: add the rule to configuration to keep it. If the policy changes between plan and apply, creating or updating the resource fails with a conflict instead of overwriting the change; run terraform apply again to plan against the new version. Destroying or replacing the resource has no such check: it removes the bot's current policy for the tool, including changes made after the plan, and until a new policy is saved that tool's calls are no longer limited.
   Who may change it. Writes need someone who manages the bot: its owner, or the API key that created it. An API key cannot change the policies of bots created in the Botyard app or with another key, even if the key's organization role is owner. A bot can never change tool policies.
   status describes the saved configuration, never whether a runtime enforces it.
@@ -14,7 +15,9 @@ description: |-
 
 Manages a bot's **tool policy** for one tool: which calls of `send_email`, `sudo_exec` or `process_start` the bot may make, and what a call no rule allows gets (`fallback`). A policy limits a tool the bot has; it never grants one. Requires a plan with tool policies (Enterprise).
 
-Use one resource per bot and tool, and set exactly the block that matches `tool`. Terraform owns the whole policy: Botyard replaces it on every write.
+Use one resource per bot and tool, and set exactly the block that matches `tool`. Omit the ask list to read it without managing it; set it to `[]` to clear it. Terraform manages the rest of the policy. Destroy or replacement deletes **all** rules, including omitted ask lists.
+
+Explicit prohibitions take precedence, then ask rules, allow rules and finally the fallback. With `fallback = "allow"`, unmatched calls pass: ask rules are not a security boundary.
 
 **Changes made outside Terraform.** Choosing *Always allow* on an approval card adds a rule to the stored policy. The next plan shows it as drift and would remove it: add the rule to configuration to keep it. If the policy changes between plan and apply, creating or updating the resource fails with a conflict instead of overwriting the change; run `terraform apply` again to plan against the new version. Destroying or replacing the resource has no such check: it removes the bot's current policy for the tool, including changes made after the plan, and until a new policy is saved that tool's calls are no longer limited.
 
@@ -27,7 +30,8 @@ Use one resource per bot and tool, and set exactly the block that matches `tool`
 ```terraform
 # Email: the bot may write to anyone at acme.com (and its subdomains), to the
 # organization's own members, and to one partner address. Anything else waits
-# for a person to approve it.
+# for a person to approve it. The finance mailbox always asks, even though
+# its domain is allowed. Set ask_rules = [] to clear; omit to preserve.
 resource "botyard_bot_tool_policy" "email" {
   bot_slug = botyard_bot.assistant.slug
   tool     = "send_email"
@@ -37,11 +41,12 @@ resource "botyard_bot_tool_policy" "email" {
     allow_org_members              = true
     allowed_domains_and_subdomains = ["acme.com"]
     allowed_addresses              = ["jane@partner.io"]
+    ask_rules                      = [{ kind = "address", address = "finance@acme.com" }]
     max_recipients                 = 10
   }
 }
 
-# Root commands: restart or inspect services, read one unit's journal, and
+# Root commands: ask before restarts, allow status, read one unit's journal, and
 # install only nginx packages. Everything else is refused.
 resource "botyard_bot_tool_policy" "sudo" {
   bot_slug = botyard_bot.assistant.slug
@@ -49,6 +54,7 @@ resource "botyard_bot_tool_policy" "sudo" {
   fallback = "block"
 
   sudo_exec = {
+    ask_commands = [{ program = "systemctl", args = { kind = "subcommand", subcommands = ["restart"] } }]
     commands = [
       {
         program         = "systemctl"
@@ -75,6 +81,7 @@ resource "botyard_bot_tool_policy" "processes" {
   fallback = "block"
 
   process_start = {
+    ask_programs      = ["make"] # Ask even for the allowed path below.
     programs          = ["/usr/bin/git", "/usr/bin/make"]
     allowed_env_names = ["GITHUB_TOKEN"]
   }
@@ -87,14 +94,14 @@ resource "botyard_bot_tool_policy" "processes" {
 ### Required
 
 - `bot_slug` (String) Slug of the bot the policy limits. Changing it forces replacement.
-- `fallback` (String) What a call no rule allows gets: `block` refuses it, `ask` sends it to a person to approve.
+- `fallback` (String) What a call no rule allows gets: `block` refuses it, `ask` sends it to a person to approve, `allow` permits it.
 - `tool` (String) The tool the policy limits: `send_email`, `sudo_exec` or `process_start`. Set the block of the same name. Changing it forces replacement.
 
 ### Optional
 
 - `enabled` (Boolean) Whether the policy applies. `false` keeps the rules but allows every call. Defaults to `true`.
 - `process_start` (Attributes) Rules for native `process_start`: the programs the bot may run. (see [below for nested schema](#nestedatt--process_start))
-- `send_email` (Attributes) Rules for `send_email`: the recipients the bot may address. A call is allowed when every recipient in a checked header matches at least one allow rule and the call stays within `max_recipients`. An empty policy allows no checked recipient. (see [below for nested schema](#nestedatt--send_email))
+- `send_email` (Attributes) Rules for `send_email`: the recipients the bot may address. An allow rule applies when every recipient in a checked header matches at least one allow rule and the call stays within `max_recipients`. Otherwise the fallback applies unless blocked or sent for approval. (see [below for nested schema](#nestedatt--send_email))
 - `sudo_exec` (Attributes) Rules for `sudo_exec`: the commands the bot may run as root. (see [below for nested schema](#nestedatt--sudo_exec))
 
 ### Read-Only
@@ -112,8 +119,9 @@ Required:
 
 Optional:
 
-- `allow_shells` (Boolean) Allow shell mode: a `shell` script, a `command` whose program is a shell, or loading the user's shell startup files. With it set, shell mode is allowed outright; the program list cannot constrain a shell. Defaults to `false`.
+- `allow_shells` (Boolean) Allow shell mode: a `shell` script, a `command` whose program is a shell, or loading the user's shell startup files. When enabled, shell mode bypasses the `programs` allow list, but a nonempty `ask_programs` still requires approval. Defaults to `false`.
 - `allowed_env_names` (Set of String) Environment variables a call may set, by exact name, through env assignments or secret leases. Each one lets every allowed program read a value the bot controls, and some (`LD_PRELOAD`, `BASH_ENV`, `GIT_SSH_COMMAND`...) make a program run other code: name only variables that are plain data to all of them, such as an API key.
+- `ask_programs` (List of String) Ask for these absolute paths or bare names in any directory, including programs started by `env`. A nonempty list also asks for shell mode and opaque `env` calls. Omit to preserve; `[]` clears.
 
 
 <a id="nestedatt--send_email"></a>
@@ -125,8 +133,22 @@ Optional:
 - `allowed_addresses` (Set of String) Exact addresses the bot may send to. `jane+x@acme.com` is a different address from `jane@acme.com`. Lower-case.
 - `allowed_domains` (Set of String) Domains whose every address is allowed. Subdomains do not match. Lower-case.
 - `allowed_domains_and_subdomains` (Set of String) Domains whose every address, and every address at any subdomain, is allowed. Write `acme.com`, not `*.acme.com`. Lower-case.
-- `checked_headers` (Set of String) Headers whose recipients must match a rule: any of `to`, `cc`, `bcc`. Recipients in other headers are not judged. Defaults to all three.
+- `ask_rules` (Attributes List) Ask for these recipients in **any** header, even unchecked ones. While set and nonempty, non-plain addresses also ask. Omit to preserve; `[]` clears. (see [below for nested schema](#nestedatt--send_email--ask_rules))
+- `checked_headers` (Set of String) Headers checked against allow rules: any of `to`, `cc`, `bcc`. Ask rules still check every header. Defaults to all three.
 - `max_recipients` (Number) Most recipients per email across To, CC and BCC (1–50). Unset for no extra cap.
+
+<a id="nestedatt--send_email--ask_rules"></a>
+### Nested Schema for `send_email.ask_rules`
+
+Required:
+
+- `kind` (String) `address`, `domain`, `domain_and_subdomains` or `org_members`.
+
+Optional:
+
+- `address` (String) Required only for `address`: one lower-case email address.
+- `domain` (String) Required only for `domain` and `domain_and_subdomains`: a lower-case domain.
+
 
 
 <a id="nestedatt--sudo_exec"></a>
@@ -134,14 +156,18 @@ Optional:
 
 Required:
 
-- `commands` (Attributes List) Commands the bot may run as root. A call is allowed when any command matches. (see [below for nested schema](#nestedatt--sudo_exec--commands))
+- `commands` (Attributes List) Commands the bot may run as root. Any matching command supplies an allow rule. (see [below for nested schema](#nestedatt--sudo_exec--commands))
+
+Optional:
+
+- `ask_commands` (Attributes List) Ask before matching commands, even when allowed. Forbidden flags still block. Omit to preserve; `[]` clears. (see [below for nested schema](#nestedatt--sudo_exec--ask_commands))
 
 <a id="nestedatt--sudo_exec--commands"></a>
 ### Nested Schema for `sudo_exec.commands`
 
 Required:
 
-- `args` (Attributes) What the arguments may be. (see [below for nested schema](#nestedatt--sudo_exec--commands--args))
+- `args` (Attributes) Which arguments match. (see [below for nested schema](#nestedatt--sudo_exec--commands--args))
 - `program` (String) Absolute path, matched exactly, or a bare name. A bare name also matches that name under each directory of sudo's secure path (`/usr/local/sbin`, `/usr/local/bin`, `/usr/sbin`, `/usr/bin`, `/sbin`, `/bin`).
 
 Optional:
@@ -158,7 +184,30 @@ Required:
 
 Optional:
 
-- `subcommands` (Set of String) For `subcommand`: the allowed first arguments, e.g. `["restart", "status"]`.
+- `subcommands` (Set of String) For `subcommand`: the matching first arguments, e.g. `["restart", "status"]`.
+- `then_glob` (String) For `subcommand`: when set, exactly one more argument must follow, matching this glob (`*`, `?`, `[...]`; case-sensitive; `*` also matches `/`). Unset: anything may follow.
+- `values` (List of String) For `exact`: the exact argument list. Use `kind = "none"` for no arguments.
+
+
+
+<a id="nestedatt--sudo_exec--ask_commands"></a>
+### Nested Schema for `sudo_exec.ask_commands`
+
+Required:
+
+- `args` (Attributes) Which arguments match. (see [below for nested schema](#nestedatt--sudo_exec--ask_commands--args))
+- `program` (String) An absolute path or a bare name matching in **any** directory.
+
+<a id="nestedatt--sudo_exec--ask_commands--args"></a>
+### Nested Schema for `sudo_exec.ask_commands.args`
+
+Required:
+
+- `kind` (String) `any`: any arguments. `none`: no arguments. `subcommand`: the first argument is one of `subcommands`. `exact`: exactly `values`, in order.
+
+Optional:
+
+- `subcommands` (Set of String) For `subcommand`: the matching first arguments, e.g. `["restart", "status"]`.
 - `then_glob` (String) For `subcommand`: when set, exactly one more argument must follow, matching this glob (`*`, `?`, `[...]`; case-sensitive; `*` also matches `/`). Unset: anything may follow.
 - `values` (List of String) For `exact`: the exact argument list. Use `kind = "none"` for no arguments.
 
