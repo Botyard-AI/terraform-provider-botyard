@@ -2123,6 +2123,7 @@ const (
 
 // Defines values for ToolPolicyFallback.
 const (
+	ToolPolicyFallbackAllow ToolPolicyFallback = "allow"
 	ToolPolicyFallbackAsk   ToolPolicyFallback = "ask"
 	ToolPolicyFallbackBlock ToolPolicyFallback = "block"
 )
@@ -6159,7 +6160,7 @@ type CredentialKeyTestResponse_Results_Item struct {
 
 // CredentialModelEfforts The effort words one model takes on one credential provider's lane.
 type CredentialModelEfforts struct {
-	// Catalogued Whether the model catalogue knows the model on this provider. A routing target needs it (`routing_model_unknown`); a bot's per-model setting does not.
+	// Catalogued Whether the model catalogue knows the model on this provider. Neither a routing target nor a bot's per-model setting needs it: see `routable`.
 	Catalogued bool `json:"catalogued"`
 
 	// EffortDefault What null runs at, when known and among `routing_efforts` or `setting_efforts`
@@ -6171,13 +6172,19 @@ type CredentialModelEfforts struct {
 	// PresetModelId The preset model row this provider's credentials serve the model from: the key of a bot's per-model settings
 	PresetModelId *string `json:"preset_model_id"`
 
+	// Priced Whether a call to the model on this provider can be priced: the provider states a bill, the model's own model catalogue row has a price, or the loaded genai-prices snapshot knows it. A target on a managed-credits credential needs it (`routing_model_unpriced`); BYOK, subscription and personal-Claude targets do not.
+	Priced bool `json:"priced"`
+
 	// Provider Known provider vendors.
 	Provider CredentialProvider `json:"provider"`
 
 	// Reasoning How the model's reasoning is controlled on this lane. `none`: the model has no reasoning setting. `unestablished`: no profile is known for it here, so only the vendor default is sent; that is not the same as having none.
 	Reasoning CredentialModelEffortsReasoning `json:"reasoning"`
 
-	// RoutingEfforts Every word a routing target on this provider and model saves with, in the vendor's order, toggle words (`enabled`, `disabled`) included. Empty when only null (the vendor default) saves, or when the catalogue does not know the model (a routing target refuses it: `routing_model_unknown`).
+	// Routable Whether a routing target can use the model on this provider: the model catalogue knows it, or its preset entry has a reasoning profile to route it on. False refuses the target (`routing_model_unknown`).
+	Routable bool `json:"routable"`
+
+	// RoutingEfforts Every word a routing target on this provider and model saves with, in the vendor's order, toggle words (`enabled`, `disabled`) included. Empty when only null (the vendor default) saves, or when routing cannot run the model (`routable` false: a routing target refuses it, `routing_model_unknown`).
 	RoutingEfforts []string `json:"routing_efforts"`
 
 	// RoutingProtocol The wire protocol a credential of this provider needs for `routing_efforts` to apply; null when any protocol takes them. A credential on another protocol saves a routing target only at null (the vendor default).
@@ -6464,6 +6471,9 @@ type EmailOrgMembersRuleKind string
 // least one rule and the call stays within “max_recipients“. Recipients in
 // unchecked headers are not judged.
 type EmailRecipientPolicy struct {
+	// AskRules Recipients that make the call ask a person first, even when an allow rule or the fallback would allow it. Judged in every header, checked or not. While any exist, a recipient that is not a single plain address also asks. Left out of a write, the stored ones are kept; send an empty list to clear them.
+	AskRules *[]EmailRecipientPolicy_AskRules_Item `json:"ask_rules,omitempty"`
+
 	// CheckedHeaders Headers whose recipients must match a rule. Others are not judged.
 	CheckedHeaders []EmailHeader `json:"checked_headers"`
 
@@ -6475,6 +6485,11 @@ type EmailRecipientPolicy struct {
 
 	// Tool The policed tool.
 	Tool EmailRecipientPolicyTool `json:"tool"`
+}
+
+// EmailRecipientPolicy_AskRules_Item defines model for EmailRecipientPolicy.ask_rules.Item.
+type EmailRecipientPolicy_AskRules_Item struct {
+	union json.RawMessage
 }
 
 // EmailRecipientPolicy_Rules_Item defines model for EmailRecipientPolicy.rules.Item.
@@ -11511,6 +11526,9 @@ type ProcessStartPolicy struct {
 	// AllowedEnvNames Environment variables a call may set, by exact name, through env assignments or secret leases. Empty: a call may set none.
 	AllowedEnvNames *[]string `json:"allowed_env_names,omitempty"`
 
+	// AskPrograms Programs that ask a person first, even when allowed: an absolute path matches exactly, a bare name matches that name in any directory. Every program an env chain starts is checked. While any exist, shell mode and an env call the policy cannot read also ask, since what they run cannot be ruled out. Left out of a write, the stored ones are kept; send an empty list to clear them.
+	AskPrograms *[]string `json:"ask_programs,omitempty"`
+
 	// Programs Absolute paths of the programs the bot may run, matched exactly.
 	Programs []string `json:"programs"`
 
@@ -13142,8 +13160,32 @@ type SubcommandArgs struct {
 // SubcommandArgsKind Argument-matcher kind.
 type SubcommandArgsKind string
 
+// SudoAskRule Ask a person before running one program as root with matching arguments.
+//
+// “program“ is an absolute path, matched exactly, or a bare name, matched
+// against the last path segment of the called program wherever it lives
+// (broader than an allow rule's bare name, which fails towards asking).
+// Arguments match as in :class:`SudoCommandRule`, so a “subcommand“
+// matcher sees only the first argument: “systemctl --now restart“ does not
+// match “restart“. Prefer “any“ when the program itself warrants asking.
+type SudoAskRule struct {
+	// Args Which arguments ask.
+	Args SudoAskRule_Args `json:"args"`
+
+	// Program Absolute path or bare name of the program.
+	Program string `json:"program"`
+}
+
+// SudoAskRule_Args Which arguments ask.
+type SudoAskRule_Args struct {
+	union json.RawMessage
+}
+
 // SudoCommandPolicy Limit which programs “sudo_exec“ may run as root, and with which arguments.
 type SudoCommandPolicy struct {
+	// AskCommands Commands that ask a person first, even when a command rule or the fallback would allow them. A command rule's forbidden flags still block. Left out of a write, the stored ones are kept; send an empty list to clear them.
+	AskCommands *[]SudoAskRule `json:"ask_commands,omitempty"`
+
 	// Commands Commands the bot may run as root.
 	Commands []SudoCommandRule `json:"commands"`
 
@@ -18808,6 +18850,155 @@ func (t CredentialKeyTestResponse_Results_Item) MarshalJSON() ([]byte, error) {
 }
 
 func (t *CredentialKeyTestResponse_Results_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsEmailAddressRule returns the union data inside the EmailRecipientPolicy_AskRules_Item as a EmailAddressRule
+func (t EmailRecipientPolicy_AskRules_Item) AsEmailAddressRule() (EmailAddressRule, error) {
+	var body EmailAddressRule
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEmailAddressRule overwrites any union data inside the EmailRecipientPolicy_AskRules_Item as the provided EmailAddressRule
+func (t *EmailRecipientPolicy_AskRules_Item) FromEmailAddressRule(v EmailAddressRule) error {
+	v.Kind = "address"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEmailAddressRule performs a merge with any union data inside the EmailRecipientPolicy_AskRules_Item, using the provided EmailAddressRule
+func (t *EmailRecipientPolicy_AskRules_Item) MergeEmailAddressRule(v EmailAddressRule) error {
+	v.Kind = "address"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEmailDomainRule returns the union data inside the EmailRecipientPolicy_AskRules_Item as a EmailDomainRule
+func (t EmailRecipientPolicy_AskRules_Item) AsEmailDomainRule() (EmailDomainRule, error) {
+	var body EmailDomainRule
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEmailDomainRule overwrites any union data inside the EmailRecipientPolicy_AskRules_Item as the provided EmailDomainRule
+func (t *EmailRecipientPolicy_AskRules_Item) FromEmailDomainRule(v EmailDomainRule) error {
+	v.Kind = "domain"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEmailDomainRule performs a merge with any union data inside the EmailRecipientPolicy_AskRules_Item, using the provided EmailDomainRule
+func (t *EmailRecipientPolicy_AskRules_Item) MergeEmailDomainRule(v EmailDomainRule) error {
+	v.Kind = "domain"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEmailDomainAndSubdomainsRule returns the union data inside the EmailRecipientPolicy_AskRules_Item as a EmailDomainAndSubdomainsRule
+func (t EmailRecipientPolicy_AskRules_Item) AsEmailDomainAndSubdomainsRule() (EmailDomainAndSubdomainsRule, error) {
+	var body EmailDomainAndSubdomainsRule
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEmailDomainAndSubdomainsRule overwrites any union data inside the EmailRecipientPolicy_AskRules_Item as the provided EmailDomainAndSubdomainsRule
+func (t *EmailRecipientPolicy_AskRules_Item) FromEmailDomainAndSubdomainsRule(v EmailDomainAndSubdomainsRule) error {
+	v.Kind = "domain_and_subdomains"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEmailDomainAndSubdomainsRule performs a merge with any union data inside the EmailRecipientPolicy_AskRules_Item, using the provided EmailDomainAndSubdomainsRule
+func (t *EmailRecipientPolicy_AskRules_Item) MergeEmailDomainAndSubdomainsRule(v EmailDomainAndSubdomainsRule) error {
+	v.Kind = "domain_and_subdomains"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEmailOrgMembersRule returns the union data inside the EmailRecipientPolicy_AskRules_Item as a EmailOrgMembersRule
+func (t EmailRecipientPolicy_AskRules_Item) AsEmailOrgMembersRule() (EmailOrgMembersRule, error) {
+	var body EmailOrgMembersRule
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEmailOrgMembersRule overwrites any union data inside the EmailRecipientPolicy_AskRules_Item as the provided EmailOrgMembersRule
+func (t *EmailRecipientPolicy_AskRules_Item) FromEmailOrgMembersRule(v EmailOrgMembersRule) error {
+	v.Kind = "org_members"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEmailOrgMembersRule performs a merge with any union data inside the EmailRecipientPolicy_AskRules_Item, using the provided EmailOrgMembersRule
+func (t *EmailRecipientPolicy_AskRules_Item) MergeEmailOrgMembersRule(v EmailOrgMembersRule) error {
+	v.Kind = "org_members"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t EmailRecipientPolicy_AskRules_Item) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t EmailRecipientPolicy_AskRules_Item) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "address":
+		return t.AsEmailAddressRule()
+	case "domain":
+		return t.AsEmailDomainRule()
+	case "domain_and_subdomains":
+		return t.AsEmailDomainAndSubdomainsRule()
+	case "org_members":
+		return t.AsEmailOrgMembersRule()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t EmailRecipientPolicy_AskRules_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *EmailRecipientPolicy_AskRules_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -25057,6 +25248,155 @@ func (t ScheduleUpdateInput_Schedule) MarshalJSON() ([]byte, error) {
 }
 
 func (t *ScheduleUpdateInput_Schedule) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsAnyArgs returns the union data inside the SudoAskRule_Args as a AnyArgs
+func (t SudoAskRule_Args) AsAnyArgs() (AnyArgs, error) {
+	var body AnyArgs
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAnyArgs overwrites any union data inside the SudoAskRule_Args as the provided AnyArgs
+func (t *SudoAskRule_Args) FromAnyArgs(v AnyArgs) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAnyArgs performs a merge with any union data inside the SudoAskRule_Args, using the provided AnyArgs
+func (t *SudoAskRule_Args) MergeAnyArgs(v AnyArgs) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSubcommandArgs returns the union data inside the SudoAskRule_Args as a SubcommandArgs
+func (t SudoAskRule_Args) AsSubcommandArgs() (SubcommandArgs, error) {
+	var body SubcommandArgs
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSubcommandArgs overwrites any union data inside the SudoAskRule_Args as the provided SubcommandArgs
+func (t *SudoAskRule_Args) FromSubcommandArgs(v SubcommandArgs) error {
+	v.Kind = "subcommand"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSubcommandArgs performs a merge with any union data inside the SudoAskRule_Args, using the provided SubcommandArgs
+func (t *SudoAskRule_Args) MergeSubcommandArgs(v SubcommandArgs) error {
+	v.Kind = "subcommand"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsExactArgs returns the union data inside the SudoAskRule_Args as a ExactArgs
+func (t SudoAskRule_Args) AsExactArgs() (ExactArgs, error) {
+	var body ExactArgs
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromExactArgs overwrites any union data inside the SudoAskRule_Args as the provided ExactArgs
+func (t *SudoAskRule_Args) FromExactArgs(v ExactArgs) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeExactArgs performs a merge with any union data inside the SudoAskRule_Args, using the provided ExactArgs
+func (t *SudoAskRule_Args) MergeExactArgs(v ExactArgs) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNoArgs returns the union data inside the SudoAskRule_Args as a NoArgs
+func (t SudoAskRule_Args) AsNoArgs() (NoArgs, error) {
+	var body NoArgs
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNoArgs overwrites any union data inside the SudoAskRule_Args as the provided NoArgs
+func (t *SudoAskRule_Args) FromNoArgs(v NoArgs) error {
+	v.Kind = "none"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNoArgs performs a merge with any union data inside the SudoAskRule_Args, using the provided NoArgs
+func (t *SudoAskRule_Args) MergeNoArgs(v NoArgs) error {
+	v.Kind = "none"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SudoAskRule_Args) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t SudoAskRule_Args) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "any":
+		return t.AsAnyArgs()
+	case "exact":
+		return t.AsExactArgs()
+	case "none":
+		return t.AsNoArgs()
+	case "subcommand":
+		return t.AsSubcommandArgs()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t SudoAskRule_Args) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SudoAskRule_Args) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }

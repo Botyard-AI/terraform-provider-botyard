@@ -21,6 +21,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
@@ -67,8 +68,8 @@ func (r *BotToolPolicyResource) Schema(_ context.Context, _ resource.SchemaReque
 		MarkdownDescription: "Manages a bot's **tool policy** for one tool: which calls of `send_email`, `sudo_exec` " +
 			"or `process_start` the bot may make, and what a call no rule allows gets (`fallback`). A policy limits " +
 			"a tool the bot has; it never grants one. Requires a plan with tool policies (Enterprise).\n\n" +
-			"Use one resource per bot and tool, and set exactly the block that matches `tool`. Terraform owns the " +
-			"whole policy: Botyard replaces it on every write.\n\n" +
+			"Use one resource per bot and tool, and set exactly the block that matches `tool`. Omit the ask list to read it without managing it; set it to `[]` to clear it. Terraform manages the rest of the policy. Destroy or replacement deletes **all** rules, including omitted ask lists.\n\n" +
+			"Explicit prohibitions take precedence, then ask rules, allow rules and finally the fallback. With `fallback = \"allow\"`, unmatched calls pass: ask rules are not a security boundary.\n\n" +
 			"**Changes made outside Terraform.** Choosing *Always allow* on an approval card adds a rule to the " +
 			"stored policy. The next plan shows it as drift and would remove it: add the rule to configuration to " +
 			"keep it. If the policy changes between plan and apply, creating or updating the resource fails with a " +
@@ -108,8 +109,8 @@ func (r *BotToolPolicyResource) Schema(_ context.Context, _ resource.SchemaReque
 			"fallback": schema.StringAttribute{
 				Required: true,
 				MarkdownDescription: "What a call no rule allows gets: `block` refuses it, `ask` sends it to a person " +
-					"to approve.",
-				Validators: []validator.String{stringvalidator.OneOf("block", "ask")},
+					"to approve, `allow` permits it.",
+				Validators: []validator.String{stringvalidator.OneOf("block", "ask", "allow")},
 			},
 			"send_email":    sendEmailPolicySchema(),
 			"sudo_exec":     sudoExecPolicySchema(),
@@ -145,10 +146,35 @@ func sendEmailPolicySchema() schema.SingleNestedAttribute {
 	}
 	return schema.SingleNestedAttribute{
 		Optional: true,
-		MarkdownDescription: "Rules for `send_email`: the recipients the bot may address. A call is allowed when " +
+		MarkdownDescription: "Rules for `send_email`: the recipients the bot may address. An allow rule applies when " +
 			"every recipient in a checked header matches at least one allow rule and the call stays within " +
-			"`max_recipients`. An empty policy allows no checked recipient.",
+			"`max_recipients`. Otherwise the fallback applies unless blocked or sent for approval.",
 		Attributes: map[string]schema.Attribute{
+			"ask_rules": schema.ListNestedAttribute{
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "Ask for these recipients in **any** header, even unchecked ones. While set and nonempty, non-plain addresses also ask. Omit to preserve; `[]` clears.",
+				Validators:          []validator.List{listvalidator.SizeAtMost(toolPolicyMaxRules), listvalidator.NoNullValues()},
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"kind": schema.StringAttribute{
+							Required:            true,
+							MarkdownDescription: "`address`, `domain`, `domain_and_subdomains` or `org_members`.",
+							Validators:          []validator.String{stringvalidator.OneOf(emailRuleAddress, emailRuleDomain, emailRuleDomainAndSubdomains, emailRuleOrgMembers)},
+						},
+						"address": schema.StringAttribute{
+							Optional:            true,
+							MarkdownDescription: "Required only for `address`: one lower-case email address.",
+							Validators:          []validator.String{policyAddressValidator},
+						},
+						"domain": schema.StringAttribute{
+							Optional:            true,
+							MarkdownDescription: "Required only for `domain` and `domain_and_subdomains`: a lower-case domain.",
+							Validators:          []validator.String{policyDomainValidator},
+						},
+					},
+				},
+			},
 			"checked_headers": schema.SetAttribute{
 				Optional:    true,
 				Computed:    true,
@@ -184,14 +210,71 @@ func sendEmailPolicySchema() schema.SingleNestedAttribute {
 	}
 }
 
+func sudoArgsSchema() schema.SingleNestedAttribute {
+	return schema.SingleNestedAttribute{
+		Required:            true,
+		MarkdownDescription: "Which arguments match.",
+		Attributes: map[string]schema.Attribute{
+			"kind": schema.StringAttribute{
+				Required: true,
+				MarkdownDescription: "`any`: any arguments. `none`: no arguments. `subcommand`: " +
+					"the first argument is one of `subcommands`. `exact`: exactly `values`, " +
+					"in order.",
+				Validators: []validator.String{stringvalidator.OneOf(sudoArgsKinds...)},
+			},
+			"subcommands": schema.SetAttribute{
+				Optional:            true,
+				ElementType:         types.StringType,
+				MarkdownDescription: "For `subcommand`: the matching first arguments, e.g. `[\"restart\", \"status\"]`.",
+				Validators: []validator.Set{
+					setvalidator.SizeBetween(1, toolPolicyMaxRuleListItems),
+					setvalidator.ValueStringsAre(ruleStringValidator),
+				},
+			},
+			"then_glob": schema.StringAttribute{
+				Optional: true,
+				MarkdownDescription: "For `subcommand`: when set, exactly one more argument must " +
+					"follow, matching this glob (`*`, `?`, `[...]`; case-sensitive; `*` also " +
+					"matches `/`). Unset: anything may follow.",
+				Validators: []validator.String{ruleStringValidator},
+			},
+			"values": schema.ListAttribute{
+				Optional:            true,
+				ElementType:         types.StringType,
+				MarkdownDescription: "For `exact`: the exact argument list. Use `kind = \"none\"` for no arguments.",
+				Validators: []validator.List{
+					listvalidator.SizeBetween(1, toolPolicyMaxRuleListItems),
+					listvalidator.ValueStringsAre(ruleStringValidator),
+				},
+			},
+		},
+	}
+}
+
 func sudoExecPolicySchema() schema.SingleNestedAttribute {
 	return schema.SingleNestedAttribute{
 		Optional:            true,
 		MarkdownDescription: "Rules for `sudo_exec`: the commands the bot may run as root.",
 		Attributes: map[string]schema.Attribute{
+			"ask_commands": schema.ListNestedAttribute{
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "Ask before matching commands, even when allowed. Forbidden flags still block. Omit to preserve; `[]` clears.",
+				Validators:          []validator.List{listvalidator.SizeAtMost(toolPolicyMaxRules), listvalidator.NoNullValues()},
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"program": schema.StringAttribute{
+							Required:            true,
+							MarkdownDescription: "An absolute path or a bare name matching in **any** directory.",
+							Validators:          []validator.String{sudoProgramValidator},
+						},
+						"args": sudoArgsSchema(),
+					},
+				},
+			},
 			"commands": schema.ListNestedAttribute{
 				Required:            true,
-				MarkdownDescription: "Commands the bot may run as root. A call is allowed when any command matches.",
+				MarkdownDescription: "Commands the bot may run as root. Any matching command supplies an allow rule.",
 				Validators:          []validator.List{listvalidator.SizeAtMost(toolPolicyMaxRules)},
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
@@ -202,44 +285,7 @@ func sudoExecPolicySchema() schema.SingleNestedAttribute {
 								"(`/usr/local/sbin`, `/usr/local/bin`, `/usr/sbin`, `/usr/bin`, `/sbin`, `/bin`).",
 							Validators: []validator.String{sudoProgramValidator},
 						},
-						"args": schema.SingleNestedAttribute{
-							Required:            true,
-							MarkdownDescription: "What the arguments may be.",
-							Attributes: map[string]schema.Attribute{
-								"kind": schema.StringAttribute{
-									Required: true,
-									MarkdownDescription: "`any`: any arguments. `none`: no arguments. `subcommand`: " +
-										"the first argument is one of `subcommands`. `exact`: exactly `values`, " +
-										"in order.",
-									Validators: []validator.String{stringvalidator.OneOf(sudoArgsKinds...)},
-								},
-								"subcommands": schema.SetAttribute{
-									Optional:            true,
-									ElementType:         types.StringType,
-									MarkdownDescription: "For `subcommand`: the allowed first arguments, e.g. `[\"restart\", \"status\"]`.",
-									Validators: []validator.Set{
-										setvalidator.SizeBetween(1, toolPolicyMaxRuleListItems),
-										setvalidator.ValueStringsAre(ruleStringValidator),
-									},
-								},
-								"then_glob": schema.StringAttribute{
-									Optional: true,
-									MarkdownDescription: "For `subcommand`: when set, exactly one more argument must " +
-										"follow, matching this glob (`*`, `?`, `[...]`; case-sensitive; `*` also " +
-										"matches `/`). Unset: anything may follow.",
-									Validators: []validator.String{ruleStringValidator},
-								},
-								"values": schema.ListAttribute{
-									Optional:            true,
-									ElementType:         types.StringType,
-									MarkdownDescription: "For `exact`: the exact argument list. Use `kind = \"none\"` for no arguments.",
-									Validators: []validator.List{
-										listvalidator.SizeBetween(1, toolPolicyMaxRuleListItems),
-										listvalidator.ValueStringsAre(ruleStringValidator),
-									},
-								},
-							},
-						},
+						"args": sudoArgsSchema(),
 						"forbidden_flags": schema.SetAttribute{
 							Optional:    true,
 							Computed:    true,
@@ -270,6 +316,13 @@ func processStartPolicySchema() schema.SingleNestedAttribute {
 		Optional:            true,
 		MarkdownDescription: "Rules for native `process_start`: the programs the bot may run.",
 		Attributes: map[string]schema.Attribute{
+			"ask_programs": schema.ListAttribute{
+				Optional:            true,
+				Computed:            true,
+				ElementType:         types.StringType,
+				MarkdownDescription: "Ask for these absolute paths or bare names in any directory, including programs started by `env`. A nonempty list also asks for shell mode and opaque `env` calls. Omit to preserve; `[]` clears.",
+				Validators:          []validator.List{listvalidator.SizeAtMost(toolPolicyMaxRules), listvalidator.NoNullValues(), listvalidator.UniqueValues(), listvalidator.ValueStringsAre(sudoProgramValidator)},
+			},
 			"programs": schema.SetAttribute{
 				Required:    true,
 				ElementType: types.StringType,
@@ -382,13 +435,13 @@ func validateToolPolicyShape(ctx context.Context, m *BotToolPolicyResourceModel,
 	}
 	switch tool {
 	case toolPolicySendEmail:
-		validateSendEmailRuleCount(ctx, m.SendEmail, unresolved, diags)
+		validateSendEmailRules(ctx, m.SendEmail, unresolved, diags)
 	case toolPolicySudoExec:
 		validateSudoArgs(ctx, m.SudoExec, unresolved, diags)
 	}
 }
 
-func validateSendEmailRuleCount(ctx context.Context, obj types.Object, unresolved func(path.Path, attr.Value) bool, diags *diag.Diagnostics) {
+func validateSendEmailRules(ctx context.Context, obj types.Object, unresolved func(path.Path, attr.Value) bool, diags *diag.Diagnostics) {
 	at := path.Root(toolPolicySendEmail)
 	if unresolved(at, obj) || obj.IsNull() {
 		return
@@ -398,6 +451,7 @@ func validateSendEmailRuleCount(ctx context.Context, obj types.Object, unresolve
 	if diags.HasError() {
 		return
 	}
+	validateEmailAskRules(se.AskRules, unresolved, diags)
 	total := 0
 	for name, s := range map[string]types.Set{
 		"allowed_addresses":              se.AllowedAddresses,
@@ -429,30 +483,31 @@ func validateSudoArgs(ctx context.Context, obj types.Object, unresolved func(pat
 	}
 	var sx sudoExecPolicyModel
 	diags.Append(obj.As(ctx, &sx, basetypes.ObjectAsOptions{UnhandledUnknownAsEmpty: true})...)
-	if diags.HasError() || unresolved(root.AtName("commands"), sx.Commands) || sx.Commands.IsNull() {
+	validateCommandList(ctx, root.AtName("commands"), sx.Commands, unresolved, diags)
+	validateCommandList(ctx, root.AtName("ask_commands"), sx.AskCommands, unresolved, diags)
+}
+
+func validateCommandList(ctx context.Context, atList path.Path, commands types.List, unresolved func(path.Path, attr.Value) bool, diags *diag.Diagnostics) {
+	if diags.HasError() || unresolved(atList, commands) || commands.IsNull() {
 		return
 	}
 	var cmdObjs []types.Object
-	diags.Append(sx.Commands.ElementsAs(ctx, &cmdObjs, false)...)
+	diags.Append(commands.ElementsAs(ctx, &cmdObjs, false)...)
 	if diags.HasError() {
 		return
 	}
 	for i, cmdObj := range cmdObjs {
-		cmdAt := root.AtName("commands").AtListIndex(i)
+		cmdAt := atList.AtListIndex(i)
 		if unresolved(cmdAt, cmdObj) || cmdObj.IsNull() {
 			continue
 		}
-		var cmd sudoCommandModel
-		diags.Append(cmdObj.As(ctx, &cmd, basetypes.ObjectAsOptions{UnhandledUnknownAsEmpty: true})...)
-		if diags.HasError() {
-			return
-		}
+		args := cmdObj.Attributes()["args"].(types.Object)
 		at := cmdAt.AtName("args")
-		if unresolved(at, cmd.Args) || cmd.Args.IsNull() {
+		if unresolved(at, args) || args.IsNull() {
 			continue
 		}
 		var a sudoArgsModel
-		diags.Append(cmd.Args.As(ctx, &a, basetypes.ObjectAsOptions{UnhandledUnknownAsEmpty: true})...)
+		diags.Append(args.As(ctx, &a, basetypes.ObjectAsOptions{UnhandledUnknownAsEmpty: true})...)
 		if diags.HasError() || unresolved(at.AtName("kind"), a.Kind) || a.Kind.IsNull() {
 			continue
 		}
@@ -493,7 +548,7 @@ func (r *BotToolPolicyResource) Create(ctx context.Context, req resource.CreateR
 	}
 	// expected_revision null: "I expect no policy yet". An existing policy is a
 	// 409, reported as "import it" rather than silently overwritten.
-	r.upsert(ctx, &plan, nil, &resp.Diagnostics)
+	r.upsert(ctx, req.Config, &plan, nil, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -551,7 +606,7 @@ func (r *BotToolPolicyResource) Update(ctx context.Context, req resource.UpdateR
 		v := state.Revision.ValueInt64()
 		expected = &v
 	}
-	r.upsert(ctx, &plan, expected, &resp.Diagnostics)
+	r.upsert(ctx, req.Config, &plan, expected, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -602,7 +657,11 @@ func (r *BotToolPolicyResource) ImportState(ctx context.Context, req resource.Im
 // skips values that are unknown at plan time, so a rule block or matcher
 // field that only resolves during apply is checked here, before anything is
 // saved.
-func (r *BotToolPolicyResource) upsert(ctx context.Context, plan *BotToolPolicyResourceModel, expected *int64, diags *diag.Diagnostics) {
+func (r *BotToolPolicyResource) upsert(ctx context.Context, config tfsdk.Config, plan *BotToolPolicyResourceModel, expected *int64, diags *diag.Diagnostics) {
+	useConfiguredAskList(ctx, config, plan, diags)
+	if diags.HasError() {
+		return
+	}
 	validateToolPolicyShape(ctx, plan, true, diags)
 	if diags.HasError() {
 		return

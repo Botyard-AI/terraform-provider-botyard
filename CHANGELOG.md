@@ -12,6 +12,10 @@ a version.
 
 ## [Unreleased]
 
+### Added
+
+- `botyard_bot_tool_policy` supports `send_email.ask_rules`, `sudo_exec.ask_commands`, `process_start.ask_programs` and `fallback = "allow"`. An omitted ask list is read but not written; `[]` clears it. Destroy and replacement still remove the whole policy. Requires an API with conditional ask rules. The vendored OpenAPI document and generated client are refreshed.
+
 ## [1.1.0] - 2026-12-16
 
 ### Added

@@ -123,6 +123,14 @@ func (a *fakeToolPolicyAPI) handle(t *testing.T) func(http.ResponseWriter, *http
 				writeJSON(w, http.StatusConflict, problem(409, "tool_policy_stale", "Tool policy changed since it was read"))
 				return
 			}
+			// Mirror keep_unsent_ask_rules, including a stored empty list on create.
+			key := map[string]string{"send_email": "ask_rules", "sudo_exec": "ask_commands", "process_start": "ask_programs"}[tool]
+			if _, ok := p.Rules[key]; !ok {
+				p.Rules[key] = []any{}
+				if cur != nil && cur.rules[key] != nil {
+					p.Rules[key] = cur.rules[key]
+				}
+			}
 			a.rev++
 			a.policies[tool] = &fakeToolPolicy{
 				enabled: p.Enabled, fallback: p.Fallback, rules: canonicalRules(p.Rules), revision: a.rev,
@@ -670,9 +678,29 @@ func TestBotToolPolicy_ConfigValidation(t *testing.T) {
   tool       = "send_email"
   fallback   = "ask"
   send_email = { max_recipients = 51 }`, `Invalid Attribute Value`},
+		{"ask domain required", `
+ tool="send_email"
+ fallback="allow"
+ send_email={ask_rules=[{kind="domain"}]}`, `Invalid ask rule field`},
+		{"ask unused address", `
+ tool="send_email"
+ fallback="ask"
+ send_email={ask_rules=[{kind="org_members", address="a@example.org"}]}`, `Invalid ask rule field`},
+		{"ask address normalization", `
+ tool="send_email"
+ fallback="block"
+ send_email={ask_rules=[{kind="address", address="A@example.org"}]}`, `Invalid tool policy value`},
+		{"ask missing exact", `
+ tool="sudo_exec"
+ fallback="block"
+ sudo_exec={commands=[],ask_commands=[{program="date",args={kind="exact"}}]}`, `Missing argument matcher field`},
+		{"ask relative program", `
+ tool="process_start"
+ fallback="block"
+ process_start={programs=[],ask_programs=["bin/git"]}`, `Invalid tool policy value`},
 		{"bad fallback", `
   tool          = "process_start"
-  fallback      = "allow"
+  fallback      = "invalid"
   process_start = { programs = ["/usr/bin/git"] }`, `Invalid Attribute Value Match`},
 	}
 	for _, tc := range cases {
@@ -772,6 +800,12 @@ func TestApplyPolicyToModel_UnmodeledFieldsAndKinds(t *testing.T) {
 	if _, diags = apply(toolPolicySudoExec, `{"tool":"sudo_exec","commands":[`+
 		`{"program":"ls","args":{"kind":"regex"},"forbidden_flags":[],"max_args":null}]}`); !diags.HasError() {
 		t.Error("an unknown sudo args kind was accepted")
+	}
+	if _, diags = apply(toolPolicySendEmail, `{"tool":"send_email","rules":[],"ask_rules":[{"kind":"future"}]}`); !diags.HasError() {
+		t.Error("unknown email ask kind accepted")
+	}
+	if _, diags = apply(toolPolicySudoExec, `{"tool":"sudo_exec","commands":[],"ask_commands":[{"program":"date","args":{"kind":"future"}}]}`); !diags.HasError() {
+		t.Error("unknown sudo ask matcher accepted")
 	}
 	if _, diags = apply("browser", `{"tool":"browser"}`); !diags.HasError() {
 		t.Error("an unknown tool was accepted")
@@ -924,7 +958,8 @@ func TestValidateToolPolicyShape_FinalPlan(t *testing.T) {
 			"max_args":        types.Int64Null(),
 		})
 		return types.ObjectValueMust(sudoExecAttrTypes(), map[string]attr.Value{
-			"commands": types.ListValueMust(types.ObjectType{AttrTypes: sudoCommandAttrTypes()}, []attr.Value{cmd}),
+			"ask_commands": types.ListNull(sudoAskType),
+			"commands":     types.ListValueMust(types.ObjectType{AttrTypes: sudoCommandAttrTypes()}, []attr.Value{cmd}),
 		})
 	}
 	model := func(sudoExec, sendEmail types.Object) *BotToolPolicyResourceModel {
@@ -985,4 +1020,76 @@ func TestApplyPolicyToModel_UnhandledToolFailsLoudly(t *testing.T) {
 	if !m.ProcessStart.IsNull() {
 		t.Errorf("an unhandled tool was decoded as process_start: %v", m.ProcessStart)
 	}
+}
+
+func TestBotToolPolicy_AskLifecycle(t *testing.T) {
+	for _, tc := range []struct{ tool, key, base, hcl, wire, count string }{
+		{"send_email", "ask_rules", "", `[{kind="org_members"},{kind="domain",domain="example.org"},{kind="address",address="a@example.org"},{kind="domain_and_subdomains",domain="example.net"}]`, `[{"kind":"org_members"},{"kind":"domain","domain":"example.org"},{"kind":"address","address":"a@example.org"},{"kind":"domain_and_subdomains","domain":"example.net"}]`, "4"},
+		{"sudo_exec", "ask_commands", "commands=[]", `[{program="date",args={kind="any"}},{program="/usr/bin/date",args={kind="none"}},{program="git",args={kind="exact",values=["status","-s"]}},{program="git",args={kind="subcommand",subcommands=["log"],then_glob="*"}}]`, `[{"program":"date","args":{"kind":"any"}},{"program":"/usr/bin/date","args":{"kind":"none"}},{"program":"git","args":{"kind":"exact","args":["status","-s"]}},{"program":"git","args":{"kind":"subcommand","subcommands":["log"],"then_glob":"*"}}]`, "4"},
+		{"process_start", "ask_programs", `programs=["/usr/bin/git"]`, `["git","/usr/bin/date"]`, `["git","/usr/bin/date"]`, "2"},
+	} {
+		t.Run(tc.tool, func(t *testing.T) {
+			api, srv := newFakeToolPolicyAPI(t)
+			cfg := func(fallback, ask string) string {
+				if ask != "" {
+					ask = tc.key + "=" + ask
+				}
+				return toolPolicyConfig(srv.URL, fmt.Sprintf("tool=%q\nfallback=%q\n%s={\n%s\n%s\n}", tc.tool, fallback, tc.tool, tc.base, ask))
+			}
+			want := func(n int, wire, count string) resource.TestCheckFunc {
+				return resource.ComposeAggregateTestCheckFunc(resource.TestCheckResourceAttr(toolPolicyAddr, tc.tool+"."+tc.key+".#", count), func(*terraform.State) error {
+					api.mu.Lock()
+					defer api.mu.Unlock()
+					if len(api.puts) != n {
+						return fmt.Errorf("got %d PUTs; want %d", len(api.puts), n)
+					}
+					var fields map[string]json.RawMessage
+					if err := json.Unmarshal(api.puts[n-1]["rules"], &fields); err != nil {
+						return err
+					}
+					got, present := fields[tc.key]
+					if (wire == "" && present) || (wire != "" && !jsonEqual(got, []byte(wire))) {
+						return fmt.Errorf("%s = %s, want %s (empty means omitted)", tc.key, got, wire)
+					}
+					return nil
+				})
+			}
+			resource.UnitTest(t, resource.TestCase{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, CheckDestroy: noPolicyLeft(api), Steps: []resource.TestStep{
+				{Config: cfg("allow", tc.hcl), Check: resource.ComposeAggregateTestCheckFunc(want(1, tc.wire, tc.count), resource.TestCheckResourceAttr(toolPolicyAddr, "fallback", "allow"))},
+				{ResourceName: toolPolicyAddr, ImportState: true, ImportStateVerify: true},
+				{Config: cfg("allow", ""), PlanOnly: true},
+				{Config: cfg("block", ""), Check: want(2, "", tc.count)},
+				{Config: cfg("block", "[]"), Check: want(3, "[]", "0")},
+				{Config: cfg("block", tc.hcl), Check: want(4, tc.wire, tc.count)},
+				{Config: cfg("block", tc.hcl), PlanOnly: true},
+			}})
+		})
+	}
+}
+
+// The prior schema has no ask list. A newly visible rule from another editor
+// must not cause a write or disappear when an existing user upgrades.
+func TestBotToolPolicy_UpgradeFromV110(t *testing.T) {
+	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
+	api, srv := newFakeToolPolicyAPI(t)
+	cfg := toolPolicyConfig(srv.URL, `
+ tool="send_email"
+ fallback="ask"
+ send_email={allowed_domains=["example.org"]}`)
+	resource.UnitTest(t, resource.TestCase{
+		CheckDestroy: noPolicyLeft(api),
+		Steps: []resource.TestStep{
+			{ExternalProviders: map[string]resource.ExternalProvider{"botyard": {Source: "Botyard-AI/botyard", VersionConstraint: "1.1.0"}}, Config: cfg},
+			{
+				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: cfg,
+				PreConfig: func() {
+					api.mutate(toolPolicySendEmail, func(p *fakeToolPolicy) {
+						p.rules["ask_rules"] = []any{map[string]any{"kind": "org_members"}}
+					})
+				},
+				ConfigPlanChecks: emptyRefreshedPlan,
+				Check:            resource.ComposeAggregateTestCheckFunc(api.wantLastPut(1, "null", ""), resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.ask_rules.0.kind", "org_members")),
+			},
+			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: cfg, PlanOnly: true},
+		}})
 }
