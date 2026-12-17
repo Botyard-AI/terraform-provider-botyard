@@ -1,11 +1,15 @@
 package provider
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -124,6 +128,8 @@ func policyAPI(t *testing.T) (*testPolicyAPI, string) {
 					entry.Expected = nil
 					entry.Revision = rev
 					entry.Fit = json.RawMessage(`{"kind":"fits"}`)
+					entry.Rules.Sets = normalizePolicyNumbers(t, entry.Rules.Sets)
+					entry.Rules.Asks = normalizePolicyNumbers(t, entry.Rules.Asks)
 					a.stored = &entry
 				case "DELETE":
 					a.stored = nil
@@ -327,4 +333,124 @@ func TestBotMCPToolPolicyRefresh(t *testing.T) {
 		{Config: mcpPolicyConfig(url, `[]`, asksHCL)},
 		{Config: mcpPolicyConfig(url, `[]`, asksHCL), PlanOnly: true},
 	}})
+}
+
+func TestMCPPolicyNumericIdentity(t *testing.T) {
+	for _, tc := range []struct {
+		configured, returned string
+		equivalent           bool
+	}{
+		{"-0", "0", true}, {"-0", "0.0", false}, {"0.10", "0.1", true}, {"9007199254740991.5", "9007199254740992.0", false}, {"1e-500", "0.0", false},
+	} {
+		prior := types.StringValue(tc.configured)
+		got, err := preserveJSON(json.RawMessage(tc.returned), prior)
+		if err != nil || got.Equal(prior) != tc.equivalent {
+			t.Errorf("%s vs %s: got %s, error %v", tc.configured, tc.returned, got, err)
+		}
+	}
+}
+
+func TestBotMCPToolPolicyRejectBeforeWrite(t *testing.T) {
+	for _, tc := range []struct{ name, match, want string }{
+		{"maximum", `kind="number_range",maximum=9007199254740991.5,integer_only=true`, "precision"},
+		{"beyond 2^53", `kind="number_range",maximum=9007199254740993.5`, "precision"},
+		{"minimum", `kind="number_range",minimum=-9007199254740991.5`, "precision"},
+		{"nested exact", `kind="exact",value_json="{\"x\":[9007199254740991.5]}"`, "precision"},
+		{"enum", `kind="enum",values_json=["9007199254740991.5"]`, "precision"},
+		{"integer flag", `kind="any",integer_only=false`, "integer_only"},
+		{"string flag", `kind="int",ignore_case=false`, "ignore_case"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			api, url := policyAPI(t)
+			cfg := mcpPolicyConfig(url, `[{parameters=[{name="x",match={`+tc.match+`}}]}]`, "")
+			resource.UnitTest(t, resource.TestCase{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Steps: []resource.TestStep{{Config: cfg, ExpectError: regexp.MustCompile(tc.want)}}})
+			api.mu.Lock()
+			defer api.mu.Unlock()
+			if len(api.puts) != 0 {
+				t.Errorf("got %d writes before rejection", len(api.puts))
+			}
+		})
+	}
+}
+
+func TestBotMCPToolPolicyNormalizedNumbers(t *testing.T) {
+	api, url := policyAPI(t)
+	cfg := mcpPolicyConfig(url, `[{parameters=[
+ {name="x",match={kind="exact",value_json="[-0,1e-1,9007199254740993]"}},
+ {name="y",match={kind="enum",values_json=["-0","0.0","1e0"]}},
+ {name="n",match={kind="number_range",minimum=0.1,maximum=9007199254740993}},
+ {name="s",match={kind="string_allow_list",values=["blue"]}}
+ ]}]`, "")
+	resource.UnitTest(t, resource.TestCase{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Steps: []resource.TestStep{
+		{Config: cfg, Check: func(_ *terraform.State) error {
+			api.mu.Lock()
+			defer api.mu.Unlock()
+			if len(api.puts) != 1 || !strings.Contains(string(api.puts[0].Rules.Sets), `"maximum":9007199254740993`) {
+				return fmt.Errorf("large integer was not sent exactly")
+			}
+			if !strings.Contains(string(api.stored.Rules.Sets), `"value":[0,0.1,9007199254740993]`) || !strings.Contains(string(api.stored.Rules.Sets), `"values":[0,0.0,1.0]`) {
+				return fmt.Errorf("stored payload did not use API number normalization: %s", api.stored.Rules.Sets)
+			}
+			return nil
+		}},
+		{Config: cfg, PlanOnly: true},
+	}})
+}
+
+// Model Python json.loads/json.dumps independently from the provider. Keep
+// integer precision, but parse tokens with a decimal point or exponent as
+// binary64. Replace only numeric tokens, never digits inside JSON strings.
+func normalizePolicyNumbers(t *testing.T, raw json.RawMessage) json.RawMessage {
+	t.Helper()
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	var out bytes.Buffer
+	var offset int64
+	for {
+		tok, err := dec.Token()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Errorf("invalid fake request: %v", err)
+			return nil
+		}
+		n, ok := tok.(json.Number)
+		if !ok {
+			continue
+		}
+		text := n.String()
+		end := dec.InputOffset()
+		out.Write(raw[offset : end-int64(len(text))])
+		offset = end
+		switch {
+		case text == "-0":
+			text = "0"
+		case strings.ContainsAny(text, ".eE"):
+			f, err := n.Float64()
+			if err != nil {
+				t.Errorf("invalid fake decimal: %v", err)
+				return nil
+			}
+			format := byte('f')
+			if abs := math.Abs(f); abs >= 1e16 || abs != 0 && abs < 1e-4 {
+				format = 'e'
+			}
+			text = strconv.FormatFloat(f, format, -1, 64)
+			if !strings.ContainsAny(text, ".e") {
+				text += ".0"
+			}
+		}
+		out.WriteString(text)
+	}
+	out.Write(raw[offset:])
+	return out.Bytes()
+}
+
+func TestMCPPolicyAPINumberNormalization(t *testing.T) {
+	raw := json.RawMessage(`{"range":[9007199254740991.5,9007199254740993.5],"values":[-0,1e0,9007199254740993,"-0",1e-500]}`)
+	const want = `{"range":[9007199254740992.0,9007199254740994.0],"values":[0,1.0,9007199254740993,"-0",0.0]}`
+	if got := string(normalizePolicyNumbers(t, raw)); got != want {
+		t.Errorf("got %s; want %s", got, want)
+	}
 }

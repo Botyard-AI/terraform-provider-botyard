@@ -118,7 +118,7 @@ func mcpMatchSchema() schema.SingleNestedAttribute {
 	values := func(desc string, checks ...validator.String) schema.ListAttribute {
 		return schema.ListAttribute{Optional: true, ElementType: types.StringType, MarkdownDescription: desc, Validators: []validator.List{listvalidator.SizeBetween(1, 200), listvalidator.NoNullValues(), listvalidator.UniqueValues(), listvalidator.ValueStringsAre(checks...)}}
 	}
-	return schema.SingleNestedAttribute{Required: true, MarkdownDescription: "Choose the kind and only its matching fields. Use JSON strings where types matter: `1`, `1.0`, `true` and `\"1\"` differ.", Attributes: map[string]schema.Attribute{
+	return schema.SingleNestedAttribute{Required: true, MarkdownDescription: "Choose only fields for this kind, even for false flags. Decimal values must round-trip without precision loss through the API. Use JSON strings where types matter: `1`, `1.0`, `true` and `\"1\"` differ.", Attributes: map[string]schema.Attribute{
 		"kind": schema.StringAttribute{Required: true, MarkdownDescription: "`any`, `int`, `exact`, `enum`, `string_allow_list` or `number_range`.", Validators: []validator.String{stringvalidator.OneOf("any", "int", "exact", "enum", "string_allow_list", "number_range")}},
 		"value_json": schema.StringAttribute{Optional: true, MarkdownDescription: "For `exact`: one JSON value other than null (up to 4096 canonical JSON characters). Imports use " +
 			"compact JSON with sorted object keys. Use `jsonencode` for objects; use a literal JSON string to " +
@@ -170,7 +170,7 @@ func validateMCPGroups(ctx context.Context, m mcpToolPolicyModel, d *diag.Diagno
 				if obj.IsNull() || obj.IsUnknown() {
 					continue
 				}
-				var match mcpMatch
+				var match mcpMatchFields
 				d.Append(obj.As(ctx, &match, basetypes.ObjectAsOptions{})...)
 				seenValues := make(map[string]bool)
 				for idx, item := range match.ValuesJSON.Elements() {
@@ -186,7 +186,7 @@ func validateMCPGroups(ctx context.Context, m mcpToolPolicyModel, d *diag.Diagno
 					}
 					seenValues[key] = true
 				}
-				if err := match.validate(); err != nil {
+				if err := match.validateShape(true); err != nil {
 					d.AddAttributeError(at.AtName("match"), "Invalid parameter matcher", err.Error())
 				}
 			}
@@ -194,7 +194,9 @@ func validateMCPGroups(ctx context.Context, m mcpToolPolicyModel, d *diag.Diagno
 	}
 }
 
-func (m mcpMatch) validate() error {
+// Enforce foreign flag presence on raw configuration; framework defaults
+// populate both booleans in a resolved plan, even when the user omitted them.
+func (m mcpMatchFields) validateShape(config bool) error {
 	if m.Kind.IsUnknown() || m.Kind.IsNull() {
 		return nil
 	}
@@ -211,28 +213,19 @@ func (m mcpMatch) validate() error {
 			return fmt.Errorf("%s is required for %s and must be omitted otherwise", f.name, f.kind)
 		}
 	}
-	if kind != "string_allow_list" && m.IgnoreCase.ValueBool() {
+	if kind != "string_allow_list" && !m.IgnoreCase.IsUnknown() && (m.IgnoreCase.ValueBool() || config && !m.IgnoreCase.IsNull()) {
 		return fmt.Errorf("ignore_case applies only to string_allow_list")
 	}
-	for _, bound := range []types.Number{m.Minimum, m.Maximum} {
-		if bound.IsNull() || bound.IsUnknown() {
-			continue
-		}
-		if exp := bound.ValueBigFloat().MantExp(nil); exp > 1024 || exp < -1073 {
-			return fmt.Errorf("range bounds must be finite API numbers")
-		}
-	}
 	if kind != "number_range" {
-		if m.IntegerOnly.ValueBool() || (!m.Minimum.IsNull() && !m.Minimum.IsUnknown()) || (!m.Maximum.IsNull() && !m.Maximum.IsUnknown()) {
-			return fmt.Errorf("bounds and integer_only apply only to number_range")
+		if !m.IntegerOnly.IsUnknown() && (m.IntegerOnly.ValueBool() || config && !m.IntegerOnly.IsNull()) {
+			return fmt.Errorf("integer_only applies only to number_range")
 		}
-	} else if !m.Minimum.IsUnknown() && !m.Maximum.IsUnknown() {
-		if m.Minimum.IsNull() && m.Maximum.IsNull() {
-			return fmt.Errorf("number_range needs a minimum or maximum")
+		if (!m.Minimum.IsNull() && !m.Minimum.IsUnknown()) || (!m.Maximum.IsNull() && !m.Maximum.IsUnknown()) {
+			return fmt.Errorf("bounds apply only to number_range")
 		}
-		if !m.Minimum.IsNull() && !m.Maximum.IsNull() && m.Minimum.ValueBigFloat().Cmp(m.Maximum.ValueBigFloat()) > 0 {
-			return fmt.Errorf("minimum must not exceed maximum")
-		}
+	} else if config && !m.Minimum.IsUnknown() && !m.Maximum.IsUnknown() {
+		_, err := rangeVariant(m.Minimum, m.Maximum, m.IntegerOnly.ValueBool())
+		return err
 	}
 	return nil
 }

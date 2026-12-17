@@ -76,7 +76,7 @@ Required:
 
 Required:
 
-- `match` (Attributes) Choose the kind and only its matching fields. Use JSON strings where types matter: `1`, `1.0`, `true` and `"1"` differ. (see [below for nested schema](#nestedatt--parameter_sets--parameters--match))
+- `match` (Attributes) Choose only fields for this kind, even for false flags. Decimal values must round-trip without precision loss through the API. Use JSON strings where types matter: `1`, `1.0`, `true` and `"1"` differ. (see [below for nested schema](#nestedatt--parameter_sets--parameters--match))
 - `name` (String) Parameter name in the tool's input schema.
 
 Optional:
@@ -115,7 +115,7 @@ Required:
 
 Required:
 
-- `match` (Attributes) Choose the kind and only its matching fields. Use JSON strings where types matter: `1`, `1.0`, `true` and `"1"` differ. (see [below for nested schema](#nestedatt--ask_rules--when--match))
+- `match` (Attributes) Choose only fields for this kind, even for false flags. Decimal values must round-trip without precision loss through the API. Use JSON strings where types matter: `1`, `1.0`, `true` and `"1"` differ. (see [below for nested schema](#nestedatt--ask_rules--when--match))
 - `name` (String) Parameter name in the tool's input schema.
 
 Optional:

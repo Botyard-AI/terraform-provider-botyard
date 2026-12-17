@@ -15,9 +15,9 @@ type mcpSet struct {
 }
 
 type mcpParameter struct {
-	Name     types.String `tfsdk:"name"`
-	Required types.Bool   `tfsdk:"required"`
-	Match    mcpMatch     `tfsdk:"match"`
+	Name     types.String   `tfsdk:"name"`
+	Required types.Bool     `tfsdk:"required"`
+	Match    mcpMatchFields `tfsdk:"match"`
 }
 
 type mcpAsk struct {
@@ -25,9 +25,9 @@ type mcpAsk struct {
 }
 
 type mcpCondition struct {
-	Name       types.String `tfsdk:"name"`
-	WhenAbsent types.Bool   `tfsdk:"when_absent"`
-	Match      mcpMatch     `tfsdk:"match"`
+	Name       types.String   `tfsdk:"name"`
+	WhenAbsent types.Bool     `tfsdk:"when_absent"`
+	Match      mcpMatchFields `tfsdk:"match"`
 }
 
 func (m mcpToolPolicyModel) groups(ctx context.Context, d *diag.Diagnostics) ([]mcpSet, []mcpAsk) {
@@ -52,7 +52,7 @@ func (m mcpToolPolicyModel) encode(ctx context.Context, d *diag.Diagnostics) cli
 		params := make([]client.McpParameterRuleInput, len(set.Parameters))
 		for j, p := range set.Parameters {
 			params[j] = client.McpParameterRuleInput{Name: p.Name.ValueString(), Required: p.Required.ValueBoolPointer()}
-			if err := p.Match.encode(ctx, &params[j].Match, d); err != nil {
+			if err := encodeMatcher(ctx, p.Match, &params[j].Match, d); err != nil {
 				d.AddError("Invalid MCP parameter matcher", err.Error())
 				return rules
 			}
@@ -65,7 +65,7 @@ func (m mcpToolPolicyModel) encode(ctx context.Context, d *diag.Diagnostics) cli
 			when := make([]client.McpAskConditionInput, len(ask.When))
 			for j, c := range ask.When {
 				when[j] = client.McpAskConditionInput{Name: c.Name.ValueString(), WhenAbsent: c.WhenAbsent.ValueBoolPointer()}
-				if err := c.Match.encode(ctx, &when[j].Match, d); err != nil {
+				if err := encodeMatcher(ctx, c.Match, &when[j].Match, d); err != nil {
 					d.AddError("Invalid MCP ask matcher", err.Error())
 					return rules
 				}
@@ -95,7 +95,7 @@ func (m *mcpToolPolicyModel) store(ctx context.Context, p *client.McpToolPolicyR
 		}
 		params := make([]mcpParameter, len(set.Parameters))
 		for j, item := range set.Parameters {
-			var prior mcpMatch
+			var prior mcpMatchFields
 			if i < len(oldSets) && j < len(oldSets[i].Parameters) {
 				prior = oldSets[i].Parameters[j].Match
 			}
@@ -117,7 +117,7 @@ func (m *mcpToolPolicyModel) store(ctx context.Context, p *client.McpToolPolicyR
 			}
 			when := make([]mcpCondition, len(ask.When))
 			for j, item := range ask.When {
-				var prior mcpMatch
+				var prior mcpMatchFields
 				if i < len(oldAsks) && j < len(oldAsks[i].When) {
 					prior = oldAsks[i].When[j].Match
 				}

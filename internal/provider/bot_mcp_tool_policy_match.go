@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/big"
 	"strconv"
@@ -15,7 +16,9 @@ import (
 	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
 )
 
-type mcpMatch struct {
+// mcpMatchFields is the flat Terraform layout only. The API boundary uses
+// one generated variant per kind, never an all-optional payload.
+type mcpMatchFields struct {
 	Kind        types.String `tfsdk:"kind"`
 	ValueJSON   types.String `tfsdk:"value_json"`
 	ValuesJSON  types.List   `tfsdk:"values_json"`
@@ -84,12 +87,14 @@ func policyJSONValue(dec *json.Decoder, depth int) (json.RawMessage, error) {
 		}
 		return json.Marshal(list)
 	case json.Number:
+		if v == "-0" {
+			return json.RawMessage("0"), nil
+		}
 		if strings.ContainsAny(v.String(), ".eE") {
-			n, err := v.Float64()
+			text, err := apiDecimal(v.String())
 			if err != nil {
-				return nil, fmt.Errorf("number must be finite")
+				return nil, err
 			}
-			text := strconv.FormatFloat(n, 'g', -1, 64)
 			if !strings.ContainsAny(text, ".eE") {
 				text += ".0"
 			}
@@ -99,8 +104,42 @@ func policyJSONValue(dec *json.Decoder, depth int) (json.RawMessage, error) {
 	return json.Marshal(token)
 }
 
+var errPolicyPrecision = errors.New("would lose precision when stored by the API")
+
+// The API parses fractional/exponent tokens as binary64 and writes their
+// shortest decimal form. Compare decimal values exactly, not two rounded
+// floats. Accept 0.1 and 1e-1, reject values that would silently change.
+// Plain integer tokens never pass through binary64.
+func apiDecimal(text string) (string, error) {
+	n, err := strconv.ParseFloat(text, 64)
+	if err != nil {
+		return "", errPolicyPrecision
+	}
+	shortest := strconv.FormatFloat(n, 'g', -1, 64)
+	if text == shortest {
+		return shortest, nil
+	}
+	if n == 0 {
+		// Avoid expanding an unbounded exponent for zero or underflow.
+		mantissa, _, _ := strings.Cut(strings.ToLower(text), "e")
+		if strings.Trim(mantissa, "-0.") != "" {
+			return "", errPolicyPrecision
+		}
+		return shortest, nil
+	}
+	before, ok := new(big.Rat).SetString(text)
+	after, valid := new(big.Rat).SetString(shortest)
+	if !ok || !valid || before.Cmp(after) != 0 {
+		return "", errPolicyPrecision
+	}
+	return shortest, nil
+}
+
 func checkMatchJSON(s string, scalar bool) string {
 	key, err := policyJSONKey(s)
+	if errors.Is(err, errPolicyPrecision) {
+		return errPolicyPrecision.Error()
+	}
 	if err != nil || key == "null" {
 		return "must be valid non-null JSON with finite numbers and unique object keys"
 	}
@@ -150,65 +189,127 @@ type mcpMatchDecoder interface {
 	AsStringAllowListMatch() (client.StringAllowListMatch, error)
 }
 
-func (m mcpMatch) encode(ctx context.Context, dst mcpMatchEncoder, d *diag.Diagnostics) error {
-	if err := m.validate(); err != nil {
-		return err
+// A prepared matcher closes over exactly one concrete, validated variant.
+// The two generated input unions each supply their own From... methods.
+type preparedMatcher func(mcpMatchEncoder) error
+
+func (m mcpMatchFields) prepare(ctx context.Context, d *diag.Diagnostics) (preparedMatcher, error) {
+	if err := m.validateShape(false); err != nil {
+		return nil, err
 	}
 	switch m.Kind.ValueString() {
 	case "any":
-		return dst.FromAnyMatch(client.AnyMatch{})
+		return func(dst mcpMatchEncoder) error { return dst.FromAnyMatch(client.AnyMatch{}) }, nil
 	case "int":
-		return dst.FromIntMatch(client.IntMatch{})
+		return func(dst mcpMatchEncoder) error { return dst.FromIntMatch(client.IntMatch{}) }, nil
 	case "exact":
-		var value client.JsonValueInput
 		text := m.ValueJSON.ValueString()
 		if msg := checkMatchJSON(text, false); msg != "" {
-			return fmt.Errorf("exact value %s", msg)
+			return nil, fmt.Errorf("exact value %s", msg)
 		}
+		var value client.JsonValueInput
 		if err := json.Unmarshal([]byte(text), &value); err != nil {
-			return err
+			return nil, err
 		}
-		return dst.FromExactMatchInput(client.ExactMatchInput{Value: &value})
+		variant := client.ExactMatchInput{Value: &value}
+		return func(dst mcpMatchEncoder) error { return dst.FromExactMatchInput(variant) }, nil
 	case "enum":
 		var values []string
 		d.Append(m.ValuesJSON.ElementsAs(ctx, &values, false)...)
-		items := make([]client.EnumMatch_Values_Item, len(values))
+		if len(values) == 0 || d.HasError() {
+			return nil, fmt.Errorf("expected one or more enum values")
+		}
+		variant := client.EnumMatch{Values: make([]client.EnumMatch_Values_Item, len(values))}
 		for i, v := range values {
 			if msg := checkMatchJSON(v, true); msg != "" {
-				return fmt.Errorf("enum value %s", msg)
+				return nil, fmt.Errorf("enum value %s", msg)
 			}
-			if err := json.Unmarshal([]byte(v), &items[i]); err != nil {
-				return err
+			if err := json.Unmarshal([]byte(v), &variant.Values[i]); err != nil {
+				return nil, err
 			}
 		}
-		return dst.FromEnumMatch(client.EnumMatch{Values: items})
+		return func(dst mcpMatchEncoder) error { return dst.FromEnumMatch(variant) }, nil
 	case "string_allow_list":
 		var values []string
 		d.Append(m.Values.ElementsAs(ctx, &values, false)...)
+		if len(values) == 0 || d.HasError() {
+			return nil, fmt.Errorf("expected one or more allowed strings")
+		}
 		ignore := m.IgnoreCase.ValueBool()
-		return dst.FromStringAllowListMatch(client.StringAllowListMatch{Values: values, IgnoreCase: &ignore})
+		variant := client.StringAllowListMatch{Values: values, IgnoreCase: &ignore}
+		return func(dst mcpMatchEncoder) error { return dst.FromStringAllowListMatch(variant) }, nil
 	case "number_range":
-		only := m.IntegerOnly.ValueBool()
-		rng := client.NumberRangeMatch{IntegerOnly: &only}
-		if !m.Minimum.IsNull() {
-			if err := json.Unmarshal(numberText(m.Minimum), &rng.Minimum); err != nil {
-				return err
-			}
+		variant, err := rangeVariant(m.Minimum, m.Maximum, m.IntegerOnly.ValueBool())
+		if err != nil {
+			return nil, err
 		}
-		if !m.Maximum.IsNull() {
-			if err := json.Unmarshal(numberText(m.Maximum), &rng.Maximum); err != nil {
-				return err
-			}
-		}
-		return dst.FromNumberRangeMatch(rng)
+		return func(dst mcpMatchEncoder) error { return dst.FromNumberRangeMatch(variant) }, nil
 	default:
-		return fmt.Errorf("unsupported MCP parameter matcher")
+		return nil, fmt.Errorf("unsupported MCP parameter matcher")
 	}
 }
 
-// Generated numeric unions offer int and float32 accessors. Use their JSON
-// codecs instead to avoid narrowing Terraform numbers on the wire.
-func numberText(n types.Number) []byte { return []byte(n.ValueBigFloat().Text('f', -1)) }
+func encodeMatcher(ctx context.Context, fields mcpMatchFields, dst mcpMatchEncoder, d *diag.Diagnostics) error {
+	emit, err := fields.prepare(ctx, d)
+	if err != nil {
+		return err
+	}
+	return emit(dst)
+}
+
+// Use JSON codecs rather than the generated int/float32 accessors. Format
+// integer bounds exactly; fractional bounds must survive the API round-trip.
+func boundText(bound types.Number) ([]byte, error) {
+	if bound.IsUnknown() || bound.IsNull() {
+		return nil, fmt.Errorf("missing numeric bound")
+	}
+	n := bound.ValueBigFloat()
+	if exp := n.MantExp(nil); exp > 1024 || exp < -1073 {
+		return nil, fmt.Errorf("range bounds must be finite API numbers")
+	}
+	if n.IsInt() {
+		return []byte(n.Text('f', 0)), nil
+	}
+	text, err := apiDecimal(n.Text('f', -1))
+	if err != nil {
+		return nil, err
+	}
+	roundTrip, _, err := big.ParseFloat(text, 10, n.Prec(), big.ToNearestEven)
+	if err != nil || n.Cmp(roundTrip) != 0 {
+		return nil, errPolicyPrecision
+	}
+	return []byte(text), nil
+}
+
+func rangeVariant(minimum, maximum types.Number, integerOnly bool) (client.NumberRangeMatch, error) {
+	variant := client.NumberRangeMatch{IntegerOnly: &integerOnly}
+	if minimum.IsNull() && maximum.IsNull() {
+		return variant, fmt.Errorf("number_range needs a minimum or maximum")
+	}
+	if !minimum.IsNull() {
+		b, err := boundText(minimum)
+		if err != nil {
+			return variant, fmt.Errorf("minimum %w", err)
+		}
+		if err := json.Unmarshal(b, &variant.Minimum); err != nil {
+			return variant, err
+		}
+	}
+	if !maximum.IsNull() {
+		b, err := boundText(maximum)
+		if err != nil {
+			return variant, fmt.Errorf("maximum %w", err)
+		}
+		if err := json.Unmarshal(b, &variant.Maximum); err != nil {
+			return variant, err
+		}
+	}
+	if !minimum.IsNull() && !maximum.IsNull() && minimum.ValueBigFloat().Cmp(maximum.ValueBigFloat()) > 0 {
+		return variant, fmt.Errorf("minimum must not exceed maximum")
+	}
+	return variant, nil
+}
+
 func readBound(raw json.Marshaler) (types.Number, error) {
 	b, err := raw.MarshalJSON()
 	if err != nil {
@@ -221,12 +322,12 @@ func readBound(raw json.Marshaler) (types.Number, error) {
 	return types.NumberValue(v), nil
 }
 
-func matchFromAPI(ctx context.Context, src mcpMatchDecoder, prior mcpMatch, d *diag.Diagnostics) (mcpMatch, error) {
+func matchFromAPI(ctx context.Context, src mcpMatchDecoder, prior mcpMatchFields, d *diag.Diagnostics) (mcpMatchFields, error) {
 	kind, err := src.Discriminator()
 	if err != nil {
-		return mcpMatch{}, err
+		return mcpMatchFields{}, err
 	}
-	m := mcpMatch{Kind: types.StringValue(kind), ValuesJSON: types.ListNull(types.StringType), Values: types.ListNull(types.StringType), IgnoreCase: types.BoolValue(false), IntegerOnly: types.BoolValue(false)}
+	m := mcpMatchFields{Kind: types.StringValue(kind), ValuesJSON: types.ListNull(types.StringType), Values: types.ListNull(types.StringType), IgnoreCase: types.BoolValue(false), IntegerOnly: types.BoolValue(false)}
 	switch kind {
 	case "any", "int":
 	case "exact":
@@ -285,5 +386,5 @@ func matchFromAPI(ctx context.Context, src mcpMatchDecoder, prior mcpMatch, d *d
 	if err != nil {
 		return m, err
 	}
-	return m, m.validate()
+	return m, m.validateShape(false)
 }

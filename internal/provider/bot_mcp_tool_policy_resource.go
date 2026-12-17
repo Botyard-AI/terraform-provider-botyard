@@ -129,9 +129,10 @@ func (r *botMCPToolPolicyResource) Update(ctx context.Context, req resource.Upda
 
 func (r *botMCPToolPolicyResource) save(ctx context.Context, config tfsdk.Config, plan tfsdk.Plan, expected *int64, state *tfsdk.State, d *diag.Diagnostics) {
 	var m mcpToolPolicyModel
-	var configured types.List
+	var raw mcpToolPolicyModel
 	d.Append(plan.Get(ctx, &m)...)
-	d.Append(config.GetAttribute(ctx, path.Root("ask_rules"), &configured)...)
+	d.Append(config.Get(ctx, &raw)...)
+	configured := raw.AskRules
 	if d.HasError() {
 		return
 	}
@@ -143,7 +144,7 @@ func (r *botMCPToolPolicyResource) save(ctx context.Context, config tfsdk.Config
 		d.AddError("Unresolved policy rules", "Resolve all policy rules before applying.")
 		return
 	}
-	validateMCPGroups(ctx, m, d)
+	validateMCPGroups(ctx, raw, d)
 	if d.HasError() {
 		return
 	}
