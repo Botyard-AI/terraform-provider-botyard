@@ -20,7 +20,7 @@ type deferredObjects struct {
 // deferring just those objects, not known siblings or individual leaf values.
 // Never write this view back: the real plan must retain the unknowns and the
 // apply and state decoders must stay strict.
-func readPlanningInputs(ctx context.Context, input tfsdk.Config, target any, diags *diag.Diagnostics) deferredObjects {
+func readPlanningInputs[T BotResourceModel | McpServerResourceModel](ctx context.Context, input tfsdk.Config, target *T, diags *diag.Diagnostics) deferredObjects {
 	var deferred deferredObjects
 	if input.Raw.IsFullyKnown() {
 		diags.Append(input.Get(ctx, target)...)
