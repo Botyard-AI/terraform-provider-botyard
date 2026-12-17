@@ -184,15 +184,21 @@ func (r *BotToolPolicyResource) ModifyPlan(ctx context.Context, req resource.Mod
 	if resp.Diagnostics.HasError() || planned.IsUnknown() || planned.IsNull() {
 		return
 	}
+	restoreUnmanagedAskPlan(ctx, req, resp, path.Root(tool).AtName(name), "status")
+}
+
+// Compare all other fields before restoring computed state. A real update
+// still needs the server's new revision and current status or fit.
+func restoreUnmanagedAskPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse, askPath path.Path, status string) {
 	var configured types.List
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root(tool).AtName(name), &configured)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, askPath, &configured)...)
 	if resp.Diagnostics.HasError() || !configured.IsNull() {
 		return
 	}
 	// Compare the entire proposed resource apart from the unmanaged list
 	// and computed fields. Never mask a change to another input.
 	candidate := req.Plan
-	for _, at := range []path.Path{path.Root(tool).AtName(name), path.Root("revision"), path.Root("status"), path.Root("id")} {
+	for _, at := range []path.Path{askPath, path.Root("revision"), path.Root(status), path.Root("id")} {
 		var value attr.Value
 		resp.Diagnostics.Append(req.State.GetAttribute(ctx, at, &value)...)
 		if resp.Diagnostics.HasError() {
