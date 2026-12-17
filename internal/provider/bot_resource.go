@@ -268,7 +268,7 @@ func (r *BotResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 // practitioner literally wrote.
 func (r *BotResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var cfg BotResourceModel
-	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
+	readPlanningInputs(ctx, req.Config, &cfg, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}

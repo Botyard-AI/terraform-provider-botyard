@@ -293,7 +293,7 @@ func (r *McpServerResource) Configure(_ context.Context, req resource.ConfigureR
 // ValidateConfig enforces per-runtime-kind field requirements.
 func (r *McpServerResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var cfg McpServerResourceModel
-	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
+	readPlanningInputs(ctx, req.Config, &cfg, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}

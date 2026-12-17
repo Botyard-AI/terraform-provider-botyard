@@ -17,6 +17,10 @@ a version.
 - `botyard_bot_mcp_tool_policy` manages allowed parameter sets and approval rules for one MCP server tool on a bot. Decimal matchers that would lose precision are rejected before saving. (#82)
 - `botyard_bot_tool_policy_settings` manages policy requests. Destroy leaves the current setting unchanged; apply `policy_requests_enabled = false` before removal to disable requests. (#82)
 
+### Fixed
+
+- Validation and planning now accept unknown `botyard_skill.files`, `botyard_bot.resources`, `botyard_bot.native_config` and `botyard_mcp_server.resources` from module inputs and `for_each` expressions. Known values are still validated.
+
 ## [1.2.0] - 2026-12-17
 
 ### Added
