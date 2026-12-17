@@ -12,6 +12,11 @@ a version.
 
 ## [Unreleased]
 
+### Added
+
+- `botyard_bot_mcp_tool_policy` manages allowed parameter sets and approval rules for one MCP server tool on a bot. Decimal matchers that would lose precision are rejected before saving. (#82)
+- `botyard_bot_tool_policy_settings` manages policy requests. Destroy leaves the current setting unchanged; apply `policy_requests_enabled = false` before removal to disable requests. (#82)
+
 ## [1.2.0] - 2026-12-17
 
 ### Added

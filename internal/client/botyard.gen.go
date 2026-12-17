@@ -83,6 +83,11 @@ const (
 	AnyArgsKindAny AnyArgsKind = "any"
 )
 
+// Defines values for AnyMatchKind.
+const (
+	AnyMatchKindAny AnyMatchKind = "any"
+)
+
 // Defines values for ApiProtocol.
 const (
 	ApiProtocolAnthropic          ApiProtocol = "anthropic"
@@ -729,9 +734,24 @@ const (
 	EmailRecipientPolicyToolSendEmail EmailRecipientPolicyTool = "send_email"
 )
 
+// Defines values for EnumMatchKind.
+const (
+	EnumMatchKindEnum EnumMatchKind = "enum"
+)
+
 // Defines values for ExactArgsKind.
 const (
 	ExactArgsKindExact ExactArgsKind = "exact"
+)
+
+// Defines values for ExactMatchInputKind.
+const (
+	ExactMatchInputKindExact ExactMatchInputKind = "exact"
+)
+
+// Defines values for ExactMatchOutputKind.
+const (
+	ExactMatchOutputKindExact ExactMatchOutputKind = "exact"
 )
 
 // Defines values for ExistingKeyTestKind.
@@ -819,6 +839,11 @@ const (
 const (
 	InputModalityImage InputModality = "image"
 	InputModalityText  InputModality = "text"
+)
+
+// Defines values for IntMatchKind.
+const (
+	IntMatchKindInt IntMatchKind = "int"
 )
 
 // Defines values for IntegrationLoginFailure.
@@ -1115,6 +1140,33 @@ const (
 	McpServerTransportStreamableHttp McpServerTransport = "streamable_http"
 )
 
+// Defines values for McpToolPolicyFallback.
+const (
+	McpToolPolicyFallbackAllow McpToolPolicyFallback = "allow"
+	McpToolPolicyFallbackAsk   McpToolPolicyFallback = "ask"
+	McpToolPolicyFallbackBlock McpToolPolicyFallback = "block"
+)
+
+// Defines values for McpToolPolicyFitsKind.
+const (
+	McpToolPolicyFitsKindFits McpToolPolicyFitsKind = "fits"
+)
+
+// Defines values for McpToolPolicyNotListedKind.
+const (
+	McpToolPolicyNotListedKindNotListed McpToolPolicyNotListedKind = "not_listed"
+)
+
+// Defines values for McpToolPolicySchemaMismatchKind.
+const (
+	McpToolPolicySchemaMismatchKindSchemaMismatch McpToolPolicySchemaMismatchKind = "schema_mismatch"
+)
+
+// Defines values for McpToolPolicyToolMissingKind.
+const (
+	McpToolPolicyToolMissingKindToolMissing McpToolPolicyToolMissingKind = "tool_missing"
+)
+
 // Defines values for McpToolRefRuntime.
 const (
 	McpToolRefRuntimeMcp McpToolRefRuntime = "mcp"
@@ -1208,6 +1260,11 @@ const (
 // Defines values for NoRecommendedModelKind.
 const (
 	NoRecommendedModelKindNotRecommended NoRecommendedModelKind = "not_recommended"
+)
+
+// Defines values for NumberRangeMatchKind.
+const (
+	NumberRangeMatchKindNumberRange NumberRangeMatchKind = "number_range"
 )
 
 // Defines values for ObservedState.
@@ -2048,6 +2105,11 @@ const (
 	SparseToolSearchConfigPatchModeOff    SparseToolSearchConfigPatchMode = "off"
 )
 
+// Defines values for StringAllowListMatchKind.
+const (
+	StringAllowListMatchKindStringAllowList StringAllowListMatchKind = "string_allow_list"
+)
+
 // Defines values for SubcommandArgsKind.
 const (
 	SubcommandArgsKindSubcommand SubcommandArgsKind = "subcommand"
@@ -2571,6 +2633,15 @@ type AnyArgs struct {
 
 // AnyArgsKind Argument-matcher kind.
 type AnyArgsKind string
+
+// AnyMatch Any value at all: for a free-text parameter such as a subject or a body (PlatDev #7030).
+type AnyMatch struct {
+	// Kind Matcher kind.
+	Kind AnyMatchKind `json:"kind"`
+}
+
+// AnyMatchKind Matcher kind.
+type AnyMatchKind string
 
 // ApiProtocol Wire protocol for communicating with a provider.
 type ApiProtocol string
@@ -6500,6 +6571,35 @@ type EmailRecipientPolicy_Rules_Item struct {
 // EmailRecipientPolicyTool The policed tool.
 type EmailRecipientPolicyTool string
 
+// EnumMatch One of these strings, numbers or booleans; the type must match too.
+type EnumMatch struct {
+	// Kind Matcher kind.
+	Kind EnumMatchKind `json:"kind"`
+
+	// Values The allowed values.
+	Values []EnumMatch_Values_Item `json:"values"`
+}
+
+// EnumMatchKind Matcher kind.
+type EnumMatchKind string
+
+// EnumMatchValues0 defines model for .
+type EnumMatchValues0 = string
+
+// EnumMatchValues1 defines model for .
+type EnumMatchValues1 = int
+
+// EnumMatchValues2 defines model for .
+type EnumMatchValues2 = float32
+
+// EnumMatchValues3 defines model for .
+type EnumMatchValues3 = bool
+
+// EnumMatch_Values_Item defines model for EnumMatch.values.Item.
+type EnumMatch_Values_Item struct {
+	union json.RawMessage
+}
+
 // EnvSecretRef One environment variable populated from a Runtime Vault secret.
 type EnvSecretRef struct {
 	// Name Environment variable name, e.g. GITHUB_TOKEN
@@ -6552,6 +6652,26 @@ type ExactArgs struct {
 
 // ExactArgsKind Argument-matcher kind.
 type ExactArgsKind string
+
+// ExactMatchInput Exactly this JSON value. Types count: “1“, “1.0“, “"1"“ and “true“ differ.
+type ExactMatchInput struct {
+	// Kind Matcher kind.
+	Kind  ExactMatchInputKind `json:"kind"`
+	Value *JsonValueInput     `json:"value"`
+}
+
+// ExactMatchInputKind Matcher kind.
+type ExactMatchInputKind string
+
+// ExactMatchOutput Exactly this JSON value. Types count: “1“, “1.0“, “"1"“ and “true“ differ.
+type ExactMatchOutput struct {
+	// Kind Matcher kind.
+	Kind  ExactMatchOutputKind `json:"kind"`
+	Value *JsonValueOutput     `json:"value"`
+}
+
+// ExactMatchOutputKind Matcher kind.
+type ExactMatchOutputKind string
 
 // ExistingKeyTest A replacement key for a stored credential; provider and base URL come from it.
 type ExistingKeyTest struct {
@@ -6853,6 +6973,15 @@ type InstalledPack struct {
 	// Plan What installing one pack version on one bot will do.
 	Plan PlannedInstall `json:"plan"`
 }
+
+// IntMatch Any JSON integer (not a boolean, not “1.0“).
+type IntMatch struct {
+	// Kind Matcher kind.
+	Kind IntMatchKind `json:"kind"`
+}
+
+// IntMatchKind Matcher kind.
+type IntMatchKind string
 
 // IntegrationLoginAttemptDetail One sign-in attempt, as the card and the popup read it.
 type IntegrationLoginAttemptDetail struct {
@@ -7624,6 +7753,52 @@ type ManagedRemoteMcpServerSummary_PricedTools struct {
 // ManagedRemoteMcpServerSummaryRuntimeKind Runtime kind tag — always “managed_remote“ for this variant
 type ManagedRemoteMcpServerSummaryRuntimeKind string
 
+// McpAskConditionInput One condition of an ask rule: this parameter's value matches (PlatDev #7030).
+type McpAskConditionInput struct {
+	// Match The values that make the condition hold.
+	Match McpAskConditionInput_Match `json:"match"`
+
+	// Name The parameter's name in the tool's input schema.
+	Name string `json:"name"`
+
+	// WhenAbsent Also hold when the call omits the parameter or passes null, for a parameter whose default is the value to ask about: a Gmail send without from_email sends as the connected account.
+	WhenAbsent *bool `json:"when_absent,omitempty"`
+}
+
+// McpAskConditionInput_Match The values that make the condition hold.
+type McpAskConditionInput_Match struct {
+	union json.RawMessage
+}
+
+// McpAskConditionOutput One condition of an ask rule: this parameter's value matches (PlatDev #7030).
+type McpAskConditionOutput struct {
+	// Match The values that make the condition hold.
+	Match McpAskConditionOutput_Match `json:"match"`
+
+	// Name The parameter's name in the tool's input schema.
+	Name string `json:"name"`
+
+	// WhenAbsent Also hold when the call omits the parameter or passes null, for a parameter whose default is the value to ask about: a Gmail send without from_email sends as the connected account.
+	WhenAbsent *bool `json:"when_absent,omitempty"`
+}
+
+// McpAskConditionOutput_Match The values that make the condition hold.
+type McpAskConditionOutput_Match struct {
+	union json.RawMessage
+}
+
+// McpAskRuleInput When a person must be asked first: every condition holds (PlatDev #7030).
+type McpAskRuleInput struct {
+	// When Conditions that must all hold for the rule to ask.
+	When []McpAskConditionInput `json:"when"`
+}
+
+// McpAskRuleOutput When a person must be asked first: every condition holds (PlatDev #7030).
+type McpAskRuleOutput struct {
+	// When Conditions that must all hold for the rule to ask.
+	When []McpAskConditionOutput `json:"when"`
+}
+
 // McpCatalogBillingImplications Billing facts for explicitly creating from a catalogue entry.
 type McpCatalogBillingImplications struct {
 	// ChargeAction Action that may require paid capacity; reads never charge
@@ -8233,6 +8408,52 @@ type McpHandshakeFailureKind string
 // McpHandshakeOutcome Whether a recorded “tools/list“ handshake attempt worked.
 type McpHandshakeOutcome string
 
+// McpParameterRuleInput One parameter a call may pass, and what its value may be.
+type McpParameterRuleInput struct {
+	// Match What the value may be.
+	Match McpParameterRuleInput_Match `json:"match"`
+
+	// Name The parameter's name in the tool's input schema.
+	Name string `json:"name"`
+
+	// Required Whether the call must pass it. An optional one may be omitted or null.
+	Required *bool `json:"required,omitempty"`
+}
+
+// McpParameterRuleInput_Match What the value may be.
+type McpParameterRuleInput_Match struct {
+	union json.RawMessage
+}
+
+// McpParameterRuleOutput One parameter a call may pass, and what its value may be.
+type McpParameterRuleOutput struct {
+	// Match What the value may be.
+	Match McpParameterRuleOutput_Match `json:"match"`
+
+	// Name The parameter's name in the tool's input schema.
+	Name string `json:"name"`
+
+	// Required Whether the call must pass it. An optional one may be omitted or null.
+	Required *bool `json:"required,omitempty"`
+}
+
+// McpParameterRuleOutput_Match What the value may be.
+type McpParameterRuleOutput_Match struct {
+	union json.RawMessage
+}
+
+// McpParameterSetInput One allowed shape of a call: every parameter it may pass, each with a matcher.
+type McpParameterSetInput struct {
+	// Parameters The parameters a call may pass. Any other argument fails the set.
+	Parameters []McpParameterRuleInput `json:"parameters"`
+}
+
+// McpParameterSetOutput One allowed shape of a call: every parameter it may pass, each with a matcher.
+type McpParameterSetOutput struct {
+	// Parameters The parameters a call may pass. Any other argument fails the set.
+	Parameters []McpParameterRuleOutput `json:"parameters"`
+}
+
 // McpPodHostMode How Botyard sets the HTTP “Host“ when connecting to an in-cluster MCP pod.
 //
 // This is a fixed property of the server's HTTP framework, declared as
@@ -8754,6 +8975,164 @@ type McpServerUpdate struct {
 // McpServerUpdate_SecretHeaderSchemes_AdditionalProperties defines model for McpServerUpdate.secret_header_schemes.AdditionalProperties.
 type McpServerUpdate_SecretHeaderSchemes_AdditionalProperties struct {
 	union json.RawMessage
+}
+
+// McpToolParameterRulesInput The rules of a parameter-set policy: the shape of “bot_mcp_tool_policies.rules“.
+type McpToolParameterRulesInput struct {
+	// AskRules When a person must be asked first, even for a call a set allows. A call any rule holds for is asked (PlatDev #7030). Left out of a write, the stored ask rules are kept; send an empty list to clear them.
+	AskRules *[]McpAskRuleInput `json:"ask_rules,omitempty"`
+
+	// ParameterSets Allowed call shapes. A call matching any one of them is allowed.
+	ParameterSets []McpParameterSetInput `json:"parameter_sets"`
+}
+
+// McpToolParameterRulesOutput The rules of a parameter-set policy: the shape of “bot_mcp_tool_policies.rules“.
+type McpToolParameterRulesOutput struct {
+	// AskRules When a person must be asked first, even for a call a set allows. A call any rule holds for is asked (PlatDev #7030). Left out of a write, the stored ask rules are kept; send an empty list to clear them.
+	AskRules *[]McpAskRuleOutput `json:"ask_rules,omitempty"`
+
+	// ParameterSets Allowed call shapes. A call matching any one of them is allowed.
+	ParameterSets []McpParameterSetOutput `json:"parameter_sets"`
+}
+
+// McpToolPolicyDeleteRequest Delete policies, all-or-nothing. A key with no policy is ignored.
+type McpToolPolicyDeleteRequest struct {
+	// Policies The policies to delete.
+	Policies []McpToolPolicyKey `json:"policies"`
+}
+
+// McpToolPolicyFallback What a call that matches no allowed parameter set gets.
+type McpToolPolicyFallback string
+
+// McpToolPolicyFits The server lists the tool, and its input schema fits every parameter the policy names.
+type McpToolPolicyFits struct {
+	// Kind Fit kind.
+	Kind McpToolPolicyFitsKind `json:"kind"`
+}
+
+// McpToolPolicyFitsKind Fit kind.
+type McpToolPolicyFitsKind string
+
+// McpToolPolicyKey Which policy: a tool of one of the org's MCP server instances.
+type McpToolPolicyKey struct {
+	// McpServerId The MCP server instance.
+	McpServerId openapi_types.UUID `json:"mcp_server_id"`
+
+	// ToolName The tool's name as the server lists it, without the bot-facing prefix.
+	ToolName string `json:"tool_name"`
+}
+
+// McpToolPolicyListResponse Every parameter-set policy of the bot, by server slug then tool name.
+type McpToolPolicyListResponse struct {
+	// Policies The bot's policies.
+	Policies []McpToolPolicyResponse `json:"policies"`
+}
+
+// McpToolPolicyNotListed The server has no tool listing yet, so the fit cannot be told.
+type McpToolPolicyNotListed struct {
+	// Kind Fit kind.
+	Kind McpToolPolicyNotListedKind `json:"kind"`
+}
+
+// McpToolPolicyNotListedKind Fit kind.
+type McpToolPolicyNotListedKind string
+
+// McpToolPolicyResponse One saved policy, with whether it still fits its tool.
+type McpToolPolicyResponse struct {
+	// BotMcpToolPolicyId The policy's id.
+	BotMcpToolPolicyId string `json:"bot_mcp_tool_policy_id"`
+
+	// CreatedAt When it was first saved.
+	CreatedAt time.Time `json:"created_at"`
+
+	// Enabled False pauses it: every call is allowed.
+	Enabled bool `json:"enabled"`
+
+	// Fallback What a call that matches no allowed parameter set gets.
+	Fallback McpToolPolicyFallback `json:"fallback"`
+
+	// Fit Whether the policy still fits the tool's schema.
+	Fit McpToolPolicyResponse_Fit `json:"fit"`
+
+	// McpServerId The MCP server instance.
+	McpServerId string `json:"mcp_server_id"`
+
+	// Revision Opaque version; send it back as expected_revision.
+	Revision int64 `json:"revision"`
+
+	// Rules The rules of a parameter-set policy: the shape of ``bot_mcp_tool_policies.rules``.
+	Rules McpToolParameterRulesOutput `json:"rules"`
+
+	// ServerName The server's display name.
+	ServerName string `json:"server_name"`
+
+	// ServerSlug The server's slug.
+	ServerSlug string `json:"server_slug"`
+
+	// ToolName The tool's name as the server lists it.
+	ToolName string `json:"tool_name"`
+
+	// UpdatedAt When it last changed.
+	UpdatedAt time.Time `json:"updated_at"`
+
+	// UpdatedByActorId Who last wrote it.
+	UpdatedByActorId *string `json:"updated_by_actor_id"`
+
+	// UpdatedByActorType Kind of principal that last wrote it.
+	UpdatedByActorType *ActorType `json:"updated_by_actor_type"`
+}
+
+// McpToolPolicyResponse_Fit Whether the policy still fits the tool's schema.
+type McpToolPolicyResponse_Fit struct {
+	union json.RawMessage
+}
+
+// McpToolPolicySchemaMismatch The tool's input schema no longer fits these parameters: stale, calls are blocked.
+type McpToolPolicySchemaMismatch struct {
+	// Kind Fit kind.
+	Kind McpToolPolicySchemaMismatchKind `json:"kind"`
+
+	// Parameters The policy's parameters the schema no longer fits.
+	Parameters []string `json:"parameters"`
+}
+
+// McpToolPolicySchemaMismatchKind Fit kind.
+type McpToolPolicySchemaMismatchKind string
+
+// McpToolPolicyToolMissing The server's listing no longer has the tool: stale, and calls through it are blocked.
+type McpToolPolicyToolMissing struct {
+	// Kind Fit kind.
+	Kind McpToolPolicyToolMissingKind `json:"kind"`
+}
+
+// McpToolPolicyToolMissingKind Fit kind.
+type McpToolPolicyToolMissingKind string
+
+// McpToolPolicyUpsert One policy to create or replace.
+type McpToolPolicyUpsert struct {
+	// Enabled False pauses it: every call is allowed.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// ExpectedRevision The revision this write replaces, from the last read; null to create a policy that must not exist yet. Any mismatch refuses the whole batch with 409.
+	ExpectedRevision *int64 `json:"expected_revision"`
+
+	// Fallback What a call that matches no allowed parameter set gets.
+	Fallback *McpToolPolicyFallback `json:"fallback,omitempty"`
+
+	// McpServerId The MCP server instance.
+	McpServerId openapi_types.UUID `json:"mcp_server_id"`
+
+	// Rules The rules of a parameter-set policy: the shape of ``bot_mcp_tool_policies.rules``.
+	Rules McpToolParameterRulesInput `json:"rules"`
+
+	// ToolName The tool's name as the server lists it, without the bot-facing prefix.
+	ToolName string `json:"tool_name"`
+}
+
+// McpToolPolicyUpsertRequest Create or replace policies, all-or-nothing. Each server and tool at most once.
+type McpToolPolicyUpsertRequest struct {
+	// Policies The policies to save.
+	Policies []McpToolPolicyUpsert `json:"policies"`
 }
 
 // McpToolRef A tool the platform serves over MCP, named, with the server it comes from.
@@ -9495,6 +9874,46 @@ type NotifyHumansAction struct {
 
 	// Recipients User ids to notify. Empty means the conversation's accountable human.
 	Recipients *[]string `json:"recipients,omitempty"`
+}
+
+// NumberRangeMatch A number between “minimum“ and “maximum“, both inclusive; at least one is set.
+type NumberRangeMatch struct {
+	// IntegerOnly Allow integers only.
+	IntegerOnly *bool `json:"integer_only,omitempty"`
+
+	// Kind Matcher kind.
+	Kind NumberRangeMatchKind `json:"kind"`
+
+	// Maximum Highest allowed value.
+	Maximum *NumberRangeMatch_Maximum `json:"maximum"`
+
+	// Minimum Lowest allowed value.
+	Minimum *NumberRangeMatch_Minimum `json:"minimum"`
+}
+
+// NumberRangeMatchKind Matcher kind.
+type NumberRangeMatchKind string
+
+// NumberRangeMatchMaximum0 defines model for .
+type NumberRangeMatchMaximum0 = int
+
+// NumberRangeMatchMaximum1 defines model for .
+type NumberRangeMatchMaximum1 = float32
+
+// NumberRangeMatch_Maximum Highest allowed value.
+type NumberRangeMatch_Maximum struct {
+	union json.RawMessage
+}
+
+// NumberRangeMatchMinimum0 defines model for .
+type NumberRangeMatchMinimum0 = int
+
+// NumberRangeMatchMinimum1 defines model for .
+type NumberRangeMatchMinimum1 = float32
+
+// NumberRangeMatch_Minimum Lowest allowed value.
+type NumberRangeMatch_Minimum struct {
+	union json.RawMessage
 }
 
 // ObservedState Operator's view of where a bot is in the reconciler phase pipeline.
@@ -13141,6 +13560,21 @@ type StorageMetrics struct {
 	Workspace *WorkspaceStorageMetrics `json:"workspace"`
 }
 
+// StringAllowListMatch One of these strings, compared exactly unless “ignore_case“ is set.
+type StringAllowListMatch struct {
+	// IgnoreCase Compare without regard to case or surrounding whitespace, as email addresses are (PlatDev #7030). Off by default: values are compared exactly.
+	IgnoreCase *bool `json:"ignore_case,omitempty"`
+
+	// Kind Matcher kind.
+	Kind StringAllowListMatchKind `json:"kind"`
+
+	// Values The allowed strings.
+	Values []string `json:"values"`
+}
+
+// StringAllowListMatchKind Matcher kind.
+type StringAllowListMatchKind string
+
 // SubcommandArgs The first argument is one of “subcommands“.
 //
 // With “then_glob“ set, exactly one more argument must follow, matching
@@ -15073,6 +15507,12 @@ type UpdateBotFilesV1OrgsOrgIdBotsBotSlugFilesPutJSONRequestBody = BotFileUpdate
 
 // SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody defines body for SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPut for application/json ContentType.
 type SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody = BotInboundMessagingUpdate
+
+// DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody defines body for DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete for application/json ContentType.
+type DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody = McpToolPolicyDeleteRequest
+
+// UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody defines body for UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut for application/json ContentType.
+type UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody = McpToolPolicyUpsertRequest
 
 // PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutJSONRequestBody defines body for PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePut for application/json ContentType.
 type PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutJSONRequestBody = BotModelSourceUpdate
@@ -19152,6 +19592,120 @@ func (t *EmailRecipientPolicy_Rules_Item) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsEnumMatchValues0 returns the union data inside the EnumMatch_Values_Item as a EnumMatchValues0
+func (t EnumMatch_Values_Item) AsEnumMatchValues0() (EnumMatchValues0, error) {
+	var body EnumMatchValues0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnumMatchValues0 overwrites any union data inside the EnumMatch_Values_Item as the provided EnumMatchValues0
+func (t *EnumMatch_Values_Item) FromEnumMatchValues0(v EnumMatchValues0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnumMatchValues0 performs a merge with any union data inside the EnumMatch_Values_Item, using the provided EnumMatchValues0
+func (t *EnumMatch_Values_Item) MergeEnumMatchValues0(v EnumMatchValues0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnumMatchValues1 returns the union data inside the EnumMatch_Values_Item as a EnumMatchValues1
+func (t EnumMatch_Values_Item) AsEnumMatchValues1() (EnumMatchValues1, error) {
+	var body EnumMatchValues1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnumMatchValues1 overwrites any union data inside the EnumMatch_Values_Item as the provided EnumMatchValues1
+func (t *EnumMatch_Values_Item) FromEnumMatchValues1(v EnumMatchValues1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnumMatchValues1 performs a merge with any union data inside the EnumMatch_Values_Item, using the provided EnumMatchValues1
+func (t *EnumMatch_Values_Item) MergeEnumMatchValues1(v EnumMatchValues1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnumMatchValues2 returns the union data inside the EnumMatch_Values_Item as a EnumMatchValues2
+func (t EnumMatch_Values_Item) AsEnumMatchValues2() (EnumMatchValues2, error) {
+	var body EnumMatchValues2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnumMatchValues2 overwrites any union data inside the EnumMatch_Values_Item as the provided EnumMatchValues2
+func (t *EnumMatch_Values_Item) FromEnumMatchValues2(v EnumMatchValues2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnumMatchValues2 performs a merge with any union data inside the EnumMatch_Values_Item, using the provided EnumMatchValues2
+func (t *EnumMatch_Values_Item) MergeEnumMatchValues2(v EnumMatchValues2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnumMatchValues3 returns the union data inside the EnumMatch_Values_Item as a EnumMatchValues3
+func (t EnumMatch_Values_Item) AsEnumMatchValues3() (EnumMatchValues3, error) {
+	var body EnumMatchValues3
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnumMatchValues3 overwrites any union data inside the EnumMatch_Values_Item as the provided EnumMatchValues3
+func (t *EnumMatch_Values_Item) FromEnumMatchValues3(v EnumMatchValues3) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnumMatchValues3 performs a merge with any union data inside the EnumMatch_Values_Item, using the provided EnumMatchValues3
+func (t *EnumMatch_Values_Item) MergeEnumMatchValues3(v EnumMatchValues3) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t EnumMatch_Values_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *EnumMatch_Values_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsAndBotFilterField returns the union data inside the FilterNodeBotFilterField as a AndBotFilterField
 func (t FilterNodeBotFilterField) AsAndBotFilterField() (AndBotFilterField, error) {
 	var body AndBotFilterField
@@ -20727,6 +21281,424 @@ func (t *ManagedRemoteMcpServerSummary_PricedTools) UnmarshalJSON(b []byte) erro
 	return err
 }
 
+// AsExactMatchInput returns the union data inside the McpAskConditionInput_Match as a ExactMatchInput
+func (t McpAskConditionInput_Match) AsExactMatchInput() (ExactMatchInput, error) {
+	var body ExactMatchInput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromExactMatchInput overwrites any union data inside the McpAskConditionInput_Match as the provided ExactMatchInput
+func (t *McpAskConditionInput_Match) FromExactMatchInput(v ExactMatchInput) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeExactMatchInput performs a merge with any union data inside the McpAskConditionInput_Match, using the provided ExactMatchInput
+func (t *McpAskConditionInput_Match) MergeExactMatchInput(v ExactMatchInput) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIntMatch returns the union data inside the McpAskConditionInput_Match as a IntMatch
+func (t McpAskConditionInput_Match) AsIntMatch() (IntMatch, error) {
+	var body IntMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIntMatch overwrites any union data inside the McpAskConditionInput_Match as the provided IntMatch
+func (t *McpAskConditionInput_Match) FromIntMatch(v IntMatch) error {
+	v.Kind = "int"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIntMatch performs a merge with any union data inside the McpAskConditionInput_Match, using the provided IntMatch
+func (t *McpAskConditionInput_Match) MergeIntMatch(v IntMatch) error {
+	v.Kind = "int"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnumMatch returns the union data inside the McpAskConditionInput_Match as a EnumMatch
+func (t McpAskConditionInput_Match) AsEnumMatch() (EnumMatch, error) {
+	var body EnumMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnumMatch overwrites any union data inside the McpAskConditionInput_Match as the provided EnumMatch
+func (t *McpAskConditionInput_Match) FromEnumMatch(v EnumMatch) error {
+	v.Kind = "enum"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnumMatch performs a merge with any union data inside the McpAskConditionInput_Match, using the provided EnumMatch
+func (t *McpAskConditionInput_Match) MergeEnumMatch(v EnumMatch) error {
+	v.Kind = "enum"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsStringAllowListMatch returns the union data inside the McpAskConditionInput_Match as a StringAllowListMatch
+func (t McpAskConditionInput_Match) AsStringAllowListMatch() (StringAllowListMatch, error) {
+	var body StringAllowListMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromStringAllowListMatch overwrites any union data inside the McpAskConditionInput_Match as the provided StringAllowListMatch
+func (t *McpAskConditionInput_Match) FromStringAllowListMatch(v StringAllowListMatch) error {
+	v.Kind = "string_allow_list"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeStringAllowListMatch performs a merge with any union data inside the McpAskConditionInput_Match, using the provided StringAllowListMatch
+func (t *McpAskConditionInput_Match) MergeStringAllowListMatch(v StringAllowListMatch) error {
+	v.Kind = "string_allow_list"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNumberRangeMatch returns the union data inside the McpAskConditionInput_Match as a NumberRangeMatch
+func (t McpAskConditionInput_Match) AsNumberRangeMatch() (NumberRangeMatch, error) {
+	var body NumberRangeMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNumberRangeMatch overwrites any union data inside the McpAskConditionInput_Match as the provided NumberRangeMatch
+func (t *McpAskConditionInput_Match) FromNumberRangeMatch(v NumberRangeMatch) error {
+	v.Kind = "number_range"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNumberRangeMatch performs a merge with any union data inside the McpAskConditionInput_Match, using the provided NumberRangeMatch
+func (t *McpAskConditionInput_Match) MergeNumberRangeMatch(v NumberRangeMatch) error {
+	v.Kind = "number_range"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAnyMatch returns the union data inside the McpAskConditionInput_Match as a AnyMatch
+func (t McpAskConditionInput_Match) AsAnyMatch() (AnyMatch, error) {
+	var body AnyMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAnyMatch overwrites any union data inside the McpAskConditionInput_Match as the provided AnyMatch
+func (t *McpAskConditionInput_Match) FromAnyMatch(v AnyMatch) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAnyMatch performs a merge with any union data inside the McpAskConditionInput_Match, using the provided AnyMatch
+func (t *McpAskConditionInput_Match) MergeAnyMatch(v AnyMatch) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t McpAskConditionInput_Match) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t McpAskConditionInput_Match) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "any":
+		return t.AsAnyMatch()
+	case "enum":
+		return t.AsEnumMatch()
+	case "exact":
+		return t.AsExactMatchInput()
+	case "int":
+		return t.AsIntMatch()
+	case "number_range":
+		return t.AsNumberRangeMatch()
+	case "string_allow_list":
+		return t.AsStringAllowListMatch()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t McpAskConditionInput_Match) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *McpAskConditionInput_Match) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsExactMatchOutput returns the union data inside the McpAskConditionOutput_Match as a ExactMatchOutput
+func (t McpAskConditionOutput_Match) AsExactMatchOutput() (ExactMatchOutput, error) {
+	var body ExactMatchOutput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromExactMatchOutput overwrites any union data inside the McpAskConditionOutput_Match as the provided ExactMatchOutput
+func (t *McpAskConditionOutput_Match) FromExactMatchOutput(v ExactMatchOutput) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeExactMatchOutput performs a merge with any union data inside the McpAskConditionOutput_Match, using the provided ExactMatchOutput
+func (t *McpAskConditionOutput_Match) MergeExactMatchOutput(v ExactMatchOutput) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIntMatch returns the union data inside the McpAskConditionOutput_Match as a IntMatch
+func (t McpAskConditionOutput_Match) AsIntMatch() (IntMatch, error) {
+	var body IntMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIntMatch overwrites any union data inside the McpAskConditionOutput_Match as the provided IntMatch
+func (t *McpAskConditionOutput_Match) FromIntMatch(v IntMatch) error {
+	v.Kind = "int"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIntMatch performs a merge with any union data inside the McpAskConditionOutput_Match, using the provided IntMatch
+func (t *McpAskConditionOutput_Match) MergeIntMatch(v IntMatch) error {
+	v.Kind = "int"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnumMatch returns the union data inside the McpAskConditionOutput_Match as a EnumMatch
+func (t McpAskConditionOutput_Match) AsEnumMatch() (EnumMatch, error) {
+	var body EnumMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnumMatch overwrites any union data inside the McpAskConditionOutput_Match as the provided EnumMatch
+func (t *McpAskConditionOutput_Match) FromEnumMatch(v EnumMatch) error {
+	v.Kind = "enum"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnumMatch performs a merge with any union data inside the McpAskConditionOutput_Match, using the provided EnumMatch
+func (t *McpAskConditionOutput_Match) MergeEnumMatch(v EnumMatch) error {
+	v.Kind = "enum"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsStringAllowListMatch returns the union data inside the McpAskConditionOutput_Match as a StringAllowListMatch
+func (t McpAskConditionOutput_Match) AsStringAllowListMatch() (StringAllowListMatch, error) {
+	var body StringAllowListMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromStringAllowListMatch overwrites any union data inside the McpAskConditionOutput_Match as the provided StringAllowListMatch
+func (t *McpAskConditionOutput_Match) FromStringAllowListMatch(v StringAllowListMatch) error {
+	v.Kind = "string_allow_list"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeStringAllowListMatch performs a merge with any union data inside the McpAskConditionOutput_Match, using the provided StringAllowListMatch
+func (t *McpAskConditionOutput_Match) MergeStringAllowListMatch(v StringAllowListMatch) error {
+	v.Kind = "string_allow_list"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNumberRangeMatch returns the union data inside the McpAskConditionOutput_Match as a NumberRangeMatch
+func (t McpAskConditionOutput_Match) AsNumberRangeMatch() (NumberRangeMatch, error) {
+	var body NumberRangeMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNumberRangeMatch overwrites any union data inside the McpAskConditionOutput_Match as the provided NumberRangeMatch
+func (t *McpAskConditionOutput_Match) FromNumberRangeMatch(v NumberRangeMatch) error {
+	v.Kind = "number_range"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNumberRangeMatch performs a merge with any union data inside the McpAskConditionOutput_Match, using the provided NumberRangeMatch
+func (t *McpAskConditionOutput_Match) MergeNumberRangeMatch(v NumberRangeMatch) error {
+	v.Kind = "number_range"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAnyMatch returns the union data inside the McpAskConditionOutput_Match as a AnyMatch
+func (t McpAskConditionOutput_Match) AsAnyMatch() (AnyMatch, error) {
+	var body AnyMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAnyMatch overwrites any union data inside the McpAskConditionOutput_Match as the provided AnyMatch
+func (t *McpAskConditionOutput_Match) FromAnyMatch(v AnyMatch) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAnyMatch performs a merge with any union data inside the McpAskConditionOutput_Match, using the provided AnyMatch
+func (t *McpAskConditionOutput_Match) MergeAnyMatch(v AnyMatch) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t McpAskConditionOutput_Match) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t McpAskConditionOutput_Match) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "any":
+		return t.AsAnyMatch()
+	case "enum":
+		return t.AsEnumMatch()
+	case "exact":
+		return t.AsExactMatchOutput()
+	case "int":
+		return t.AsIntMatch()
+	case "number_range":
+		return t.AsNumberRangeMatch()
+	case "string_allow_list":
+		return t.AsStringAllowListMatch()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t McpAskConditionOutput_Match) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *McpAskConditionOutput_Match) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsVerbatimHeaderScheme returns the union data inside the McpCatalogFormFieldTarget_Scheme as a VerbatimHeaderScheme
 func (t McpCatalogFormFieldTarget_Scheme) AsVerbatimHeaderScheme() (VerbatimHeaderScheme, error) {
 	var body VerbatimHeaderScheme
@@ -20935,6 +21907,424 @@ func (t *McpConnectRequestState_ConnectAttempt) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsExactMatchInput returns the union data inside the McpParameterRuleInput_Match as a ExactMatchInput
+func (t McpParameterRuleInput_Match) AsExactMatchInput() (ExactMatchInput, error) {
+	var body ExactMatchInput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromExactMatchInput overwrites any union data inside the McpParameterRuleInput_Match as the provided ExactMatchInput
+func (t *McpParameterRuleInput_Match) FromExactMatchInput(v ExactMatchInput) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeExactMatchInput performs a merge with any union data inside the McpParameterRuleInput_Match, using the provided ExactMatchInput
+func (t *McpParameterRuleInput_Match) MergeExactMatchInput(v ExactMatchInput) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIntMatch returns the union data inside the McpParameterRuleInput_Match as a IntMatch
+func (t McpParameterRuleInput_Match) AsIntMatch() (IntMatch, error) {
+	var body IntMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIntMatch overwrites any union data inside the McpParameterRuleInput_Match as the provided IntMatch
+func (t *McpParameterRuleInput_Match) FromIntMatch(v IntMatch) error {
+	v.Kind = "int"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIntMatch performs a merge with any union data inside the McpParameterRuleInput_Match, using the provided IntMatch
+func (t *McpParameterRuleInput_Match) MergeIntMatch(v IntMatch) error {
+	v.Kind = "int"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnumMatch returns the union data inside the McpParameterRuleInput_Match as a EnumMatch
+func (t McpParameterRuleInput_Match) AsEnumMatch() (EnumMatch, error) {
+	var body EnumMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnumMatch overwrites any union data inside the McpParameterRuleInput_Match as the provided EnumMatch
+func (t *McpParameterRuleInput_Match) FromEnumMatch(v EnumMatch) error {
+	v.Kind = "enum"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnumMatch performs a merge with any union data inside the McpParameterRuleInput_Match, using the provided EnumMatch
+func (t *McpParameterRuleInput_Match) MergeEnumMatch(v EnumMatch) error {
+	v.Kind = "enum"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsStringAllowListMatch returns the union data inside the McpParameterRuleInput_Match as a StringAllowListMatch
+func (t McpParameterRuleInput_Match) AsStringAllowListMatch() (StringAllowListMatch, error) {
+	var body StringAllowListMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromStringAllowListMatch overwrites any union data inside the McpParameterRuleInput_Match as the provided StringAllowListMatch
+func (t *McpParameterRuleInput_Match) FromStringAllowListMatch(v StringAllowListMatch) error {
+	v.Kind = "string_allow_list"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeStringAllowListMatch performs a merge with any union data inside the McpParameterRuleInput_Match, using the provided StringAllowListMatch
+func (t *McpParameterRuleInput_Match) MergeStringAllowListMatch(v StringAllowListMatch) error {
+	v.Kind = "string_allow_list"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNumberRangeMatch returns the union data inside the McpParameterRuleInput_Match as a NumberRangeMatch
+func (t McpParameterRuleInput_Match) AsNumberRangeMatch() (NumberRangeMatch, error) {
+	var body NumberRangeMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNumberRangeMatch overwrites any union data inside the McpParameterRuleInput_Match as the provided NumberRangeMatch
+func (t *McpParameterRuleInput_Match) FromNumberRangeMatch(v NumberRangeMatch) error {
+	v.Kind = "number_range"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNumberRangeMatch performs a merge with any union data inside the McpParameterRuleInput_Match, using the provided NumberRangeMatch
+func (t *McpParameterRuleInput_Match) MergeNumberRangeMatch(v NumberRangeMatch) error {
+	v.Kind = "number_range"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAnyMatch returns the union data inside the McpParameterRuleInput_Match as a AnyMatch
+func (t McpParameterRuleInput_Match) AsAnyMatch() (AnyMatch, error) {
+	var body AnyMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAnyMatch overwrites any union data inside the McpParameterRuleInput_Match as the provided AnyMatch
+func (t *McpParameterRuleInput_Match) FromAnyMatch(v AnyMatch) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAnyMatch performs a merge with any union data inside the McpParameterRuleInput_Match, using the provided AnyMatch
+func (t *McpParameterRuleInput_Match) MergeAnyMatch(v AnyMatch) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t McpParameterRuleInput_Match) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t McpParameterRuleInput_Match) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "any":
+		return t.AsAnyMatch()
+	case "enum":
+		return t.AsEnumMatch()
+	case "exact":
+		return t.AsExactMatchInput()
+	case "int":
+		return t.AsIntMatch()
+	case "number_range":
+		return t.AsNumberRangeMatch()
+	case "string_allow_list":
+		return t.AsStringAllowListMatch()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t McpParameterRuleInput_Match) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *McpParameterRuleInput_Match) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsExactMatchOutput returns the union data inside the McpParameterRuleOutput_Match as a ExactMatchOutput
+func (t McpParameterRuleOutput_Match) AsExactMatchOutput() (ExactMatchOutput, error) {
+	var body ExactMatchOutput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromExactMatchOutput overwrites any union data inside the McpParameterRuleOutput_Match as the provided ExactMatchOutput
+func (t *McpParameterRuleOutput_Match) FromExactMatchOutput(v ExactMatchOutput) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeExactMatchOutput performs a merge with any union data inside the McpParameterRuleOutput_Match, using the provided ExactMatchOutput
+func (t *McpParameterRuleOutput_Match) MergeExactMatchOutput(v ExactMatchOutput) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIntMatch returns the union data inside the McpParameterRuleOutput_Match as a IntMatch
+func (t McpParameterRuleOutput_Match) AsIntMatch() (IntMatch, error) {
+	var body IntMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIntMatch overwrites any union data inside the McpParameterRuleOutput_Match as the provided IntMatch
+func (t *McpParameterRuleOutput_Match) FromIntMatch(v IntMatch) error {
+	v.Kind = "int"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIntMatch performs a merge with any union data inside the McpParameterRuleOutput_Match, using the provided IntMatch
+func (t *McpParameterRuleOutput_Match) MergeIntMatch(v IntMatch) error {
+	v.Kind = "int"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnumMatch returns the union data inside the McpParameterRuleOutput_Match as a EnumMatch
+func (t McpParameterRuleOutput_Match) AsEnumMatch() (EnumMatch, error) {
+	var body EnumMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnumMatch overwrites any union data inside the McpParameterRuleOutput_Match as the provided EnumMatch
+func (t *McpParameterRuleOutput_Match) FromEnumMatch(v EnumMatch) error {
+	v.Kind = "enum"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnumMatch performs a merge with any union data inside the McpParameterRuleOutput_Match, using the provided EnumMatch
+func (t *McpParameterRuleOutput_Match) MergeEnumMatch(v EnumMatch) error {
+	v.Kind = "enum"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsStringAllowListMatch returns the union data inside the McpParameterRuleOutput_Match as a StringAllowListMatch
+func (t McpParameterRuleOutput_Match) AsStringAllowListMatch() (StringAllowListMatch, error) {
+	var body StringAllowListMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromStringAllowListMatch overwrites any union data inside the McpParameterRuleOutput_Match as the provided StringAllowListMatch
+func (t *McpParameterRuleOutput_Match) FromStringAllowListMatch(v StringAllowListMatch) error {
+	v.Kind = "string_allow_list"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeStringAllowListMatch performs a merge with any union data inside the McpParameterRuleOutput_Match, using the provided StringAllowListMatch
+func (t *McpParameterRuleOutput_Match) MergeStringAllowListMatch(v StringAllowListMatch) error {
+	v.Kind = "string_allow_list"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNumberRangeMatch returns the union data inside the McpParameterRuleOutput_Match as a NumberRangeMatch
+func (t McpParameterRuleOutput_Match) AsNumberRangeMatch() (NumberRangeMatch, error) {
+	var body NumberRangeMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNumberRangeMatch overwrites any union data inside the McpParameterRuleOutput_Match as the provided NumberRangeMatch
+func (t *McpParameterRuleOutput_Match) FromNumberRangeMatch(v NumberRangeMatch) error {
+	v.Kind = "number_range"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNumberRangeMatch performs a merge with any union data inside the McpParameterRuleOutput_Match, using the provided NumberRangeMatch
+func (t *McpParameterRuleOutput_Match) MergeNumberRangeMatch(v NumberRangeMatch) error {
+	v.Kind = "number_range"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAnyMatch returns the union data inside the McpParameterRuleOutput_Match as a AnyMatch
+func (t McpParameterRuleOutput_Match) AsAnyMatch() (AnyMatch, error) {
+	var body AnyMatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAnyMatch overwrites any union data inside the McpParameterRuleOutput_Match as the provided AnyMatch
+func (t *McpParameterRuleOutput_Match) FromAnyMatch(v AnyMatch) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAnyMatch performs a merge with any union data inside the McpParameterRuleOutput_Match, using the provided AnyMatch
+func (t *McpParameterRuleOutput_Match) MergeAnyMatch(v AnyMatch) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t McpParameterRuleOutput_Match) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t McpParameterRuleOutput_Match) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "any":
+		return t.AsAnyMatch()
+	case "enum":
+		return t.AsEnumMatch()
+	case "exact":
+		return t.AsExactMatchOutput()
+	case "int":
+		return t.AsIntMatch()
+	case "number_range":
+		return t.AsNumberRangeMatch()
+	case "string_allow_list":
+		return t.AsStringAllowListMatch()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t McpParameterRuleOutput_Match) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *McpParameterRuleOutput_Match) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsComposioOAuthConnect returns the union data inside the McpServerCatalogEntry_ConnectMethod as a ComposioOAuthConnect
 func (t McpServerCatalogEntry_ConnectMethod) AsComposioOAuthConnect() (ComposioOAuthConnect, error) {
 	var body ComposioOAuthConnect
@@ -21139,6 +22529,155 @@ func (t McpServerUpdate_SecretHeaderSchemes_AdditionalProperties) MarshalJSON() 
 }
 
 func (t *McpServerUpdate_SecretHeaderSchemes_AdditionalProperties) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsMcpToolPolicyFits returns the union data inside the McpToolPolicyResponse_Fit as a McpToolPolicyFits
+func (t McpToolPolicyResponse_Fit) AsMcpToolPolicyFits() (McpToolPolicyFits, error) {
+	var body McpToolPolicyFits
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMcpToolPolicyFits overwrites any union data inside the McpToolPolicyResponse_Fit as the provided McpToolPolicyFits
+func (t *McpToolPolicyResponse_Fit) FromMcpToolPolicyFits(v McpToolPolicyFits) error {
+	v.Kind = "fits"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMcpToolPolicyFits performs a merge with any union data inside the McpToolPolicyResponse_Fit, using the provided McpToolPolicyFits
+func (t *McpToolPolicyResponse_Fit) MergeMcpToolPolicyFits(v McpToolPolicyFits) error {
+	v.Kind = "fits"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsMcpToolPolicyToolMissing returns the union data inside the McpToolPolicyResponse_Fit as a McpToolPolicyToolMissing
+func (t McpToolPolicyResponse_Fit) AsMcpToolPolicyToolMissing() (McpToolPolicyToolMissing, error) {
+	var body McpToolPolicyToolMissing
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMcpToolPolicyToolMissing overwrites any union data inside the McpToolPolicyResponse_Fit as the provided McpToolPolicyToolMissing
+func (t *McpToolPolicyResponse_Fit) FromMcpToolPolicyToolMissing(v McpToolPolicyToolMissing) error {
+	v.Kind = "tool_missing"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMcpToolPolicyToolMissing performs a merge with any union data inside the McpToolPolicyResponse_Fit, using the provided McpToolPolicyToolMissing
+func (t *McpToolPolicyResponse_Fit) MergeMcpToolPolicyToolMissing(v McpToolPolicyToolMissing) error {
+	v.Kind = "tool_missing"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsMcpToolPolicySchemaMismatch returns the union data inside the McpToolPolicyResponse_Fit as a McpToolPolicySchemaMismatch
+func (t McpToolPolicyResponse_Fit) AsMcpToolPolicySchemaMismatch() (McpToolPolicySchemaMismatch, error) {
+	var body McpToolPolicySchemaMismatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMcpToolPolicySchemaMismatch overwrites any union data inside the McpToolPolicyResponse_Fit as the provided McpToolPolicySchemaMismatch
+func (t *McpToolPolicyResponse_Fit) FromMcpToolPolicySchemaMismatch(v McpToolPolicySchemaMismatch) error {
+	v.Kind = "schema_mismatch"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMcpToolPolicySchemaMismatch performs a merge with any union data inside the McpToolPolicyResponse_Fit, using the provided McpToolPolicySchemaMismatch
+func (t *McpToolPolicyResponse_Fit) MergeMcpToolPolicySchemaMismatch(v McpToolPolicySchemaMismatch) error {
+	v.Kind = "schema_mismatch"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsMcpToolPolicyNotListed returns the union data inside the McpToolPolicyResponse_Fit as a McpToolPolicyNotListed
+func (t McpToolPolicyResponse_Fit) AsMcpToolPolicyNotListed() (McpToolPolicyNotListed, error) {
+	var body McpToolPolicyNotListed
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMcpToolPolicyNotListed overwrites any union data inside the McpToolPolicyResponse_Fit as the provided McpToolPolicyNotListed
+func (t *McpToolPolicyResponse_Fit) FromMcpToolPolicyNotListed(v McpToolPolicyNotListed) error {
+	v.Kind = "not_listed"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMcpToolPolicyNotListed performs a merge with any union data inside the McpToolPolicyResponse_Fit, using the provided McpToolPolicyNotListed
+func (t *McpToolPolicyResponse_Fit) MergeMcpToolPolicyNotListed(v McpToolPolicyNotListed) error {
+	v.Kind = "not_listed"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t McpToolPolicyResponse_Fit) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t McpToolPolicyResponse_Fit) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "fits":
+		return t.AsMcpToolPolicyFits()
+	case "not_listed":
+		return t.AsMcpToolPolicyNotListed()
+	case "schema_mismatch":
+		return t.AsMcpToolPolicySchemaMismatch()
+	case "tool_missing":
+		return t.AsMcpToolPolicyToolMissing()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t McpToolPolicyResponse_Fit) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *McpToolPolicyResponse_Fit) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -21352,6 +22891,130 @@ func (t NativeBotConfig_ResourceBudgets) MarshalJSON() ([]byte, error) {
 }
 
 func (t *NativeBotConfig_ResourceBudgets) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsNumberRangeMatchMaximum0 returns the union data inside the NumberRangeMatch_Maximum as a NumberRangeMatchMaximum0
+func (t NumberRangeMatch_Maximum) AsNumberRangeMatchMaximum0() (NumberRangeMatchMaximum0, error) {
+	var body NumberRangeMatchMaximum0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNumberRangeMatchMaximum0 overwrites any union data inside the NumberRangeMatch_Maximum as the provided NumberRangeMatchMaximum0
+func (t *NumberRangeMatch_Maximum) FromNumberRangeMatchMaximum0(v NumberRangeMatchMaximum0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNumberRangeMatchMaximum0 performs a merge with any union data inside the NumberRangeMatch_Maximum, using the provided NumberRangeMatchMaximum0
+func (t *NumberRangeMatch_Maximum) MergeNumberRangeMatchMaximum0(v NumberRangeMatchMaximum0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNumberRangeMatchMaximum1 returns the union data inside the NumberRangeMatch_Maximum as a NumberRangeMatchMaximum1
+func (t NumberRangeMatch_Maximum) AsNumberRangeMatchMaximum1() (NumberRangeMatchMaximum1, error) {
+	var body NumberRangeMatchMaximum1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNumberRangeMatchMaximum1 overwrites any union data inside the NumberRangeMatch_Maximum as the provided NumberRangeMatchMaximum1
+func (t *NumberRangeMatch_Maximum) FromNumberRangeMatchMaximum1(v NumberRangeMatchMaximum1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNumberRangeMatchMaximum1 performs a merge with any union data inside the NumberRangeMatch_Maximum, using the provided NumberRangeMatchMaximum1
+func (t *NumberRangeMatch_Maximum) MergeNumberRangeMatchMaximum1(v NumberRangeMatchMaximum1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t NumberRangeMatch_Maximum) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *NumberRangeMatch_Maximum) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsNumberRangeMatchMinimum0 returns the union data inside the NumberRangeMatch_Minimum as a NumberRangeMatchMinimum0
+func (t NumberRangeMatch_Minimum) AsNumberRangeMatchMinimum0() (NumberRangeMatchMinimum0, error) {
+	var body NumberRangeMatchMinimum0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNumberRangeMatchMinimum0 overwrites any union data inside the NumberRangeMatch_Minimum as the provided NumberRangeMatchMinimum0
+func (t *NumberRangeMatch_Minimum) FromNumberRangeMatchMinimum0(v NumberRangeMatchMinimum0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNumberRangeMatchMinimum0 performs a merge with any union data inside the NumberRangeMatch_Minimum, using the provided NumberRangeMatchMinimum0
+func (t *NumberRangeMatch_Minimum) MergeNumberRangeMatchMinimum0(v NumberRangeMatchMinimum0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNumberRangeMatchMinimum1 returns the union data inside the NumberRangeMatch_Minimum as a NumberRangeMatchMinimum1
+func (t NumberRangeMatch_Minimum) AsNumberRangeMatchMinimum1() (NumberRangeMatchMinimum1, error) {
+	var body NumberRangeMatchMinimum1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNumberRangeMatchMinimum1 overwrites any union data inside the NumberRangeMatch_Minimum as the provided NumberRangeMatchMinimum1
+func (t *NumberRangeMatch_Minimum) FromNumberRangeMatchMinimum1(v NumberRangeMatchMinimum1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNumberRangeMatchMinimum1 performs a merge with any union data inside the NumberRangeMatch_Minimum, using the provided NumberRangeMatchMinimum1
+func (t *NumberRangeMatch_Minimum) MergeNumberRangeMatchMinimum1(v NumberRangeMatchMinimum1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t NumberRangeMatch_Minimum) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *NumberRangeMatch_Minimum) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -26219,6 +27882,19 @@ type ClientInterface interface {
 
 	SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPut(ctx context.Context, orgId string, botSlug string, body SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBody request with any body
+	DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete(ctx context.Context, orgId string, botSlug string, body DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet request
+	ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBody request with any body
+	UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut(ctx context.Context, orgId string, botSlug string, body UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBody request with any body
 	PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -27244,6 +28920,66 @@ func (c *Client) SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessag
 
 func (c *Client) SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPut(ctx context.Context, orgId string, botSlug string, body SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutRequest(c.Server, orgId, botSlug, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequestWithBody(c.Server, orgId, botSlug, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete(ctx context.Context, orgId string, botSlug string, body DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequest(c.Server, orgId, botSlug, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetRequest(c.Server, orgId, botSlug)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequestWithBody(c.Server, orgId, botSlug, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut(ctx context.Context, orgId string, botSlug string, body UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequest(c.Server, orgId, botSlug, body)
 	if err != nil {
 		return nil, err
 	}
@@ -31068,6 +32804,155 @@ func NewSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutReq
 	}
 
 	operationPath := fmt.Sprintf("/v1/orgs/%s/bots/%s/inbound-bot-messaging", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequest calls the generic DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete builder with application/json body
+func NewDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequest(server string, orgId string, botSlug string, body DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequestWithBody(server, orgId, botSlug, "application/json", bodyReader)
+}
+
+// NewDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequestWithBody generates requests for DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete with any type of body
+func NewDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequestWithBody(server string, orgId string, botSlug string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "bot_slug", runtime.ParamLocationPath, botSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bots/%s/mcp-tool-policies", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetRequest generates requests for ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet
+func NewListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetRequest(server string, orgId string, botSlug string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "bot_slug", runtime.ParamLocationPath, botSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bots/%s/mcp-tool-policies", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequest calls the generic UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut builder with application/json body
+func NewUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequest(server string, orgId string, botSlug string, body UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequestWithBody(server, orgId, botSlug, "application/json", bodyReader)
+}
+
+// NewUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequestWithBody generates requests for UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut with any type of body
+func NewUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequestWithBody(server string, orgId string, botSlug string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "bot_slug", runtime.ParamLocationPath, botSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bots/%s/mcp-tool-policies", pathParam0, pathParam1)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -37682,6 +39567,19 @@ type ClientWithResponsesInterface interface {
 
 	SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutWithResponse(ctx context.Context, orgId string, botSlug string, body SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody, reqEditors ...RequestEditorFn) (*SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse, error)
 
+	// DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBodyWithResponse request with any body
+	DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse, error)
+
+	DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithResponse(ctx context.Context, orgId string, botSlug string, body DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse, error)
+
+	// ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetWithResponse request
+	ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse, error)
+
+	// UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBodyWithResponse request with any body
+	UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error)
+
+	UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithResponse(ctx context.Context, orgId string, botSlug string, body UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error)
+
 	// PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBodyWithResponse request with any body
 	PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutResponse, error)
 
@@ -38916,6 +40814,75 @@ func (r SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutRes
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *McpToolPolicyListResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *McpToolPolicyListResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *McpToolPolicyListResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -42211,6 +44178,49 @@ func (c *ClientWithResponses) SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInb
 	return ParseSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse(rsp)
 }
 
+// DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBodyWithResponse request with arbitrary body returning *DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse
+func (c *ClientWithResponses) DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse, error) {
+	rsp, err := c.DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse(rsp)
+}
+
+func (c *ClientWithResponses) DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithResponse(ctx context.Context, orgId string, botSlug string, body DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse, error) {
+	rsp, err := c.DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete(ctx, orgId, botSlug, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse(rsp)
+}
+
+// ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetWithResponse request returning *ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse
+func (c *ClientWithResponses) ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse, error) {
+	rsp, err := c.ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet(ctx, orgId, botSlug, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse(rsp)
+}
+
+// UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBodyWithResponse request with arbitrary body returning *UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse
+func (c *ClientWithResponses) UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error) {
+	rsp, err := c.UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse(rsp)
+}
+
+func (c *ClientWithResponses) UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithResponse(ctx context.Context, orgId string, botSlug string, body UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error) {
+	rsp, err := c.UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut(ctx, orgId, botSlug, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse(rsp)
+}
+
 // PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBodyWithResponse request with arbitrary body returning *PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutResponse
 func (c *ClientWithResponses) PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutResponse, error) {
 	rsp, err := c.PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
@@ -44927,6 +46937,105 @@ func ParseSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutR
 		var dest struct {
 			union json.RawMessage
 		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse parses an HTTP response from a DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithResponse call
+func ParseDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse(rsp *http.Response) (*DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest McpToolPolicyListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse parses an HTTP response from a ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetWithResponse call
+func ParseListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse(rsp *http.Response) (*ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest McpToolPolicyListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse parses an HTTP response from a UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithResponse call
+func ParseUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse(rsp *http.Response) (*UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest McpToolPolicyListResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

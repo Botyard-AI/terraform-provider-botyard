@@ -25,6 +25,8 @@ walks through a first configuration.
 | `botyard_bot_skill_assignment` | Which skills are assigned to a bot | — |
 | `botyard_bot_tool_assignment` | Which tools are assigned to a bot | — |
 | `botyard_bot_tool_policy` | Which `send_email`, `sudo_exec` and `process_start` calls a bot may make (Enterprise) | — |
+| `botyard_bot_mcp_tool_policy` | Allowed parameter sets and approval rules for one MCP server tool on a bot | — |
+| `botyard_bot_tool_policy_settings` | Whether a bot may request MCP tool policy changes for human approval | — |
 | `botyard_bot_workload_identity` | An OIDC workload identity (issuer, subject, audience) a self-hosted bot's runtime authenticates with instead of an enrolled device | — |
 | `botyard_skill` | An organization skill and its files | — |
 | `botyard_mcp_server` | An organization MCP server | [MCP setup templates](https://docs.botyard.io/docs/mcp-setup-templates) |

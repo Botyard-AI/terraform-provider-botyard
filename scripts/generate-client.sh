@@ -44,10 +44,8 @@ KEEP_TAGS=(bots mcp-servers secret-policies skills bot-tools credentials tools b
 #     endpoints — preview, pause/resume, trigger, run history/summaries and the
 #     command-run trigger/listing — are actions, not desired state, so they are
 #     dropped.
-#   - The bot-tool-policies tag backs botyard_bot_tool_policy (list, upsert,
-#     delete). The /try and /replay dry-runs are imperative checks, not desired
-#     state. The parameter-set MCP tool policies (/mcp-tool-policies) share the
-#     tag but are a different resource that is not built yet.
+#   - The bot-tool-policies tag backs builtin and MCP policies and settings.
+#     Only /try and /replay are imperative checks rather than desired state.
 #   - The bot-access tag backs only botyard_bot.inbound_bot_messaging (PUT
 #     /inbound-bot-messaging). The bot's people access mode and its member
 #     lists share the tag but are not managed by the provider yet, so their
@@ -85,7 +83,6 @@ EXCLUDE_PATHS=(
   "/v1/orgs/{org_id}/bots/{bot_slug}/schedules/{schedule_id}/command-runs"
   "/v1/orgs/{org_id}/bots/{bot_slug}/tool-policies/try"
   "/v1/orgs/{org_id}/bots/{bot_slug}/tool-policies/replay"
-  "/v1/orgs/{org_id}/bots/{bot_slug}/mcp-tool-policies"
   "/v1/orgs/{org_id}/bots/{bot_slug}/members"
   "/v1/orgs/{org_id}/bots/{bot_slug}/members/pending"
   "/v1/orgs/{org_id}/bots/{bot_slug}/member-bots"
@@ -129,7 +126,8 @@ OMITEMPTY_FIELDS=("BotCreate.credentials" "BotCreate.resources")
 # platform-sized int (32 bits on the 386/arm builds this provider ships).
 #   - Tool policy revisions come from a BIGINT sequence and are echoed back as
 #     expected_revision on every save.
-INT64_FIELDS=("ToolPolicyResponse.revision" "ToolPolicyUpsert.expected_revision")
+INT64_FIELDS=("ToolPolicyResponse.revision" "ToolPolicyUpsert.expected_revision"
+  "McpToolPolicyResponse.revision" "McpToolPolicyUpsert.expected_revision")
 
 # String enums whose member list is emitted to enums.gen.go (scripts/enum_values.py),
 # for plan-time validators that must accept exactly the API's vocabulary.
