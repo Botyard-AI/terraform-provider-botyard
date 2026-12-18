@@ -12,6 +12,8 @@ a version.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-18
+
 ### Added
 
 - `botyard_bot_mcp_tool_policy` manages allowed parameter sets and approval rules for one MCP server tool on a bot. Decimal matchers that would lose precision are rejected before saving. (#82)
@@ -313,7 +315,8 @@ a version.
 
 - Bumped `google.golang.org/grpc` (GO-2026-4762) and `golang.org/x/net` (GO-2026-5026), and pinned a patched Go toolchain. (#6)
 
-[Unreleased]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v0.9.0...v1.0.0
