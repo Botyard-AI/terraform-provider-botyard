@@ -11,7 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
-	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
+	"github.com/Botyard-AI/terraform-provider-botyard/internal/policyview"
 )
 
 // The tools a bot tool policy can limit (botyard_core.tool_policies.PolicedTool).
@@ -48,6 +48,7 @@ var sudoArgsKinds = []string{sudoArgsAny, sudoArgsSubcommand, sudoArgsExact, sud
 // three rule blocks are objects so that ValidateConfig can read them while
 // parts are still unknown.
 type BotToolPolicyResourceModel struct {
+	Document     types.Object `tfsdk:"document"`
 	ID           types.String `tfsdk:"id"`
 	BotSlug      types.String `tfsdk:"bot_slug"`
 	Tool         types.String `tfsdk:"tool"`
@@ -145,37 +146,14 @@ func processStartAttrTypes() map[string]attr.Type {
 }
 
 // ---------------------------------------------------------------------------
-// API shapes
-//
-// Requests and responses use the generated client types: the policy list, the
-// upsert and delete requests, and the tagged unions for the rules, with their
-// typed From…/As… accessors. The provider keeps a flat representation only at
-// the Terraform schema boundary, and inspects raw rule JSON for one thing:
-// reporting fields this version does not model.
-// ---------------------------------------------------------------------------
-
-// findToolPolicy returns the policy for tool from a tool policy list, or nil
-// when the bot has none.
-func findToolPolicy(list *client.ToolPolicyListResponse, tool string) *client.ToolPolicyResponse {
-	if list == nil {
-		return nil
-	}
-	for i := range list.Policies {
-		if string(list.Policies[i].Tool) == tool {
-			return &list.Policies[i]
-		}
-	}
-	return nil
-}
-
-// ---------------------------------------------------------------------------
+// Terraform -> frozen conversion types. No v1 operations are available.
 // Terraform -> API
 // ---------------------------------------------------------------------------
 
 // rulesFromModel builds the rules union for the model's tool. The model comes
 // from a plan that validateToolPolicyShape accepted, so every value is known.
-func rulesFromModel(ctx context.Context, m *BotToolPolicyResourceModel, diags *diag.Diagnostics) client.ToolPolicyUpsert_Rules {
-	var rules client.ToolPolicyUpsert_Rules
+func rulesFromModel(ctx context.Context, m *BotToolPolicyResourceModel, diags *diag.Diagnostics) policyview.ToolPolicyUpsert_Rules {
+	var rules policyview.ToolPolicyUpsert_Rules
 	var err error
 	switch tool := m.Tool.ValueString(); tool {
 	case toolPolicySendEmail:
@@ -208,7 +186,7 @@ func rulesFromModel(ctx context.Context, m *BotToolPolicyResourceModel, diags *d
 		}
 		allowShells := ps.AllowShells.ValueBool()
 		envNames := sortedStrings(ctx, ps.AllowedEnvNames, diags)
-		p := client.ProcessStartPolicy{
+		p := policyview.ProcessStartPolicy{
 			Programs:        sortedStrings(ctx, ps.Programs, diags),
 			AllowShells:     &allowShells,
 			AllowedEnvNames: &envNames,
@@ -236,10 +214,10 @@ func rulesFromModel(ctx context.Context, m *BotToolPolicyResourceModel, diags *d
 // org members first, then addresses, domains and domains-with-subdomains, each
 // sorted. Order carries no meaning (a recipient is allowed when any rule
 // matches), so a fixed order keeps request bodies deterministic.
-func sendEmailToAPI(ctx context.Context, se sendEmailPolicyModel, diags *diag.Diagnostics) client.EmailRecipientPolicy {
-	items := []client.EmailRecipientPolicy_Rules_Item{}
-	add := func(set func(*client.EmailRecipientPolicy_Rules_Item) error) {
-		var it client.EmailRecipientPolicy_Rules_Item
+func sendEmailToAPI(ctx context.Context, se sendEmailPolicyModel, diags *diag.Diagnostics) policyview.EmailRecipientPolicy {
+	items := []policyview.EmailRecipientPolicy_Rules_Item{}
+	add := func(set func(*policyview.EmailRecipientPolicy_Rules_Item) error) {
+		var it policyview.EmailRecipientPolicy_Rules_Item
 		if err := set(&it); err != nil {
 			diags.AddError("Error encoding send_email rule", err.Error())
 			return
@@ -247,30 +225,30 @@ func sendEmailToAPI(ctx context.Context, se sendEmailPolicyModel, diags *diag.Di
 		items = append(items, it)
 	}
 	if se.AllowOrgMembers.ValueBool() {
-		add(func(it *client.EmailRecipientPolicy_Rules_Item) error {
-			return it.FromEmailOrgMembersRule(client.EmailOrgMembersRule{})
+		add(func(it *policyview.EmailRecipientPolicy_Rules_Item) error {
+			return it.FromEmailOrgMembersRule(policyview.EmailOrgMembersRule{})
 		})
 	}
 	for _, a := range sortedStrings(ctx, se.AllowedAddresses, diags) {
-		add(func(it *client.EmailRecipientPolicy_Rules_Item) error {
-			return it.FromEmailAddressRule(client.EmailAddressRule{Address: a})
+		add(func(it *policyview.EmailRecipientPolicy_Rules_Item) error {
+			return it.FromEmailAddressRule(policyview.EmailAddressRule{Address: a})
 		})
 	}
 	for _, d := range sortedStrings(ctx, se.AllowedDomains, diags) {
-		add(func(it *client.EmailRecipientPolicy_Rules_Item) error {
-			return it.FromEmailDomainRule(client.EmailDomainRule{Domain: d})
+		add(func(it *policyview.EmailRecipientPolicy_Rules_Item) error {
+			return it.FromEmailDomainRule(policyview.EmailDomainRule{Domain: d})
 		})
 	}
 	for _, d := range sortedStrings(ctx, se.AllowedDomainsAndSubdomains, diags) {
-		add(func(it *client.EmailRecipientPolicy_Rules_Item) error {
-			return it.FromEmailDomainAndSubdomainsRule(client.EmailDomainAndSubdomainsRule{Domain: d})
+		add(func(it *policyview.EmailRecipientPolicy_Rules_Item) error {
+			return it.FromEmailDomainAndSubdomainsRule(policyview.EmailDomainAndSubdomainsRule{Domain: d})
 		})
 	}
-	headers := []client.EmailHeader{}
+	headers := []policyview.EmailHeader{}
 	for _, h := range sortedHeaders(sortedStrings(ctx, se.CheckedHeaders, diags)) {
-		headers = append(headers, client.EmailHeader(h))
+		headers = append(headers, policyview.EmailHeader(h))
 	}
-	out := client.EmailRecipientPolicy{CheckedHeaders: headers, Rules: items}
+	out := policyview.EmailRecipientPolicy{CheckedHeaders: headers, Rules: items}
 	if !se.AskRules.IsNull() {
 		out.AskRules = emailAskToAPI(ctx, se.AskRules, diags)
 	}
@@ -281,15 +259,15 @@ func sendEmailToAPI(ctx context.Context, se sendEmailPolicyModel, diags *diag.Di
 	return out
 }
 
-func sudoExecToAPI(ctx context.Context, sx sudoExecPolicyModel, diags *diag.Diagnostics) client.SudoCommandPolicy {
+func sudoExecToAPI(ctx context.Context, sx sudoExecPolicyModel, diags *diag.Diagnostics) policyview.SudoCommandPolicy {
 	var cmds []sudoCommandModel
 	diags.Append(sx.Commands.ElementsAs(ctx, &cmds, false)...)
-	out := client.SudoCommandPolicy{Commands: []client.SudoCommandRule{}}
+	out := policyview.SudoCommandPolicy{Commands: []policyview.SudoCommandRule{}}
 	for _, c := range cmds {
-		var args client.SudoCommandRule_Args
+		var args policyview.SudoCommandRule_Args
 		sudoArgsToAPI(ctx, c.Args, &args, diags)
 		flags := sortedStrings(ctx, c.ForbiddenFlags, diags)
-		rule := client.SudoCommandRule{Program: c.Program.ValueString(), Args: args, ForbiddenFlags: &flags}
+		rule := policyview.SudoCommandRule{Program: c.Program.ValueString(), Args: args, ForbiddenFlags: &flags}
 		if !c.MaxArgs.IsNull() {
 			v := int(c.MaxArgs.ValueInt64())
 			rule.MaxArgs = &v
@@ -299,11 +277,11 @@ func sudoExecToAPI(ctx context.Context, sx sudoExecPolicyModel, diags *diag.Diag
 	if !sx.AskCommands.IsNull() {
 		var ask []sudoAskModel
 		diags.Append(sx.AskCommands.ElementsAs(ctx, &ask, false)...)
-		rules := make([]client.SudoAskRule, 0, len(ask))
+		rules := make([]policyview.SudoAskRule, 0, len(ask))
 		for _, c := range ask {
-			var args client.SudoAskRule_Args
+			var args policyview.SudoAskRule_Args
 			sudoArgsToAPI(ctx, c.Args, &args, diags)
-			rules = append(rules, client.SudoAskRule{Program: c.Program.ValueString(), Args: args})
+			rules = append(rules, policyview.SudoAskRule{Program: c.Program.ValueString(), Args: args})
 		}
 		out.AskCommands = &rules
 	}
@@ -313,16 +291,16 @@ func sudoExecToAPI(ctx context.Context, sx sudoExecPolicyModel, diags *diag.Diag
 // Share matcher logic, not the representation of the two generated unions.
 // Each rule uses its own generated codec in both directions.
 type sudoArgsEncoder interface {
-	FromAnyArgs(client.AnyArgs) error
-	FromNoArgs(client.NoArgs) error
-	FromSubcommandArgs(client.SubcommandArgs) error
-	FromExactArgs(client.ExactArgs) error
+	FromAnyArgs(policyview.AnyArgs) error
+	FromNoArgs(policyview.NoArgs) error
+	FromSubcommandArgs(policyview.SubcommandArgs) error
+	FromExactArgs(policyview.ExactArgs) error
 }
 
 type sudoArgsDecoder interface {
 	Discriminator() (string, error)
-	AsSubcommandArgs() (client.SubcommandArgs, error)
-	AsExactArgs() (client.ExactArgs, error)
+	AsSubcommandArgs() (policyview.SubcommandArgs, error)
+	AsExactArgs() (policyview.ExactArgs, error)
 }
 
 func sudoArgsToAPI(ctx context.Context, obj types.Object, args sudoArgsEncoder, diags *diag.Diagnostics) {
@@ -334,11 +312,11 @@ func sudoArgsToAPI(ctx context.Context, obj types.Object, args sudoArgsEncoder, 
 	var err error
 	switch kind := a.Kind.ValueString(); kind {
 	case sudoArgsAny:
-		err = args.FromAnyArgs(client.AnyArgs{})
+		err = args.FromAnyArgs(policyview.AnyArgs{})
 	case sudoArgsNone:
-		err = args.FromNoArgs(client.NoArgs{})
+		err = args.FromNoArgs(policyview.NoArgs{})
 	case sudoArgsSubcommand:
-		sa := client.SubcommandArgs{Subcommands: sortedStrings(ctx, a.Subcommands, diags)}
+		sa := policyview.SubcommandArgs{Subcommands: sortedStrings(ctx, a.Subcommands, diags)}
 		if !a.ThenGlob.IsNull() {
 			g := a.ThenGlob.ValueString()
 			sa.ThenGlob = &g
@@ -347,7 +325,7 @@ func sudoArgsToAPI(ctx context.Context, obj types.Object, args sudoArgsEncoder, 
 	case sudoArgsExact:
 		values := []string{}
 		diags.Append(a.Values.ElementsAs(ctx, &values, false)...)
-		err = args.FromExactArgs(client.ExactArgs{Args: values})
+		err = args.FromExactArgs(policyview.ExactArgs{Args: values})
 	default:
 		diags.AddError("Unsupported sudo_exec argument matcher",
 			fmt.Sprintf("Argument matcher kind %q has no API form. This is a bug in the provider.", kind))
@@ -387,14 +365,14 @@ func sortedHeaders(h []string) []string {
 //
 // A tool, rule kind or argument matcher this version does not know is an
 // error, never an empty value: managing such a policy would drop its rules.
-func applyPolicyToModel(ctx context.Context, p *client.ToolPolicyResponse, m *BotToolPolicyResourceModel, diags *diag.Diagnostics) []string {
+func applyPolicyToModel(ctx context.Context, p *policyview.ToolPolicyResponse, m *BotToolPolicyResourceModel, diags *diag.Diagnostics) []string {
 	tool := string(p.Tool)
 	m.Tool = types.StringValue(tool)
 	m.ID = types.StringValue(m.BotSlug.ValueString() + "/" + tool)
 	m.Enabled = types.BoolValue(p.Enabled)
 	m.Fallback = types.StringValue(string(p.Fallback))
 	m.Revision = types.Int64Value(p.Revision)
-	m.Status = types.StringValue(string(p.Status))
+	m.Status = types.StringNull()
 	m.SendEmail = types.ObjectNull(sendEmailAttrTypes())
 	m.SudoExec = types.ObjectNull(sudoExecAttrTypes())
 	m.ProcessStart = types.ObjectNull(processStartAttrTypes())
@@ -472,7 +450,7 @@ func applyPolicyToModel(ctx context.Context, p *client.ToolPolicyResponse, m *Bo
 	}
 }
 
-func sendEmailFromAPI(raw []byte, p client.EmailRecipientPolicy, unknown *[]string, diags *diag.Diagnostics) types.Object {
+func sendEmailFromAPI(raw []byte, p policyview.EmailRecipientPolicy, unknown *[]string, diags *diag.Diagnostics) types.Object {
 	var probe struct {
 		Rules    []json.RawMessage `json:"rules"`
 		AskRules []json.RawMessage `json:"ask_rules"`
@@ -545,7 +523,7 @@ func sendEmailFromAPI(raw []byte, p client.EmailRecipientPolicy, unknown *[]stri
 	return obj
 }
 
-func sudoExecFromAPI(ctx context.Context, raw []byte, p client.SudoCommandPolicy, unknown *[]string, diags *diag.Diagnostics) types.Object {
+func sudoExecFromAPI(ctx context.Context, raw []byte, p policyview.SudoCommandPolicy, unknown *[]string, diags *diag.Diagnostics) types.Object {
 	// Look one level down for unmodeled fields on each command and its args.
 	var probe struct {
 		Commands    []map[string]json.RawMessage `json:"commands"`

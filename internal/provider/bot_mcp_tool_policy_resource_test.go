@@ -36,7 +36,8 @@ type testMCPEntry struct {
 	Tool     string          `json:"tool_name"`
 	Enabled  bool            `json:"enabled"`
 	Fallback string          `json:"fallback"`
-	Rules    testMCPRules    `json:"rules"`
+	Rules    testMCPRules    `json:"-"`
+	Document policyDocument  `json:"document"`
 	Revision int64           `json:"revision,omitempty"`
 	Expected json.RawMessage `json:"expected_revision,omitempty"`
 	Fit      json.RawMessage `json:"fit,omitempty"`
@@ -106,6 +107,17 @@ func policyAPI(t *testing.T) (*testPolicyAPI, string) {
 				}
 				switch r.Method {
 				case "PUT":
+					if entry.Document.validate("", true) != nil {
+						t.Error("expected typed MCP document")
+						w.WriteHeader(422)
+						return
+					}
+					view, err := entry.Document.legacyView()
+					if err != nil || json.Unmarshal(view, &entry.Rules) != nil {
+						t.Error("cannot decode legacy MCP view")
+						w.WriteHeader(422)
+						return
+					}
 					a.puts = append(a.puts, entry)
 					rev := int64(1 << 40)
 					expected := "null"
@@ -122,18 +134,23 @@ func policyAPI(t *testing.T) (*testPolicyAPI, string) {
 						_, _ = fmt.Fprint(w, problem(409, "tool_policy_stale", "Conflict"))
 						return
 					}
-					if entry.Rules.Asks == nil && a.stored != nil {
-						entry.Rules.Asks = a.stored.Rules.Asks
-					}
 					entry.Expected = nil
 					entry.Revision = rev
-					entry.Fit = json.RawMessage(`{"kind":"fits"}`)
 					entry.Rules.Sets = normalizePolicyNumbers(t, entry.Rules.Sets)
 					entry.Rules.Asks = normalizePolicyNumbers(t, entry.Rules.Asks)
 					a.stored = &entry
+					writeJSON(w, 200, fmt.Sprintf(`{"bot_id":"bot-id","policies":[{"tool_name":"search","mcp_server_id":%q,"outcome":"saved","revision":%d}]}`, policyServer, rev))
+					return
 				case "DELETE":
+					if a.stored == nil || string(entry.Expected) != fmt.Sprint(a.stored.Revision) {
+						t.Error("unguarded delete")
+						w.WriteHeader(409)
+						return
+					}
 					a.stored = nil
 					a.deletes++
+					writeJSON(w, 200, fmt.Sprintf(`{"bot_id":"bot-id","policies":[{"tool_name":"search","mcp_server_id":%q,"outcome":"deleted"}]}`, policyServer))
+					return
 				default:
 					t.Error("unexpected policy method")
 					w.WriteHeader(405)
@@ -141,11 +158,20 @@ func policyAPI(t *testing.T) (*testPolicyAPI, string) {
 				}
 			}
 			// An identically named tool on a different server must never be selected.
-			list := testMCPList{Policies: []testMCPEntry{{Server: "00000000-0000-4000-8000-000000000002", Tool: "search", Revision: 1, Fit: json.RawMessage(`{"kind":"tool_missing"}`), Fallback: "ask", Rules: testMCPRules{Sets: json.RawMessage(`[]`)}}}}
+			list := []testMCPEntry{{Server: "00000000-0000-4000-8000-000000000002", Tool: "search", Revision: 1, Fallback: "ask", Document: policyDocument{Version: 2, Block: []policyRule{}, Ask: []policyRule{}, Allow: []policyRule{}}}}
 			if a.stored != nil {
-				list.Policies = append(list.Policies, *a.stored)
+				row := *a.stored
+				doc, err := fromPolicyView(policyToken(row.Rules))
+				if err != nil {
+					t.Error(err)
+					w.WriteHeader(500)
+					return
+				}
+				positionalIDs(doc)
+				row.Document = doc
+				list = append(list, row)
 			}
-			b, err := json.Marshal(list)
+			b, err := json.Marshal(map[string]any{"bot_id": "bot-id", "policies": list, "next_cursor": nil})
 			if err != nil {
 				t.Error(err)
 			}
@@ -224,10 +250,10 @@ func TestBotMCPToolPolicyLifecycle(t *testing.T) {
 			return nil
 		},
 		Steps: []resource.TestStep{
-			{Config: cfg, Check: resource.ComposeAggregateTestCheckFunc(check(1, `[{"when":[{"name":"query","when_absent":true,"match":{"kind":"exact","value":"urgent"}}]}]`), resource.TestCheckResourceAttr(mcpAddr, "id", "bot-1/"+policyServer+"/search"), resource.TestCheckResourceAttr(mcpAddr, "fit", "fits"), resource.TestCheckResourceAttr(mcpAddr, "fallback", "block"), resource.TestCheckResourceAttr(mcpAddr, "revision", "1099511627776"))},
+			{Config: cfg, Check: resource.ComposeAggregateTestCheckFunc(check(1, `[{"when":[{"name":"query","when_absent":true,"match":{"kind":"exact","value":"urgent"}}]}]`), resource.TestCheckResourceAttr(mcpAddr, "id", "bot-1/"+policyServer+"/search"), resource.TestCheckNoResourceAttr(mcpAddr, "fit"), resource.TestCheckResourceAttr(mcpAddr, "fallback", "block"), resource.TestCheckResourceAttr(mcpAddr, "revision", "1099511627776"))},
 			{ResourceName: mcpAddr, ImportState: true, ImportStateVerify: true},
 			{Config: omitted, PlanOnly: true},
-			{Config: mcpPolicyConfig(url, matcherSets, `fallback="allow"`), Check: resource.ComposeAggregateTestCheckFunc(check(2, ""), resource.TestCheckResourceAttr(mcpAddr, "ask_rules.#", "1"))},
+			{Config: mcpPolicyConfig(url, matcherSets, `fallback="allow"`), Check: resource.ComposeAggregateTestCheckFunc(check(2, `[{"when":[{"name":"query","when_absent":true,"match":{"kind":"exact","value":"urgent"}}]}]`), resource.TestCheckResourceAttr(mcpAddr, "ask_rules.#", "1"))},
 			{Config: mcpPolicyConfig(url, matcherSets, `ask_rules=[]`), Check: check(3, "[]")},
 			{Config: cfg, Check: resource.TestCheckResourceAttr(mcpAddr, "ask_rules.#", "1")},
 			{Config: cfg, PlanOnly: true},
@@ -452,5 +478,100 @@ func TestMCPPolicyAPINumberNormalization(t *testing.T) {
 	const want = `{"range":[9007199254740992.0,9007199254740994.0],"values":[0,1.0,9007199254740993,"-0",0.0]}`
 	if got := string(normalizePolicyNumbers(t, raw)); got != want {
 		t.Errorf("got %s; want %s", got, want)
+	}
+}
+
+// Create the state using the published plugin, not a reconstruction of its
+// schema. The same row changes wire format, but not revision, between steps.
+func TestBotMCPToolPolicy_UpgradeFromV130(t *testing.T) {
+	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
+	var mu sync.Mutex
+	legacy, stored := true, false
+	writes, deletes := 0, 0
+	const revision = "1099511627776"
+	const rules = `{"parameter_sets":[{"parameters":[{"name":"count","required":true,"match":{"kind":"int"}}]}],"ask_rules":[{"when":[{"name":"query","when_absent":true,"match":{"kind":"exact","value":"urgent"}}]}]}`
+	const document = `{"v":2,"block":[],"ask":[{"label":null,"id":"r_00000000000000000000010000","when":[{"path":["query"],"test":{"kind":"exact","value":"urgent"},"quant":null,"presence":"absent_holds"}]}],"allow":[{"id":"r_00000000000000000000020000","when":[{"path":["count"],"test":{"kind":"int"},"presence":"required"}]}]}`
+	key := fmt.Sprintf(`"mcp_server_id":%q,"tool_name":"search"`, policyServer)
+	row := key + `,"enabled":true,"fallback":"block","revision":` + revision
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if r.URL.Path != policyPrefix+"mcp-tool-policies" {
+			t.Error("unexpected policy path")
+			w.WriteHeader(404)
+			return
+		}
+		if r.Method != "GET" {
+			var req struct {
+				Policies []policyFields `json:"policies"`
+			}
+			if json.NewDecoder(r.Body).Decode(&req) != nil || len(req.Policies) != 1 {
+				t.Error("missing single policy")
+				w.WriteHeader(400)
+				return
+			}
+			p := req.Policies[0]
+			switch r.Method {
+			case "PUT":
+				writes++
+				if !legacy || stored || !jsonEqual(p["rules"], []byte(rules)) || string(p["expected_revision"]) != "null" {
+					t.Error("unexpected migration write or wrong seed rules")
+					w.WriteHeader(409)
+					return
+				}
+				stored = true
+			case "DELETE":
+				if legacy || !stored || string(p["expected_revision"]) != revision || policyString(p["tool_name"]) != "search" || policyString(p["mcp_server_id"]) != policyServer {
+					t.Error("unguarded destroy")
+					w.WriteHeader(409)
+					return
+				}
+				deletes++
+				stored = false
+				writeJSON(w, 200, `{"bot_id":"b","policies":[{`+key+`,"outcome":"deleted"}]}`)
+				return
+			default:
+				t.Error("unexpected method")
+				w.WriteHeader(405)
+				return
+			}
+		}
+		entry := ""
+		if stored {
+			entry = `{` + row + `,"document":` + document + `}`
+			if legacy {
+				entry = `{` + row + `,"fit":{"kind":"fits"},"rules":` + rules + `}`
+			}
+		}
+		if legacy {
+			writeJSON(w, 200, `{"policies":[`+entry+`]}`)
+			return
+		}
+		writeJSON(w, 200, `{"bot_id":"b","policies":[`+entry+`],"next_cursor":null}`)
+	}))
+	defer srv.Close()
+	cfg := mcpPolicyConfig(srv.URL, `[{parameters=[{name="count",required=true,match={kind="int"}}]}]`, asksHCL)
+	full := policyProviderConfig(srv.URL) + fmt.Sprintf(`
+resource "botyard_bot_mcp_tool_policy" "example" {
+ bot_slug="bot-1"
+ mcp_server_id=%q
+ tool_name="search"
+ document={
+   block=[]
+   ask=[{when=[{path=[{key="query"}],presence="absent_holds",test={kind="exact",value_json="\"urgent\""}}]}]
+   allow=[{when=[{path=[{key="count"}],test={kind="int"}}]}]
+ }
+}`, policyServer)
+	check := resource.ComposeAggregateTestCheckFunc(resource.TestCheckNoResourceAttr(mcpAddr, "fit"), resource.TestCheckResourceAttr(mcpAddr, "revision", revision))
+	resource.UnitTest(t, resource.TestCase{Steps: []resource.TestStep{
+		{ExternalProviders: map[string]resource.ExternalProvider{"botyard": {Source: "Botyard-AI/botyard", VersionConstraint: "1.3.0"}}, Config: cfg, Check: resource.TestCheckResourceAttr(mcpAddr, "fit", "fits")},
+		{PreConfig: func() { mu.Lock(); legacy = false; mu.Unlock() }, ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: cfg, ConfigPlanChecks: emptyRefreshedPlan, Check: check},
+		{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: full, Check: check},
+		{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: full, ConfigPlanChecks: emptyRefreshedPlan, Check: check},
+	}})
+	mu.Lock()
+	defer mu.Unlock()
+	if writes != 1 || deletes != 1 || stored {
+		t.Error("migration must not rewrite or replace the row")
 	}
 }

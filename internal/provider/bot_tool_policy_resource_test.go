@@ -21,13 +21,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
+	"github.com/Botyard-AI/terraform-provider-botyard/internal/policyview"
 )
 
 const toolPolicyPath = "/v1/orgs/org-1/bots/bot-1/tool-policies"
 
 // fakeToolPolicyAPI is a stateful fake of /bots/{slug}/tool-policies that
 // enforces the API's optimistic concurrency (expected_revision) and answers
-// in the API's canonical shape: email rules in a different order than sent
+// in the API’s canonical shape: ordered rules with server-assigned IDs
 // and every defaulted field present, as pydantic dumps it.
 type fakeToolPolicyAPI struct {
 	mu       sync.Mutex
@@ -38,10 +39,10 @@ type fakeToolPolicyAPI struct {
 	puts    []map[string]json.RawMessage // each PUT's single policy entry, as sent
 	deletes [][]string
 
-	upgrade        bool // every route: 403 upgrade_required
-	forbidWrites   bool // PUT/DELETE: 403 forbidden (not the bot's owner)
-	raceNextPut    bool // someone else saves just before the next PUT lands
-	extraRuleField bool // rules carry a field this provider does not model
+	upgrade      bool // every route: 403 upgrade_required
+	forbidWrites bool // PUT/DELETE: 403 forbidden (not the bot's owner)
+	raceNextPut  bool // someone else saves just before the next PUT lands
+	legacy       bool // isolated pre-6819 API for the published-provider seed step only
 }
 
 type fakeToolPolicy struct {
@@ -98,6 +99,21 @@ func (a *fakeToolPolicyAPI) handle(t *testing.T) func(http.ResponseWriter, *http
 				return
 			}
 			entry := req.Policies[0]
+			if !a.legacy {
+				var doc policyDocument
+				if entry["rules"] != nil || json.Unmarshal(entry["document"], &doc) != nil || doc.validate(doc.Tool, true) != nil {
+					t.Error("expected a typed policy")
+					w.WriteHeader(422)
+					return
+				}
+				rules, err := doc.legacyView()
+				if err != nil {
+					t.Error(err)
+					w.WriteHeader(422)
+					return
+				}
+				entry["rules"] = rules // retain the legacy projection for HCL regression assertions
+			}
 			a.puts = append(a.puts, entry)
 			if _, ok := entry["expected_revision"]; !ok {
 				t.Errorf("PUT entry has no expected_revision key: %v", entry)
@@ -135,15 +151,28 @@ func (a *fakeToolPolicyAPI) handle(t *testing.T) func(http.ResponseWriter, *http
 			a.policies[tool] = &fakeToolPolicy{
 				enabled: p.Enabled, fallback: p.Fallback, rules: canonicalRules(p.Rules), revision: a.rev,
 			}
+			if !a.legacy {
+				writeJSON(w, 200, fmt.Sprintf(`{"bot_id":"bot-id","policies":[{"tool":%q,"outcome":"saved","revision":%d}]}`, tool, a.rev))
+				return
+			}
 		case http.MethodDelete:
-			var req struct {
-				Tools []string `json:"tools"`
+			var req client.BotBuiltinDeleteRequest
+			if json.NewDecoder(r.Body).Decode(&req) != nil || len(req.Policies) != 1 {
+				t.Error("invalid delete")
+				w.WriteHeader(400)
+				return
 			}
-			_ = json.NewDecoder(r.Body).Decode(&req)
-			a.deletes = append(a.deletes, req.Tools)
-			for _, tool := range req.Tools {
-				delete(a.policies, tool)
+			item := req.Policies[0]
+			tool := string(item.Tool)
+			if old := a.policies[tool]; old == nil || item.ExpectedRevision != old.revision {
+				t.Error("unguarded delete")
+				w.WriteHeader(409)
+				return
 			}
+			a.deletes = append(a.deletes, []string{tool})
+			delete(a.policies, tool)
+			writeJSON(w, 200, fmt.Sprintf(`{"bot_id":"bot-id","policies":[{"tool":%q,"outcome":"deleted"}]}`, tool))
+			return
 		default:
 			t.Errorf("unexpected method %s", r.Method)
 			w.WriteHeader(http.StatusMethodNotAllowed)
@@ -153,16 +182,10 @@ func (a *fakeToolPolicyAPI) handle(t *testing.T) func(http.ResponseWriter, *http
 	}
 }
 
-// canonicalRules mimics the API's stored form: defaulted fields present and
-// email rules in another order than sent (their order carries no meaning).
+// canonicalRules mimics the API's stored form: defaulted fields present, preserving order.
 func canonicalRules(rules map[string]any) map[string]any {
 	switch rules["tool"] {
 	case toolPolicySendEmail:
-		if list, ok := rules["rules"].([]any); ok {
-			for i, j := 0, len(list)-1; i < j; i, j = i+1, j-1 {
-				list[i], list[j] = list[j], list[i]
-			}
-		}
 		if _, ok := rules["max_recipients"]; !ok {
 			rules["max_recipients"] = nil
 		}
@@ -201,18 +224,23 @@ func (a *fakeToolPolicyAPI) listBody() string {
 			status = "paused"
 		}
 		rules := p.rules
-		if a.extraRuleField {
-			rules = map[string]any{}
-			for k, v := range p.rules {
-				rules[k] = v
+		if !a.legacy {
+			doc, err := fromPolicyView(policyToken(rules))
+			if err != nil {
+				panic(err)
 			}
-			rules["future_field"] = true
+			positionalIDs(doc)
+			policies = append(policies, map[string]any{"tool": tool, "enabled": p.enabled, "fallback": p.fallback, "document": doc, "revision": p.revision})
+			continue
 		}
 		policies = append(policies, map[string]any{
 			"tool": tool, "status": status, "enabled": p.enabled, "fallback": p.fallback, "rules": rules,
 			"revision": p.revision, "updated_by_actor_type": "api_key", "updated_by_actor_id": "key-1",
 			"created_at": "2026-12-01T00:00:00Z", "updated_at": "2026-12-01T00:00:00Z", "recent_decisions": nil,
 		})
+	}
+	if !a.legacy {
+		return string(policyToken(map[string]any{"bot_id": "bot-id", "policies": policies, "inherited": []any{}, "inherited_next_cursor": nil}))
 	}
 	states := []map[string]any{}
 	for _, tool := range policedTools {
@@ -256,8 +284,12 @@ func (a *fakeToolPolicyAPI) wantLastPut(n int, expectedRevision, rules string) r
 		if got := string(last["expected_revision"]); got != expectedRevision {
 			return fmt.Errorf("expected_revision = %s, want %s", got, expectedRevision)
 		}
-		if rules != "" && !jsonEqual(last["rules"], []byte(rules)) {
-			return fmt.Errorf("rules =\n  %s\nwant\n  %s", last["rules"], rules)
+		if rules != "" {
+			var actual policyDocument
+			expected, err := fromPolicyView(json.RawMessage(rules))
+			if err != nil || json.Unmarshal(last["document"], &actual) != nil || actual.validate(actual.Tool, true) != nil || !actual.equivalent(expected) {
+				return fmt.Errorf("rules =\n  %s\nwant\n  %s", last["document"], rules)
+			}
 		}
 		return nil
 	}
@@ -323,7 +355,7 @@ func TestBotToolPolicy_SendEmailLifecycle(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr(toolPolicyAddr, "id", "bot-1/send_email"),
 					resource.TestCheckResourceAttr(toolPolicyAddr, "enabled", "true"),
-					resource.TestCheckResourceAttr(toolPolicyAddr, "status", "enabled"),
+					resource.TestCheckNoResourceAttr(toolPolicyAddr, "status"),
 					resource.TestCheckResourceAttr(toolPolicyAddr, "revision", "1"),
 					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.checked_headers.#", "3"),
 					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.allow_org_members", "false"),
@@ -431,7 +463,7 @@ func TestBotToolPolicy_SudoExecRoundTrip(t *testing.T) {
 			{
 				Config: cfg,
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr(toolPolicyAddr, "status", "off"),
+					resource.TestCheckNoResourceAttr(toolPolicyAddr, "status"),
 					resource.TestCheckResourceAttr(toolPolicyAddr, "sudo_exec.commands.#", "4"),
 					resource.TestCheckResourceAttr(toolPolicyAddr, "sudo_exec.commands.0.args.subcommands.#", "2"),
 					resource.TestCheckNoResourceAttr(toolPolicyAddr, "sudo_exec.commands.0.args.then_glob"),
@@ -477,7 +509,7 @@ func TestBotToolPolicy_ProcessStartPaused(t *testing.T) {
 			{
 				Config: cfg,
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr(toolPolicyAddr, "status", "paused"),
+					resource.TestCheckNoResourceAttr(toolPolicyAddr, "status"),
 					resource.TestCheckResourceAttr(toolPolicyAddr, "process_start.allow_shells", "false"),
 					resource.TestCheckResourceAttr(toolPolicyAddr, "process_start.programs.#", "2"),
 					api.wantLastPut(1, "null", `{"tool":"process_start","programs":["/usr/bin/git","/usr/bin/make"],`+
@@ -487,7 +519,7 @@ func TestBotToolPolicy_ProcessStartPaused(t *testing.T) {
 			{
 				PreConfig:    func() { api.set(func() { api.assigned[toolPolicyProcessStart] = true }) },
 				RefreshState: true,
-				Check:        resource.TestCheckResourceAttr(toolPolicyAddr, "status", "enabled"),
+				Check:        resource.TestCheckNoResourceAttr(toolPolicyAddr, "status"),
 			},
 			{Config: cfg, PlanOnly: true},
 		},
@@ -555,6 +587,9 @@ func TestBotToolPolicy_ConcurrentChangeFailsUpdate(t *testing.T) {
 				Config:      cfg("ask"),
 				ExpectError: regexp.MustCompile(`Bot tool policy changed outside Terraform`),
 			},
+			// The old revision also protects destroy. Refresh the concurrent change
+			// before the test harness performs its final destroy.
+			{Config: cfg("block"), ConfigPlanChecks: emptyRefreshedPlan},
 		},
 	})
 }
@@ -563,8 +598,8 @@ func TestBotToolPolicy_ConcurrentChangeFailsUpdate(t *testing.T) {
 // come from a BIGINT sequence, and the provider ships 386 and arm builds where
 // Go's int is 32 bits. Regenerating without --int64-fields breaks this build.
 var (
-	_ int64  = client.ToolPolicyResponse{}.Revision
-	_ *int64 = client.ToolPolicyUpsert{}.ExpectedRevision
+	_ int64  = client.BotBuiltinEntry{}.Revision
+	_ *int64 = client.BotBuiltinDraft{}.ExpectedRevision
 )
 
 // TestBotToolPolicy_RevisionAbove32Bits round-trips a revision past 2^32:
@@ -767,7 +802,7 @@ func TestApplyPolicyToModel_UnmodeledFieldsAndKinds(t *testing.T) {
 	apply := func(tool, rules string) ([]string, diag.Diagnostics) {
 		var diags diag.Diagnostics
 		m := BotToolPolicyResourceModel{BotSlug: types.StringValue("bot-1")}
-		var p client.ToolPolicyResponse
+		var p policyview.ToolPolicyResponse
 		body := fmt.Sprintf(`{"tool":%q,"status":"enabled","enabled":true,"fallback":"block","rules":%s,"revision":1}`,
 			tool, rules)
 		if err := json.Unmarshal([]byte(body), &p); err != nil {
@@ -817,7 +852,7 @@ func TestApplyPolicyToModel_UnmodeledFieldsAndKinds(t *testing.T) {
 	// Typed decoding: every modeled field lands in the flat Terraform shape.
 	var diags2 diag.Diagnostics
 	m := BotToolPolicyResourceModel{BotSlug: types.StringValue("bot-1")}
-	var p client.ToolPolicyResponse
+	var p policyview.ToolPolicyResponse
 	if err := json.Unmarshal([]byte(`{"tool":"sudo_exec","status":"enabled","enabled":true,"fallback":"ask",`+
 		`"revision":7,"rules":{"tool":"sudo_exec","commands":[`+
 		`{"program":"apt-get","args":{"kind":"subcommand","subcommands":["install"],"then_glob":"nginx*"},`+
@@ -1008,7 +1043,7 @@ func TestApplyPolicyToModel_UnhandledToolFailsLoudly(t *testing.T) {
 
 	var diags diag.Diagnostics
 	m := BotToolPolicyResourceModel{BotSlug: types.StringValue("bot-1")}
-	var p client.ToolPolicyResponse
+	var p policyview.ToolPolicyResponse
 	if err := json.Unmarshal([]byte(`{"tool":"future_tool","status":"enabled","enabled":true,"fallback":"block",`+
 		`"revision":1,"rules":{"tool":"future_tool","programs":["/usr/bin/git"]}}`), &p); err != nil {
 		t.Fatal(err)
@@ -1058,7 +1093,7 @@ func TestBotToolPolicy_AskLifecycle(t *testing.T) {
 				{Config: cfg("allow", tc.hcl), Check: resource.ComposeAggregateTestCheckFunc(want(1, tc.wire, tc.count), resource.TestCheckResourceAttr(toolPolicyAddr, "fallback", "allow"))},
 				{ResourceName: toolPolicyAddr, ImportState: true, ImportStateVerify: true},
 				{Config: cfg("allow", ""), PlanOnly: true},
-				{Config: cfg("block", ""), Check: want(2, "", tc.count)},
+				{Config: cfg("block", ""), Check: want(2, tc.wire, tc.count)},
 				{Config: cfg("block", "[]"), Check: want(3, "[]", "0")},
 				{Config: cfg("block", tc.hcl), Check: want(4, tc.wire, tc.count)},
 				{Config: cfg("block", tc.hcl), PlanOnly: true},
@@ -1072,6 +1107,7 @@ func TestBotToolPolicy_AskLifecycle(t *testing.T) {
 func TestBotToolPolicy_UpgradeFromV110(t *testing.T) {
 	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "botyard-ai")
 	api, srv := newFakeToolPolicyAPI(t)
+	api.legacy = true
 	cfg := toolPolicyConfig(srv.URL, `
  tool="send_email"
  fallback="ask"
@@ -1084,7 +1120,8 @@ func TestBotToolPolicy_UpgradeFromV110(t *testing.T) {
 				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: cfg,
 				PreConfig: func() {
 					api.mutate(toolPolicySendEmail, func(p *fakeToolPolicy) {
-						p.rules["ask_rules"] = []client.EmailOrgMembersRule{{Kind: emailRuleOrgMembers}}
+						api.legacy = false
+						p.rules["ask_rules"] = []policyview.EmailOrgMembersRule{{Kind: emailRuleOrgMembers}}
 					})
 				},
 				ConfigPlanChecks: emptyRefreshedPlan,
@@ -1092,4 +1129,14 @@ func TestBotToolPolicy_UpgradeFromV110(t *testing.T) {
 			},
 			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: cfg, PlanOnly: true},
 		}})
+}
+
+// P2 can renumber every rule after each save. Never assume a proposed ID
+// survives, including when a single insert moves all subsequent rules.
+func positionalIDs(doc policyDocument) {
+	for group, rules := range doc.groups() {
+		for i := range rules {
+			rules[i].ID = fmt.Sprintf("r_%022d%04d", group, i)
+		}
+	}
 }

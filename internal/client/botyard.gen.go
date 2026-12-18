@@ -83,9 +83,9 @@ const (
 	AnyArgsKindAny AnyArgsKind = "any"
 )
 
-// Defines values for AnyMatchKind.
+// Defines values for AnyTestKind.
 const (
-	AnyMatchKindAny AnyMatchKind = "any"
+	AnyTestKindAny AnyTestKind = "any"
 )
 
 // Defines values for ApiProtocol.
@@ -110,6 +110,11 @@ const (
 // Defines values for ApprovalActionKind.
 const (
 	ApprovalActionKindApproval ApprovalActionKind = "approval"
+)
+
+// Defines values for ArgsTestKind.
+const (
+	ArgsTestKindArgs ArgsTestKind = "args"
 )
 
 // Defines values for AuthMethod.
@@ -145,6 +150,13 @@ const (
 const (
 	BotAccessOpen       BotAccess = "open"
 	BotAccessRestricted BotAccess = "restricted"
+)
+
+// Defines values for BotChatReadinessTurnRetryMode.
+const (
+	BotChatReadinessTurnRetryModeNone   BotChatReadinessTurnRetryMode = "none"
+	BotChatReadinessTurnRetryModeResend BotChatReadinessTurnRetryMode = "resend"
+	BotChatReadinessTurnRetryModeServer BotChatReadinessTurnRetryMode = "server"
 )
 
 // Defines values for BotCredentialsSourceKind.
@@ -263,6 +275,17 @@ const (
 const (
 	BotInboundMessagingAnyBot     BotInboundMessaging = "any_bot"
 	BotInboundMessagingMemberBots BotInboundMessaging = "member_bots"
+)
+
+// Defines values for BotMcpDeletedOutcome.
+const (
+	BotMcpDeletedOutcomeDeleted  BotMcpDeletedOutcome = "deleted"
+	BotMcpDeletedOutcomeNotFound BotMcpDeletedOutcome = "not_found"
+)
+
+// Defines values for BotMcpSavedOutcome.
+const (
+	BotMcpSavedOutcomeSaved BotMcpSavedOutcome = "saved"
 )
 
 // Defines values for BotMemberRole.
@@ -452,6 +475,11 @@ const (
 // Defines values for ClaudeCodeBotResponseHarness.
 const (
 	ClaudeCodeBotResponseHarnessClaudeCode ClaudeCodeBotResponseHarness = "claude_code"
+)
+
+// Defines values for CliFlagTestKind.
+const (
+	CliFlagTestKindCliFlag CliFlagTestKind = "cli_flag"
 )
 
 // Defines values for CommandScheduleActionExitCodes.
@@ -702,21 +730,6 @@ const (
 	DoneActionKindDone DoneActionKind = "done"
 )
 
-// Defines values for EmailAddressRuleKind.
-const (
-	EmailAddressRuleKindAddress EmailAddressRuleKind = "address"
-)
-
-// Defines values for EmailDomainAndSubdomainsRuleKind.
-const (
-	EmailDomainAndSubdomainsRuleKindDomainAndSubdomains EmailDomainAndSubdomainsRuleKind = "domain_and_subdomains"
-)
-
-// Defines values for EmailDomainRuleKind.
-const (
-	EmailDomainRuleKindDomain EmailDomainRuleKind = "domain"
-)
-
 // Defines values for EmailHeader.
 const (
 	EmailHeaderBcc EmailHeader = "bcc"
@@ -724,19 +737,14 @@ const (
 	EmailHeaderTo  EmailHeader = "to"
 )
 
-// Defines values for EmailOrgMembersRuleKind.
+// Defines values for EmailTestKind.
 const (
-	EmailOrgMembersRuleKindOrgMembers EmailOrgMembersRuleKind = "org_members"
+	EmailTestKindEmail EmailTestKind = "email"
 )
 
-// Defines values for EmailRecipientPolicyTool.
+// Defines values for EnumTestKind.
 const (
-	EmailRecipientPolicyToolSendEmail EmailRecipientPolicyTool = "send_email"
-)
-
-// Defines values for EnumMatchKind.
-const (
-	EnumMatchKindEnum EnumMatchKind = "enum"
+	EnumTestKindEnum EnumTestKind = "enum"
 )
 
 // Defines values for ExactArgsKind.
@@ -744,14 +752,14 @@ const (
 	ExactArgsKindExact ExactArgsKind = "exact"
 )
 
-// Defines values for ExactMatchInputKind.
+// Defines values for ExactTestInputKind.
 const (
-	ExactMatchInputKindExact ExactMatchInputKind = "exact"
+	ExactTestInputKindExact ExactTestInputKind = "exact"
 )
 
-// Defines values for ExactMatchOutputKind.
+// Defines values for ExactTestOutputKind.
 const (
-	ExactMatchOutputKindExact ExactMatchOutputKind = "exact"
+	ExactTestOutputKindExact ExactTestOutputKind = "exact"
 )
 
 // Defines values for ExistingKeyTestKind.
@@ -802,6 +810,11 @@ const (
 	GatewayConfigModeRemote GatewayConfigMode = "remote"
 )
 
+// Defines values for GlobTestKind.
+const (
+	GlobTestKindGlob GlobTestKind = "glob"
+)
+
 // Defines values for HeartbeatConfigEvery.
 const (
 	HeartbeatConfigEveryN0m   HeartbeatConfigEvery = "0m"
@@ -835,15 +848,25 @@ const (
 	HostPolicyEnabledWrite             HostPolicyEnabled = "write"
 )
 
+// Defines values for InheritedOrgPolicyLevel.
+const (
+	InheritedOrgPolicyLevelOrg InheritedOrgPolicyLevel = "org"
+)
+
+// Defines values for InheritedServerPolicyLevel.
+const (
+	InheritedServerPolicyLevelServer InheritedServerPolicyLevel = "server"
+)
+
 // Defines values for InputModality.
 const (
 	InputModalityImage InputModality = "image"
 	InputModalityText  InputModality = "text"
 )
 
-// Defines values for IntMatchKind.
+// Defines values for IntTestKind.
 const (
-	IntMatchKindInt IntMatchKind = "int"
+	IntTestKindInt IntTestKind = "int"
 )
 
 // Defines values for IntegrationLoginFailure.
@@ -1086,6 +1109,16 @@ const (
 	McpPodHostModePodLocalhost McpPodHostMode = "pod_localhost"
 )
 
+// Defines values for McpPolicyDocumentInputV.
+const (
+	McpPolicyDocumentInputVN2 McpPolicyDocumentInputV = 2
+)
+
+// Defines values for McpPolicyDocumentOutputV.
+const (
+	McpPolicyDocumentOutputVN2 McpPolicyDocumentOutputV = 2
+)
+
 // Defines values for McpServerAccess.
 const (
 	McpServerAccessOpen       McpServerAccess = "open"
@@ -1145,26 +1178,6 @@ const (
 	McpToolPolicyFallbackAllow McpToolPolicyFallback = "allow"
 	McpToolPolicyFallbackAsk   McpToolPolicyFallback = "ask"
 	McpToolPolicyFallbackBlock McpToolPolicyFallback = "block"
-)
-
-// Defines values for McpToolPolicyFitsKind.
-const (
-	McpToolPolicyFitsKindFits McpToolPolicyFitsKind = "fits"
-)
-
-// Defines values for McpToolPolicyNotListedKind.
-const (
-	McpToolPolicyNotListedKindNotListed McpToolPolicyNotListedKind = "not_listed"
-)
-
-// Defines values for McpToolPolicySchemaMismatchKind.
-const (
-	McpToolPolicySchemaMismatchKindSchemaMismatch McpToolPolicySchemaMismatchKind = "schema_mismatch"
-)
-
-// Defines values for McpToolPolicyToolMissingKind.
-const (
-	McpToolPolicyToolMissingKindToolMissing McpToolPolicyToolMissingKind = "tool_missing"
 )
 
 // Defines values for McpToolRefRuntime.
@@ -1260,11 +1273,6 @@ const (
 // Defines values for NoRecommendedModelKind.
 const (
 	NoRecommendedModelKindNotRecommended NoRecommendedModelKind = "not_recommended"
-)
-
-// Defines values for NumberRangeMatchKind.
-const (
-	NumberRangeMatchKindNumberRange NumberRangeMatchKind = "number_range"
 )
 
 // Defines values for ObservedState.
@@ -1367,6 +1375,17 @@ const (
 // Defines values for OrWorkforceTaskFilterFieldKind.
 const (
 	OrWorkforceTaskFilterFieldKindOr OrWorkforceTaskFilterFieldKind = "or"
+)
+
+// Defines values for OrgToolPolicyDeleteResultOutcome.
+const (
+	OrgToolPolicyDeleteResultOutcomeDeleted  OrgToolPolicyDeleteResultOutcome = "deleted"
+	OrgToolPolicyDeleteResultOutcomeNotFound OrgToolPolicyDeleteResultOutcome = "not_found"
+)
+
+// Defines values for OrgToolPolicySavedOutcome.
+const (
+	OrgToolPolicySavedOutcomeSaved OrgToolPolicySavedOutcome = "saved"
 )
 
 // Defines values for OveragePolicy.
@@ -1639,6 +1658,14 @@ const (
 	PolicedToolSudoExec     PolicedTool = "sudo_exec"
 )
 
+// Defines values for Presence.
+const (
+	PresenceAbsentFails Presence = "absent_fails"
+	PresenceAbsentHolds Presence = "absent_holds"
+	PresenceOptional    Presence = "optional"
+	PresenceRequired    Presence = "required"
+)
+
 // Defines values for PricedToolPricesAvailableStatus.
 const (
 	PricedToolPricesAvailableStatusAvailable PricedToolPricesAvailableStatus = "available"
@@ -1694,9 +1721,29 @@ const (
 	PricedToolsSwitchOnKindOn PricedToolsSwitchOnKind = "on"
 )
 
-// Defines values for ProcessStartPolicyTool.
+// Defines values for ProcessStartPolicyDocumentInputTool.
 const (
-	ProcessStartPolicyToolProcessStart ProcessStartPolicyTool = "process_start"
+	ProcessStartPolicyDocumentInputToolProcessStart ProcessStartPolicyDocumentInputTool = "process_start"
+)
+
+// Defines values for ProcessStartPolicyDocumentInputV.
+const (
+	ProcessStartPolicyDocumentInputVN2 ProcessStartPolicyDocumentInputV = 2
+)
+
+// Defines values for ProcessStartPolicyDocumentOutputTool.
+const (
+	ProcessStartPolicyDocumentOutputToolProcessStart ProcessStartPolicyDocumentOutputTool = "process_start"
+)
+
+// Defines values for ProcessStartPolicyDocumentOutputV.
+const (
+	ProcessStartPolicyDocumentOutputVN2 ProcessStartPolicyDocumentOutputV = 2
+)
+
+// Defines values for ProgramTestKind.
+const (
+	ProgramTestKindProgram ProgramTestKind = "program"
 )
 
 // Defines values for PromptScheduleActionKind.
@@ -1704,9 +1751,20 @@ const (
 	PromptScheduleActionKindPrompt PromptScheduleActionKind = "prompt"
 )
 
+// Defines values for Quant.
+const (
+	QuantAll  Quant = "all"
+	QuantSome Quant = "some"
+)
+
 // Defines values for RRuleScheduleSpecKind.
 const (
 	RRuleScheduleSpecKindRrule RRuleScheduleSpecKind = "rrule"
+)
+
+// Defines values for RangeTestKind.
+const (
+	RangeTestKindRange RangeTestKind = "range"
 )
 
 // Defines values for RecommendedModelAppliedKind.
@@ -1930,6 +1988,26 @@ const (
 	SecretLinkRemovalKindSecretLink SecretLinkRemovalKind = "secret_link"
 )
 
+// Defines values for SendEmailPolicyDocumentInputTool.
+const (
+	SendEmailPolicyDocumentInputToolSendEmail SendEmailPolicyDocumentInputTool = "send_email"
+)
+
+// Defines values for SendEmailPolicyDocumentInputV.
+const (
+	SendEmailPolicyDocumentInputVN2 SendEmailPolicyDocumentInputV = 2
+)
+
+// Defines values for SendEmailPolicyDocumentOutputTool.
+const (
+	SendEmailPolicyDocumentOutputToolSendEmail SendEmailPolicyDocumentOutputTool = "send_email"
+)
+
+// Defines values for SendEmailPolicyDocumentOutputV.
+const (
+	SendEmailPolicyDocumentOutputVN2 SendEmailPolicyDocumentOutputV = 2
+)
+
 // Defines values for ServerChoiceCompletionKind.
 const (
 	ServerChoiceCompletionKindServerChoice ServerChoiceCompletionKind = "server_choice"
@@ -1972,6 +2050,12 @@ const (
 // Defines values for SetupFormCompletionKind.
 const (
 	SetupFormCompletionKindSetupForm SetupFormCompletionKind = "setup_form"
+)
+
+// Defines values for ShellsControl.
+const (
+	ShellsControlAllow ShellsControl = "allow"
+	ShellsControlBlock ShellsControl = "block"
 )
 
 // Defines values for SkillFilterField.
@@ -2105,9 +2189,9 @@ const (
 	SparseToolSearchConfigPatchModeOff    SparseToolSearchConfigPatchMode = "off"
 )
 
-// Defines values for StringAllowListMatchKind.
+// Defines values for StringInTestKind.
 const (
-	StringAllowListMatchKindStringAllowList StringAllowListMatchKind = "string_allow_list"
+	StringInTestKindStringIn StringInTestKind = "string_in"
 )
 
 // Defines values for SubcommandArgsKind.
@@ -2115,9 +2199,24 @@ const (
 	SubcommandArgsKindSubcommand SubcommandArgsKind = "subcommand"
 )
 
-// Defines values for SudoCommandPolicyTool.
+// Defines values for SudoExecPolicyDocumentInputTool.
 const (
-	SudoCommandPolicyToolSudoExec SudoCommandPolicyTool = "sudo_exec"
+	SudoExecPolicyDocumentInputToolSudoExec SudoExecPolicyDocumentInputTool = "sudo_exec"
+)
+
+// Defines values for SudoExecPolicyDocumentInputV.
+const (
+	SudoExecPolicyDocumentInputVN2 SudoExecPolicyDocumentInputV = 2
+)
+
+// Defines values for SudoExecPolicyDocumentOutputTool.
+const (
+	SudoExecPolicyDocumentOutputToolSudoExec SudoExecPolicyDocumentOutputTool = "sudo_exec"
+)
+
+// Defines values for SudoExecPolicyDocumentOutputV.
+const (
+	SudoExecPolicyDocumentOutputVN2 SudoExecPolicyDocumentOutputV = 2
 )
 
 // Defines values for SuggestionItemKind.
@@ -2188,13 +2287,6 @@ const (
 	ToolPolicyFallbackAllow ToolPolicyFallback = "allow"
 	ToolPolicyFallbackAsk   ToolPolicyFallback = "ask"
 	ToolPolicyFallbackBlock ToolPolicyFallback = "block"
-)
-
-// Defines values for ToolPolicyStatus.
-const (
-	ToolPolicyStatusEnabled ToolPolicyStatus = "enabled"
-	ToolPolicyStatusOff     ToolPolicyStatus = "off"
-	ToolPolicyStatusPaused  ToolPolicyStatus = "paused"
 )
 
 // Defines values for ToolRemovalAction.
@@ -2634,14 +2726,14 @@ type AnyArgs struct {
 // AnyArgsKind Argument-matcher kind.
 type AnyArgsKind string
 
-// AnyMatch Any value at all: for a free-text parameter such as a subject or a body (PlatDev #7030).
-type AnyMatch struct {
-	// Kind Matcher kind.
-	Kind AnyMatchKind `json:"kind"`
+// AnyTest Any present value, “null“ included where a required presence tests it.
+type AnyTest struct {
+	// Kind Test kind.
+	Kind AnyTestKind `json:"kind"`
 }
 
-// AnyMatchKind Matcher kind.
-type AnyMatchKind string
+// AnyTestKind Test kind.
+type AnyTestKind string
 
 // ApiProtocol Wire protocol for communicating with a provider.
 type ApiProtocol string
@@ -2700,6 +2792,23 @@ type ApprovalAction struct {
 
 // ApprovalActionKind defines model for ApprovalAction.Kind.
 type ApprovalActionKind string
+
+// ArgsTest A whole argument list: any, none, exactly these, or a subcommand (sudo's matchers).
+type ArgsTest struct {
+	// Args What the arguments may be.
+	Args ArgsTest_Args `json:"args"`
+
+	// Kind Test kind.
+	Kind ArgsTestKind `json:"kind"`
+}
+
+// ArgsTest_Args What the arguments may be.
+type ArgsTest_Args struct {
+	union json.RawMessage
+}
+
+// ArgsTestKind Test kind.
+type ArgsTestKind string
 
 // AuthMethod Authentication method for provider credentials.
 type AuthMethod string
@@ -2773,6 +2882,98 @@ type BearerHeaderScheme struct {
 // BotAccess Bot visibility within its organization.
 type BotAccess string
 
+// BotBuiltinDelete Delete this bot's policy only at the given revision.
+type BotBuiltinDelete struct {
+	// ExpectedRevision The revision you read. A different live revision fails the entire batch with 409 tool_policy_stale.
+	ExpectedRevision int64 `json:"expected_revision"`
+
+	// Tool A tool whose calls a bot's tool policy can limit.
+	//
+	// Each member has exactly one rules model (see :mod:`.models`), and its
+	// value is the ``tool`` discriminator stored in ``bot_tool_policies.rules``.
+	Tool PolicedTool `json:"tool"`
+}
+
+// BotBuiltinDeleteReceipt defines model for BotBuiltinDeleteReceipt.
+type BotBuiltinDeleteReceipt struct {
+	BotId    string                      `json:"bot_id"`
+	Policies []OrgToolPolicyDeleteResult `json:"policies"`
+}
+
+// BotBuiltinDeleteRequest Delete atomically. One entry per tool. Missing policies return not_found.
+type BotBuiltinDeleteRequest struct {
+	Policies []BotBuiltinDelete `json:"policies"`
+}
+
+// BotBuiltinDraft Replace this bot's whole policy for document.tool. Null revision creates.
+type BotBuiltinDraft struct {
+	// Document The policy document. Its `tool` names the tool and its `controls` are required. Until v2 writes open, only a document a legacy policy can store exactly is accepted (no rule labels); anything else is refused with 422 `tool_policy_document_not_yet_accepted`.
+	Document BotBuiltinDraft_Document `json:"document"`
+
+	// Enabled False switches the policy off: every call is allowed.
+	Enabled bool `json:"enabled"`
+
+	// ExpectedRevision The `revision` of the policy as you last read it, or null if you expect it not to exist yet. Anything else is refused with 409 `tool_policy_stale` and nothing is saved: re-read the collection, reapply your change and save again.
+	ExpectedRevision *int64 `json:"expected_revision"`
+
+	// Fallback What a call that no rule allows gets.
+	Fallback ToolPolicyFallback `json:"fallback"`
+}
+
+// BotBuiltinDraft_Document The policy document. Its `tool` names the tool and its `controls` are required. Until v2 writes open, only a document a legacy policy can store exactly is accepted (no rule labels); anything else is refused with 422 `tool_policy_document_not_yet_accepted`.
+type BotBuiltinDraft_Document struct {
+	union json.RawMessage
+}
+
+// BotBuiltinEntry defines model for BotBuiltinEntry.
+type BotBuiltinEntry struct {
+	BotToolPolicyId string                   `json:"bot_tool_policy_id"`
+	CreatedAt       time.Time                `json:"created_at"`
+	Document        BotBuiltinEntry_Document `json:"document"`
+	Enabled         bool                     `json:"enabled"`
+
+	// Fallback What a call that no rule allows gets.
+	Fallback      ToolPolicyFallback `json:"fallback"`
+	LastChangedBy *PolicyChangedBy   `json:"last_changed_by"`
+	Revision      int64              `json:"revision"`
+
+	// Tool A tool whose calls a bot's tool policy can limit.
+	//
+	// Each member has exactly one rules model (see :mod:`.models`), and its
+	// value is the ``tool`` discriminator stored in ``bot_tool_policies.rules``.
+	Tool      PolicedTool `json:"tool"`
+	UpdatedAt time.Time   `json:"updated_at"`
+}
+
+// BotBuiltinEntry_Document defines model for BotBuiltinEntry.Document.
+type BotBuiltinEntry_Document struct {
+	union json.RawMessage
+}
+
+// BotBuiltinPage Only policies are bot-owned. Inherited sources are read-only and never part of a write.
+type BotBuiltinPage struct {
+	BotId               string                          `json:"bot_id"`
+	Inherited           []BotBuiltinPage_Inherited_Item `json:"inherited"`
+	InheritedNextCursor *string                         `json:"inherited_next_cursor"`
+	Policies            []BotBuiltinEntry               `json:"policies"`
+}
+
+// BotBuiltinPage_Inherited_Item defines model for BotBuiltinPage.inherited.Item.
+type BotBuiltinPage_Inherited_Item struct {
+	union json.RawMessage
+}
+
+// BotBuiltinPutRequest Save atomically. Duplicate tools and stale revisions fail the entire batch.
+type BotBuiltinPutRequest struct {
+	Policies []BotBuiltinDraft `json:"policies"`
+}
+
+// BotBuiltinSaveReceipt New revisions in request order. GET to refresh the documents.
+type BotBuiltinSaveReceipt struct {
+	BotId    string               `json:"bot_id"`
+	Policies []OrgToolPolicySaved `json:"policies"`
+}
+
 // BotChatCommands The chat commands one bot offers.
 type BotChatCommands struct {
 	// BotId The bot these commands belong to.
@@ -2802,7 +3003,13 @@ type BotChatReadiness struct {
 
 	// MaintenanceRestartPending True when a workload-aware maintenance restart is announced / in-flight for this bot (``bots.maintenance_restart`` is set). Chat surfaces show a subtle 'restart pending' indicator while pending; it clears once the restart completes or is released and the record is cleared.
 	MaintenanceRestartPending *bool `json:"maintenance_restart_pending,omitempty"`
+
+	// TurnRetryMode How a chat surface retries a turn that failed before the bot answered. 'resend': send the failed request's text again as a new message from the person clicking Retry (the behaviour before turn retries existed). 'server': call POST …/chat/retry-turns, which asks the bot to retry with the original sender, text and attachments, and posts nothing under the clicker's name. 'none': offer no Retry for such a failure (a bot that runs on each person's own Claude account).
+	TurnRetryMode *BotChatReadinessTurnRetryMode `json:"turn_retry_mode,omitempty"`
 }
+
+// BotChatReadinessTurnRetryMode How a chat surface retries a turn that failed before the bot answered. 'resend': send the failed request's text again as a new message from the person clicking Retry (the behaviour before turn retries existed). 'server': call POST …/chat/retry-turns, which asks the bot to retry with the original sender, text and attachments, and posts nothing under the clicker's name. 'none': offer no Retry for such a failure (a bot that runs on each person's own Claude account).
+type BotChatReadinessTurnRetryMode string
 
 // BotConfigUpdate Request to update bot config via hot-reload.
 type BotConfigUpdate struct {
@@ -3573,6 +3780,107 @@ type BotListItem struct {
 	Tier      BotTier   `json:"tier"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
+
+// BotMcpDelete Delete one server/tool policy at the revision read.
+type BotMcpDelete struct {
+	// ExpectedRevision The revision you read. A different live revision fails the entire batch with 409 tool_policy_stale.
+	ExpectedRevision int64              `json:"expected_revision"`
+	McpServerId      openapi_types.UUID `json:"mcp_server_id"`
+	ToolName         string             `json:"tool_name"`
+}
+
+// BotMcpDeleteReceipt defines model for BotMcpDeleteReceipt.
+type BotMcpDeleteReceipt struct {
+	BotId    string          `json:"bot_id"`
+	Policies []BotMcpDeleted `json:"policies"`
+}
+
+// BotMcpDeleteRequest Delete atomically. One entry per server/tool pair. Absent policies return not_found.
+type BotMcpDeleteRequest struct {
+	Policies []BotMcpDelete `json:"policies"`
+}
+
+// BotMcpDeleted defines model for BotMcpDeleted.
+type BotMcpDeleted struct {
+	McpServerId openapi_types.UUID   `json:"mcp_server_id"`
+	Outcome     BotMcpDeletedOutcome `json:"outcome"`
+	ToolName    string               `json:"tool_name"`
+}
+
+// BotMcpDeletedOutcome defines model for BotMcpDeleted.Outcome.
+type BotMcpDeletedOutcome string
+
+// BotMcpDraft Replace this bot's whole policy for one server/tool pair. Null revision creates.
+type BotMcpDraft struct {
+	// Document An MCP tool's policy: no ``tool`` (the row names it) and no controls.
+	//
+	// An allow rule may have no conditions here: MCP reads allow rules in a closed
+	// world, so it allows exactly a call with no arguments.
+	Document McpPolicyDocumentInput `json:"document"`
+
+	// Enabled False switches the policy off: every call is allowed.
+	Enabled bool `json:"enabled"`
+
+	// ExpectedRevision The `revision` of the policy as you last read it, or null if you expect it not to exist yet. Anything else is refused with 409 `tool_policy_stale` and nothing is saved: re-read the collection, reapply your change and save again.
+	ExpectedRevision *int64 `json:"expected_revision"`
+
+	// Fallback What a call that matches no allowed parameter set gets.
+	Fallback    McpToolPolicyFallback `json:"fallback"`
+	McpServerId openapi_types.UUID    `json:"mcp_server_id"`
+
+	// ToolName The tool's name as the server lists it.
+	ToolName string `json:"tool_name"`
+}
+
+// BotMcpEntry defines model for BotMcpEntry.
+type BotMcpEntry struct {
+	BotMcpToolPolicyId string    `json:"bot_mcp_tool_policy_id"`
+	CreatedAt          time.Time `json:"created_at"`
+
+	// Document An MCP tool's policy: no ``tool`` (the row names it) and no controls.
+	//
+	// An allow rule may have no conditions here: MCP reads allow rules in a closed
+	// world, so it allows exactly a call with no arguments.
+	Document McpPolicyDocumentOutput `json:"document"`
+	Enabled  bool                    `json:"enabled"`
+
+	// Fallback What a call that matches no allowed parameter set gets.
+	Fallback      McpToolPolicyFallback `json:"fallback"`
+	LastChangedBy *PolicyChangedBy      `json:"last_changed_by"`
+	McpServerId   openapi_types.UUID    `json:"mcp_server_id"`
+	Revision      int64                 `json:"revision"`
+	ToolName      string                `json:"tool_name"`
+	UpdatedAt     time.Time             `json:"updated_at"`
+}
+
+// BotMcpPage defines model for BotMcpPage.
+type BotMcpPage struct {
+	BotId      string        `json:"bot_id"`
+	NextCursor *string       `json:"next_cursor"`
+	Policies   []BotMcpEntry `json:"policies"`
+}
+
+// BotMcpPutRequest Save atomically. Repeat tool names only on different servers.
+type BotMcpPutRequest struct {
+	Policies []BotMcpDraft `json:"policies"`
+}
+
+// BotMcpSaveReceipt New revisions in request order. GET to refresh the documents.
+type BotMcpSaveReceipt struct {
+	BotId    string        `json:"bot_id"`
+	Policies []BotMcpSaved `json:"policies"`
+}
+
+// BotMcpSaved defines model for BotMcpSaved.
+type BotMcpSaved struct {
+	McpServerId openapi_types.UUID `json:"mcp_server_id"`
+	Outcome     BotMcpSavedOutcome `json:"outcome"`
+	Revision    int64              `json:"revision"`
+	ToolName    string             `json:"tool_name"`
+}
+
+// BotMcpSavedOutcome defines model for BotMcpSaved.Outcome.
+type BotMcpSavedOutcome string
 
 // BotMemberRole Role of a user on a bot membership.
 //
@@ -4812,6 +5120,22 @@ type ClaudeCodeProviderEntry struct {
 	Slug string `json:"slug"`
 }
 
+// CliFlagTest An argument that passes one of these flags, in any spelling a parser accepts.
+//
+// “--force“ is hit by “--force“, “--force=x“ and every non-empty long
+// prefix (“--f“, “--fo“...); “-f“ by any short cluster containing “f“
+// (“-rf“, “-ofile“); any other flag only exactly.
+type CliFlagTest struct {
+	// Flags Flags, e.g. ['--force', '-f'].
+	Flags []string `json:"flags"`
+
+	// Kind Test kind.
+	Kind CliFlagTestKind `json:"kind"`
+}
+
+// CliFlagTestKind Test kind.
+type CliFlagTestKind string
+
 // CliWatchdogConfig OpenClaw CLI watchdog overrides for the “claude-cli“ backend.
 //
 // Applied to “cliBackends.claude-cli.reliability.watchdog“ by the
@@ -5361,6 +5685,68 @@ type ComposioVaultDisconnectReason string
 //
 // Absent (“null“) means in sync: every linked field holds the vault's current value.
 type ComposioVaultSyncState string
+
+// ConditionInput The value at “path“ passes “test“ (over a list's items when “quant“ is set).
+type ConditionInput struct {
+	// Path Literal keys and indexes from the unit's root; "repo.owner" is one key.
+	Path []ConditionInput_Path_Item `json:"path"`
+
+	// Presence What a missing key or null does. Allow rules: 'required' (default) or 'optional'. Ask and block rules: 'absent_fails' (default) or 'absent_holds'.
+	Presence *Presence `json:"presence"`
+
+	// Quant Apply the test to each item of a list: 'all' (allow rules) or 'some' (ask and block rules). Unset: the value is tested whole.
+	Quant *Quant `json:"quant"`
+
+	// Test The test the value must pass.
+	Test ConditionInput_Test `json:"test"`
+}
+
+// ConditionInputPath0 defines model for .
+type ConditionInputPath0 = string
+
+// ConditionInputPath1 defines model for .
+type ConditionInputPath1 = int
+
+// ConditionInput_Path_Item defines model for Condition-Input.path.Item.
+type ConditionInput_Path_Item struct {
+	union json.RawMessage
+}
+
+// ConditionInput_Test The test the value must pass.
+type ConditionInput_Test struct {
+	union json.RawMessage
+}
+
+// ConditionOutput The value at “path“ passes “test“ (over a list's items when “quant“ is set).
+type ConditionOutput struct {
+	// Path Literal keys and indexes from the unit's root; "repo.owner" is one key.
+	Path []ConditionOutput_Path_Item `json:"path"`
+
+	// Presence What a missing key or null does. Allow rules: 'required' (default) or 'optional'. Ask and block rules: 'absent_fails' (default) or 'absent_holds'.
+	Presence *Presence `json:"presence"`
+
+	// Quant Apply the test to each item of a list: 'all' (allow rules) or 'some' (ask and block rules). Unset: the value is tested whole.
+	Quant *Quant `json:"quant"`
+
+	// Test The test the value must pass.
+	Test ConditionOutput_Test `json:"test"`
+}
+
+// ConditionOutputPath0 defines model for .
+type ConditionOutputPath0 = string
+
+// ConditionOutputPath1 defines model for .
+type ConditionOutputPath1 = int
+
+// ConditionOutput_Path_Item defines model for Condition-Output.path.Item.
+type ConditionOutput_Path_Item struct {
+	union json.RawMessage
+}
+
+// ConditionOutput_Test The test the value must pass.
+type ConditionOutput_Test struct {
+	union json.RawMessage
+}
 
 // ConditionBotFilterField defines model for Condition_BotFilterField_.
 type ConditionBotFilterField struct {
@@ -6488,115 +6874,61 @@ type EffectivePermissionResponse struct {
 	Source PermissionSource `json:"source"`
 }
 
-// EmailAddressRule Allow one exact address. “jane+x@acme.com“ is a different address.
-type EmailAddressRule struct {
-	// Address The allowed address, lower-cased.
-	Address string `json:"address"`
-
-	// Kind Rule kind.
-	Kind EmailAddressRuleKind `json:"kind"`
-}
-
-// EmailAddressRuleKind Rule kind.
-type EmailAddressRuleKind string
-
-// EmailDomainAndSubdomainsRule Allow every address at this domain or at any subdomain of it.
-type EmailDomainAndSubdomainsRule struct {
-	// Domain The allowed parent domain, lower-cased, without '*.'.
-	Domain string `json:"domain"`
-
-	// Kind Rule kind.
-	Kind EmailDomainAndSubdomainsRuleKind `json:"kind"`
-}
-
-// EmailDomainAndSubdomainsRuleKind Rule kind.
-type EmailDomainAndSubdomainsRuleKind string
-
-// EmailDomainRule Allow every address at exactly this domain; subdomains do not match.
-type EmailDomainRule struct {
-	// Domain The allowed domain, lower-cased, without '@'.
-	Domain string `json:"domain"`
-
-	// Kind Rule kind.
-	Kind EmailDomainRuleKind `json:"kind"`
-}
-
-// EmailDomainRuleKind Rule kind.
-type EmailDomainRuleKind string
-
 // EmailHeader A recipient header of “send_email“.
 type EmailHeader string
 
-// EmailOrgMembersRule Allow the address of any current member of the bot's org.
-type EmailOrgMembersRule struct {
-	// Kind Rule kind.
-	Kind EmailOrgMembersRuleKind `json:"kind"`
-}
-
-// EmailOrgMembersRuleKind Rule kind.
-type EmailOrgMembersRuleKind string
-
-// EmailRecipientPolicy Limit who “send_email“ may send to.
+// EmailTest An email address that is one of these, at one of these domains, or an org member's.
 //
-// A call is allowed when every recipient in a checked header matches at
-// least one rule and the call stays within “max_recipients“. Recipients in
-// unchecked headers are not judged.
-type EmailRecipientPolicy struct {
-	// AskRules Recipients that make the call ask a person first, even when an allow rule or the fallback would allow it. Judged in every header, checked or not. While any exist, a recipient that is not a single plain address also asks. Left out of a write, the stored ones are kept; send an empty list to clear them.
-	AskRules *[]EmailRecipientPolicy_AskRules_Item `json:"ask_rules,omitempty"`
+// MATCH on the loose reading (exactly one “@“ with something either side).
+// Otherwise UNKNOWN if the address is not a single plain “local@domain“
+// (“"Jane <jane@x>"“): a mail system may read it differently, so it cannot
+// be ruled out. Otherwise NO_MATCH.
+type EmailTest struct {
+	// Addresses Exact addresses, any case.
+	Addresses *[]string `json:"addresses,omitempty"`
 
-	// CheckedHeaders Headers whose recipients must match a rule. Others are not judged.
-	CheckedHeaders []EmailHeader `json:"checked_headers"`
+	// Domains Domains, exactly: a subdomain does not match.
+	Domains *[]string `json:"domains,omitempty"`
 
-	// MaxRecipients Most recipients per email across To, CC and BCC; null for no extra cap.
-	MaxRecipients *int `json:"max_recipients"`
+	// DomainsAndSubdomains Domains, or any subdomain of one.
+	DomainsAndSubdomains *[]string `json:"domains_and_subdomains,omitempty"`
 
-	// Rules Recipients the bot may address.
-	Rules []EmailRecipientPolicy_Rules_Item `json:"rules"`
+	// Kind Test kind.
+	Kind EmailTestKind `json:"kind"`
 
-	// Tool The policed tool.
-	Tool EmailRecipientPolicyTool `json:"tool"`
+	// OrgMembers Any current member of the bot's org, resolved at call time.
+	OrgMembers *bool `json:"org_members,omitempty"`
 }
 
-// EmailRecipientPolicy_AskRules_Item defines model for EmailRecipientPolicy.ask_rules.Item.
-type EmailRecipientPolicy_AskRules_Item struct {
-	union json.RawMessage
+// EmailTestKind Test kind.
+type EmailTestKind string
+
+// EnumTest One of these strings, numbers or booleans, each compared like “exact“.
+type EnumTest struct {
+	// Kind Test kind.
+	Kind EnumTestKind `json:"kind"`
+
+	// Values The matching values.
+	Values []EnumTest_Values_Item `json:"values"`
 }
 
-// EmailRecipientPolicy_Rules_Item defines model for EmailRecipientPolicy.rules.Item.
-type EmailRecipientPolicy_Rules_Item struct {
-	union json.RawMessage
-}
+// EnumTestKind Test kind.
+type EnumTestKind string
 
-// EmailRecipientPolicyTool The policed tool.
-type EmailRecipientPolicyTool string
+// EnumTestValues0 defines model for .
+type EnumTestValues0 = string
 
-// EnumMatch One of these strings, numbers or booleans; the type must match too.
-type EnumMatch struct {
-	// Kind Matcher kind.
-	Kind EnumMatchKind `json:"kind"`
+// EnumTestValues1 defines model for .
+type EnumTestValues1 = int
 
-	// Values The allowed values.
-	Values []EnumMatch_Values_Item `json:"values"`
-}
+// EnumTestValues2 defines model for .
+type EnumTestValues2 = float32
 
-// EnumMatchKind Matcher kind.
-type EnumMatchKind string
+// EnumTestValues3 defines model for .
+type EnumTestValues3 = bool
 
-// EnumMatchValues0 defines model for .
-type EnumMatchValues0 = string
-
-// EnumMatchValues1 defines model for .
-type EnumMatchValues1 = int
-
-// EnumMatchValues2 defines model for .
-type EnumMatchValues2 = float32
-
-// EnumMatchValues3 defines model for .
-type EnumMatchValues3 = bool
-
-// EnumMatch_Values_Item defines model for EnumMatch.values.Item.
-type EnumMatch_Values_Item struct {
+// EnumTest_Values_Item defines model for EnumTest.values.Item.
+type EnumTest_Values_Item struct {
 	union json.RawMessage
 }
 
@@ -6653,25 +6985,25 @@ type ExactArgs struct {
 // ExactArgsKind Argument-matcher kind.
 type ExactArgsKind string
 
-// ExactMatchInput Exactly this JSON value. Types count: “1“, “1.0“, “"1"“ and “true“ differ.
-type ExactMatchInput struct {
-	// Kind Matcher kind.
-	Kind  ExactMatchInputKind `json:"kind"`
-	Value *JsonValueInput     `json:"value"`
+// ExactTestInput Exactly this JSON value: strict type plus canonical JSON, all the way down.
+type ExactTestInput struct {
+	// Kind Test kind.
+	Kind  ExactTestInputKind `json:"kind"`
+	Value *JsonValueInput    `json:"value"`
 }
 
-// ExactMatchInputKind Matcher kind.
-type ExactMatchInputKind string
+// ExactTestInputKind Test kind.
+type ExactTestInputKind string
 
-// ExactMatchOutput Exactly this JSON value. Types count: “1“, “1.0“, “"1"“ and “true“ differ.
-type ExactMatchOutput struct {
-	// Kind Matcher kind.
-	Kind  ExactMatchOutputKind `json:"kind"`
-	Value *JsonValueOutput     `json:"value"`
+// ExactTestOutput Exactly this JSON value: strict type plus canonical JSON, all the way down.
+type ExactTestOutput struct {
+	// Kind Test kind.
+	Kind  ExactTestOutputKind `json:"kind"`
+	Value *JsonValueOutput    `json:"value"`
 }
 
-// ExactMatchOutputKind Matcher kind.
-type ExactMatchOutputKind string
+// ExactTestOutputKind Test kind.
+type ExactTestOutputKind string
 
 // ExistingKeyTest A replacement key for a stored credential; provider and base URL come from it.
 type ExistingKeyTest struct {
@@ -6726,6 +7058,15 @@ type FilterNodeWorkforceTaskFilterField struct {
 // FilterOp Comparison operators allowed in a Condition leaf.
 type FilterOp string
 
+// ForbiddenFlags Flags a program never gets under “sudo_exec“, whatever its arguments.
+type ForbiddenFlags struct {
+	// Flags Flags, e.g. ['--force', '-f'].
+	Flags []string `json:"flags"`
+
+	// Program Absolute path or bare name, resolved as sudo allows are.
+	Program string `json:"program"`
+}
+
 // GatewayConfig Gateway configuration.
 type GatewayConfig struct {
 	AllowedOrigins             *[]string              `json:"allowed_origins,omitempty"`
@@ -6746,6 +7087,18 @@ type GatewayConfigBind string
 
 // GatewayConfigMode defines model for GatewayConfig.Mode.
 type GatewayConfigMode string
+
+// GlobTest A string matching a case-sensitive glob (“*“, “?“, “[...]“; “*“ matches “/“).
+type GlobTest struct {
+	// Kind Test kind.
+	Kind GlobTestKind `json:"kind"`
+
+	// Pattern The glob.
+	Pattern string `json:"pattern"`
+}
+
+// GlobTestKind Test kind.
+type GlobTestKind string
 
 // HeartbeatConfig Heartbeat scheduling and behavior configuration.
 type HeartbeatConfig struct {
@@ -6963,6 +7316,32 @@ type IdentityConfigPatch struct {
 	Theme nullable.Nullable[SparseIdentityConfigPatchTheme] `json:"theme,omitempty"`
 }
 
+// InheritedOrgPolicy defines model for InheritedOrgPolicy.
+type InheritedOrgPolicy struct {
+	Level InheritedOrgPolicyLevel `json:"level"`
+	Name  string                  `json:"name"`
+	OrgId string                  `json:"org_id"`
+
+	// Policy One of an organization's tool policies.
+	Policy OrgToolPolicyResponse `json:"policy"`
+}
+
+// InheritedOrgPolicyLevel defines model for InheritedOrgPolicy.Level.
+type InheritedOrgPolicyLevel string
+
+// InheritedServerPolicy defines model for InheritedServerPolicy.
+type InheritedServerPolicy struct {
+	Level       InheritedServerPolicyLevel `json:"level"`
+	McpServerId string                     `json:"mcp_server_id"`
+	Name        string                     `json:"name"`
+
+	// Policy One of an MCP server's tool policies.
+	Policy McpServerToolPolicyResponse `json:"policy"`
+}
+
+// InheritedServerPolicyLevel defines model for InheritedServerPolicy.Level.
+type InheritedServerPolicyLevel string
+
 // InputModality A kind of input a model accepts: text or image.
 type InputModality string
 
@@ -6974,14 +7353,14 @@ type InstalledPack struct {
 	Plan PlannedInstall `json:"plan"`
 }
 
-// IntMatch Any JSON integer (not a boolean, not “1.0“).
-type IntMatch struct {
-	// Kind Matcher kind.
-	Kind IntMatchKind `json:"kind"`
+// IntTest Any JSON integer: not a boolean, not “1.0“.
+type IntTest struct {
+	// Kind Test kind.
+	Kind IntTestKind `json:"kind"`
 }
 
-// IntMatchKind Matcher kind.
-type IntMatchKind string
+// IntTestKind Test kind.
+type IntTestKind string
 
 // IntegrationLoginAttemptDetail One sign-in attempt, as the card and the popup read it.
 type IntegrationLoginAttemptDetail struct {
@@ -7753,52 +8132,6 @@ type ManagedRemoteMcpServerSummary_PricedTools struct {
 // ManagedRemoteMcpServerSummaryRuntimeKind Runtime kind tag — always “managed_remote“ for this variant
 type ManagedRemoteMcpServerSummaryRuntimeKind string
 
-// McpAskConditionInput One condition of an ask rule: this parameter's value matches (PlatDev #7030).
-type McpAskConditionInput struct {
-	// Match The values that make the condition hold.
-	Match McpAskConditionInput_Match `json:"match"`
-
-	// Name The parameter's name in the tool's input schema.
-	Name string `json:"name"`
-
-	// WhenAbsent Also hold when the call omits the parameter or passes null, for a parameter whose default is the value to ask about: a Gmail send without from_email sends as the connected account.
-	WhenAbsent *bool `json:"when_absent,omitempty"`
-}
-
-// McpAskConditionInput_Match The values that make the condition hold.
-type McpAskConditionInput_Match struct {
-	union json.RawMessage
-}
-
-// McpAskConditionOutput One condition of an ask rule: this parameter's value matches (PlatDev #7030).
-type McpAskConditionOutput struct {
-	// Match The values that make the condition hold.
-	Match McpAskConditionOutput_Match `json:"match"`
-
-	// Name The parameter's name in the tool's input schema.
-	Name string `json:"name"`
-
-	// WhenAbsent Also hold when the call omits the parameter or passes null, for a parameter whose default is the value to ask about: a Gmail send without from_email sends as the connected account.
-	WhenAbsent *bool `json:"when_absent,omitempty"`
-}
-
-// McpAskConditionOutput_Match The values that make the condition hold.
-type McpAskConditionOutput_Match struct {
-	union json.RawMessage
-}
-
-// McpAskRuleInput When a person must be asked first: every condition holds (PlatDev #7030).
-type McpAskRuleInput struct {
-	// When Conditions that must all hold for the rule to ask.
-	When []McpAskConditionInput `json:"when"`
-}
-
-// McpAskRuleOutput When a person must be asked first: every condition holds (PlatDev #7030).
-type McpAskRuleOutput struct {
-	// When Conditions that must all hold for the rule to ask.
-	When []McpAskConditionOutput `json:"when"`
-}
-
 // McpCatalogBillingImplications Billing facts for explicitly creating from a catalogue entry.
 type McpCatalogBillingImplications struct {
 	// ChargeAction Action that may require paid capacity; reads never charge
@@ -8408,52 +8741,6 @@ type McpHandshakeFailureKind string
 // McpHandshakeOutcome Whether a recorded “tools/list“ handshake attempt worked.
 type McpHandshakeOutcome string
 
-// McpParameterRuleInput One parameter a call may pass, and what its value may be.
-type McpParameterRuleInput struct {
-	// Match What the value may be.
-	Match McpParameterRuleInput_Match `json:"match"`
-
-	// Name The parameter's name in the tool's input schema.
-	Name string `json:"name"`
-
-	// Required Whether the call must pass it. An optional one may be omitted or null.
-	Required *bool `json:"required,omitempty"`
-}
-
-// McpParameterRuleInput_Match What the value may be.
-type McpParameterRuleInput_Match struct {
-	union json.RawMessage
-}
-
-// McpParameterRuleOutput One parameter a call may pass, and what its value may be.
-type McpParameterRuleOutput struct {
-	// Match What the value may be.
-	Match McpParameterRuleOutput_Match `json:"match"`
-
-	// Name The parameter's name in the tool's input schema.
-	Name string `json:"name"`
-
-	// Required Whether the call must pass it. An optional one may be omitted or null.
-	Required *bool `json:"required,omitempty"`
-}
-
-// McpParameterRuleOutput_Match What the value may be.
-type McpParameterRuleOutput_Match struct {
-	union json.RawMessage
-}
-
-// McpParameterSetInput One allowed shape of a call: every parameter it may pass, each with a matcher.
-type McpParameterSetInput struct {
-	// Parameters The parameters a call may pass. Any other argument fails the set.
-	Parameters []McpParameterRuleInput `json:"parameters"`
-}
-
-// McpParameterSetOutput One allowed shape of a call: every parameter it may pass, each with a matcher.
-type McpParameterSetOutput struct {
-	// Parameters The parameters a call may pass. Any other argument fails the set.
-	Parameters []McpParameterRuleOutput `json:"parameters"`
-}
-
 // McpPodHostMode How Botyard sets the HTTP “Host“ when connecting to an in-cluster MCP pod.
 //
 // This is a fixed property of the server's HTTP framework, declared as
@@ -8473,6 +8760,48 @@ type McpParameterSetOutput struct {
 // Only meaningful for “runtime_kind=container_image“; ignored for
 // “managed_remote“ (the vendor host is always preserved).
 type McpPodHostMode string
+
+// McpPolicyDocumentInput An MCP tool's policy: no “tool“ (the row names it) and no controls.
+//
+// An allow rule may have no conditions here: MCP reads allow rules in a closed
+// world, so it allows exactly a call with no arguments.
+type McpPolicyDocumentInput struct {
+	// Allow Rules that allow.
+	Allow []RuleInput `json:"allow"`
+
+	// Ask Rules that ask a person.
+	Ask []RuleInput `json:"ask"`
+
+	// Block Rules that block (or ask, when unsure).
+	Block []RuleInput `json:"block"`
+
+	// V Document version.
+	V McpPolicyDocumentInputV `json:"v"`
+}
+
+// McpPolicyDocumentInputV Document version.
+type McpPolicyDocumentInputV int
+
+// McpPolicyDocumentOutput An MCP tool's policy: no “tool“ (the row names it) and no controls.
+//
+// An allow rule may have no conditions here: MCP reads allow rules in a closed
+// world, so it allows exactly a call with no arguments.
+type McpPolicyDocumentOutput struct {
+	// Allow Rules that allow.
+	Allow []RuleOutput `json:"allow"`
+
+	// Ask Rules that ask a person.
+	Ask []RuleOutput `json:"ask"`
+
+	// Block Rules that block (or ask, when unsure).
+	Block []RuleOutput `json:"block"`
+
+	// V Document version.
+	V McpPolicyDocumentOutputV `json:"v"`
+}
+
+// McpPolicyDocumentOutputV Document version.
+type McpPolicyDocumentOutputV int
 
 // McpServerAccess MCP server reachability within its organization.
 //
@@ -8876,6 +9205,42 @@ type McpServerSetupSource string
 // “awaiting_ready“ / “running“ progression.
 type McpServerState string
 
+// McpServerToolPolicyResponse One of an MCP server's tool policies.
+type McpServerToolPolicyResponse struct {
+	// CreatedAt When the policy was created.
+	CreatedAt time.Time `json:"created_at"`
+
+	// Document An MCP tool's policy: no ``tool`` (the row names it) and no controls.
+	//
+	// An allow rule may have no conditions here: MCP reads allow rules in a closed
+	// world, so it allows exactly a call with no arguments.
+	Document McpPolicyDocumentOutput `json:"document"`
+
+	// Enabled False: the policy is off and allows every call.
+	Enabled bool `json:"enabled"`
+
+	// Fallback What a call that matches no allowed parameter set gets.
+	Fallback McpToolPolicyFallback `json:"fallback"`
+
+	// LastChangedBy Who last wrote the policy; null for a row the platform wrote.
+	LastChangedBy *PolicyChangedBy `json:"last_changed_by"`
+
+	// McpServerId The server whose tool the policy limits.
+	McpServerId string `json:"mcp_server_id"`
+
+	// McpServerToolPolicyId The policy's id.
+	McpServerToolPolicyId string `json:"mcp_server_tool_policy_id"`
+
+	// Revision Version to send back as `expected_revision`.
+	Revision int64 `json:"revision"`
+
+	// ToolName The tool the policy limits.
+	ToolName string `json:"tool_name"`
+
+	// UpdatedAt When the policy last changed.
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
 // McpServerTransport Wire transport a deployed MCP server exposes to the gateway.
 type McpServerTransport string
 
@@ -8977,163 +9342,8 @@ type McpServerUpdate_SecretHeaderSchemes_AdditionalProperties struct {
 	union json.RawMessage
 }
 
-// McpToolParameterRulesInput The rules of a parameter-set policy: the shape of “bot_mcp_tool_policies.rules“.
-type McpToolParameterRulesInput struct {
-	// AskRules When a person must be asked first, even for a call a set allows. A call any rule holds for is asked (PlatDev #7030). Left out of a write, the stored ask rules are kept; send an empty list to clear them.
-	AskRules *[]McpAskRuleInput `json:"ask_rules,omitempty"`
-
-	// ParameterSets Allowed call shapes. A call matching any one of them is allowed.
-	ParameterSets []McpParameterSetInput `json:"parameter_sets"`
-}
-
-// McpToolParameterRulesOutput The rules of a parameter-set policy: the shape of “bot_mcp_tool_policies.rules“.
-type McpToolParameterRulesOutput struct {
-	// AskRules When a person must be asked first, even for a call a set allows. A call any rule holds for is asked (PlatDev #7030). Left out of a write, the stored ask rules are kept; send an empty list to clear them.
-	AskRules *[]McpAskRuleOutput `json:"ask_rules,omitempty"`
-
-	// ParameterSets Allowed call shapes. A call matching any one of them is allowed.
-	ParameterSets []McpParameterSetOutput `json:"parameter_sets"`
-}
-
-// McpToolPolicyDeleteRequest Delete policies, all-or-nothing. A key with no policy is ignored.
-type McpToolPolicyDeleteRequest struct {
-	// Policies The policies to delete.
-	Policies []McpToolPolicyKey `json:"policies"`
-}
-
 // McpToolPolicyFallback What a call that matches no allowed parameter set gets.
 type McpToolPolicyFallback string
-
-// McpToolPolicyFits The server lists the tool, and its input schema fits every parameter the policy names.
-type McpToolPolicyFits struct {
-	// Kind Fit kind.
-	Kind McpToolPolicyFitsKind `json:"kind"`
-}
-
-// McpToolPolicyFitsKind Fit kind.
-type McpToolPolicyFitsKind string
-
-// McpToolPolicyKey Which policy: a tool of one of the org's MCP server instances.
-type McpToolPolicyKey struct {
-	// McpServerId The MCP server instance.
-	McpServerId openapi_types.UUID `json:"mcp_server_id"`
-
-	// ToolName The tool's name as the server lists it, without the bot-facing prefix.
-	ToolName string `json:"tool_name"`
-}
-
-// McpToolPolicyListResponse Every parameter-set policy of the bot, by server slug then tool name.
-type McpToolPolicyListResponse struct {
-	// Policies The bot's policies.
-	Policies []McpToolPolicyResponse `json:"policies"`
-}
-
-// McpToolPolicyNotListed The server has no tool listing yet, so the fit cannot be told.
-type McpToolPolicyNotListed struct {
-	// Kind Fit kind.
-	Kind McpToolPolicyNotListedKind `json:"kind"`
-}
-
-// McpToolPolicyNotListedKind Fit kind.
-type McpToolPolicyNotListedKind string
-
-// McpToolPolicyResponse One saved policy, with whether it still fits its tool.
-type McpToolPolicyResponse struct {
-	// BotMcpToolPolicyId The policy's id.
-	BotMcpToolPolicyId string `json:"bot_mcp_tool_policy_id"`
-
-	// CreatedAt When it was first saved.
-	CreatedAt time.Time `json:"created_at"`
-
-	// Enabled False pauses it: every call is allowed.
-	Enabled bool `json:"enabled"`
-
-	// Fallback What a call that matches no allowed parameter set gets.
-	Fallback McpToolPolicyFallback `json:"fallback"`
-
-	// Fit Whether the policy still fits the tool's schema.
-	Fit McpToolPolicyResponse_Fit `json:"fit"`
-
-	// McpServerId The MCP server instance.
-	McpServerId string `json:"mcp_server_id"`
-
-	// Revision Opaque version; send it back as expected_revision.
-	Revision int64 `json:"revision"`
-
-	// Rules The rules of a parameter-set policy: the shape of ``bot_mcp_tool_policies.rules``.
-	Rules McpToolParameterRulesOutput `json:"rules"`
-
-	// ServerName The server's display name.
-	ServerName string `json:"server_name"`
-
-	// ServerSlug The server's slug.
-	ServerSlug string `json:"server_slug"`
-
-	// ToolName The tool's name as the server lists it.
-	ToolName string `json:"tool_name"`
-
-	// UpdatedAt When it last changed.
-	UpdatedAt time.Time `json:"updated_at"`
-
-	// UpdatedByActorId Who last wrote it.
-	UpdatedByActorId *string `json:"updated_by_actor_id"`
-
-	// UpdatedByActorType Kind of principal that last wrote it.
-	UpdatedByActorType *ActorType `json:"updated_by_actor_type"`
-}
-
-// McpToolPolicyResponse_Fit Whether the policy still fits the tool's schema.
-type McpToolPolicyResponse_Fit struct {
-	union json.RawMessage
-}
-
-// McpToolPolicySchemaMismatch The tool's input schema no longer fits these parameters: stale, calls are blocked.
-type McpToolPolicySchemaMismatch struct {
-	// Kind Fit kind.
-	Kind McpToolPolicySchemaMismatchKind `json:"kind"`
-
-	// Parameters The policy's parameters the schema no longer fits.
-	Parameters []string `json:"parameters"`
-}
-
-// McpToolPolicySchemaMismatchKind Fit kind.
-type McpToolPolicySchemaMismatchKind string
-
-// McpToolPolicyToolMissing The server's listing no longer has the tool: stale, and calls through it are blocked.
-type McpToolPolicyToolMissing struct {
-	// Kind Fit kind.
-	Kind McpToolPolicyToolMissingKind `json:"kind"`
-}
-
-// McpToolPolicyToolMissingKind Fit kind.
-type McpToolPolicyToolMissingKind string
-
-// McpToolPolicyUpsert One policy to create or replace.
-type McpToolPolicyUpsert struct {
-	// Enabled False pauses it: every call is allowed.
-	Enabled *bool `json:"enabled,omitempty"`
-
-	// ExpectedRevision The revision this write replaces, from the last read; null to create a policy that must not exist yet. Any mismatch refuses the whole batch with 409.
-	ExpectedRevision *int64 `json:"expected_revision"`
-
-	// Fallback What a call that matches no allowed parameter set gets.
-	Fallback *McpToolPolicyFallback `json:"fallback,omitempty"`
-
-	// McpServerId The MCP server instance.
-	McpServerId openapi_types.UUID `json:"mcp_server_id"`
-
-	// Rules The rules of a parameter-set policy: the shape of ``bot_mcp_tool_policies.rules``.
-	Rules McpToolParameterRulesInput `json:"rules"`
-
-	// ToolName The tool's name as the server lists it, without the bot-facing prefix.
-	ToolName string `json:"tool_name"`
-}
-
-// McpToolPolicyUpsertRequest Create or replace policies, all-or-nothing. Each server and tool at most once.
-type McpToolPolicyUpsertRequest struct {
-	// Policies The policies to save.
-	Policies []McpToolPolicyUpsert `json:"policies"`
-}
 
 // McpToolRef A tool the platform serves over MCP, named, with the server it comes from.
 type McpToolRef struct {
@@ -9876,46 +10086,6 @@ type NotifyHumansAction struct {
 	Recipients *[]string `json:"recipients,omitempty"`
 }
 
-// NumberRangeMatch A number between “minimum“ and “maximum“, both inclusive; at least one is set.
-type NumberRangeMatch struct {
-	// IntegerOnly Allow integers only.
-	IntegerOnly *bool `json:"integer_only,omitempty"`
-
-	// Kind Matcher kind.
-	Kind NumberRangeMatchKind `json:"kind"`
-
-	// Maximum Highest allowed value.
-	Maximum *NumberRangeMatch_Maximum `json:"maximum"`
-
-	// Minimum Lowest allowed value.
-	Minimum *NumberRangeMatch_Minimum `json:"minimum"`
-}
-
-// NumberRangeMatchKind Matcher kind.
-type NumberRangeMatchKind string
-
-// NumberRangeMatchMaximum0 defines model for .
-type NumberRangeMatchMaximum0 = int
-
-// NumberRangeMatchMaximum1 defines model for .
-type NumberRangeMatchMaximum1 = float32
-
-// NumberRangeMatch_Maximum Highest allowed value.
-type NumberRangeMatch_Maximum struct {
-	union json.RawMessage
-}
-
-// NumberRangeMatchMinimum0 defines model for .
-type NumberRangeMatchMinimum0 = int
-
-// NumberRangeMatchMinimum1 defines model for .
-type NumberRangeMatchMinimum1 = float32
-
-// NumberRangeMatch_Minimum Lowest allowed value.
-type NumberRangeMatch_Minimum struct {
-	union json.RawMessage
-}
-
 // ObservedState Operator's view of where a bot is in the reconciler phase pipeline.
 //
 // Phase sub-states (“provisioning:*“ / “updating:*“) track progress
@@ -10547,6 +10717,73 @@ type OrgPackVersions struct {
 	// Versions The versions found.
 	Versions []OrgPackVersion `json:"versions"`
 }
+
+// OrgToolPolicyDeleteResult defines model for OrgToolPolicyDeleteResult.
+type OrgToolPolicyDeleteResult struct {
+	Outcome OrgToolPolicyDeleteResultOutcome `json:"outcome"`
+
+	// Tool A tool whose calls a bot's tool policy can limit.
+	//
+	// Each member has exactly one rules model (see :mod:`.models`), and its
+	// value is the ``tool`` discriminator stored in ``bot_tool_policies.rules``.
+	Tool PolicedTool `json:"tool"`
+}
+
+// OrgToolPolicyDeleteResultOutcome defines model for OrgToolPolicyDeleteResult.Outcome.
+type OrgToolPolicyDeleteResultOutcome string
+
+// OrgToolPolicyResponse One of an organization's tool policies.
+type OrgToolPolicyResponse struct {
+	// CreatedAt When the policy was created.
+	CreatedAt time.Time `json:"created_at"`
+
+	// Document The policy document.
+	Document OrgToolPolicyResponse_Document `json:"document"`
+
+	// Enabled False: the policy is off and allows every call.
+	Enabled bool `json:"enabled"`
+
+	// Fallback What a call that no rule allows gets.
+	Fallback ToolPolicyFallback `json:"fallback"`
+
+	// LastChangedBy Who last wrote the policy; null for a row the platform wrote.
+	LastChangedBy *PolicyChangedBy `json:"last_changed_by"`
+
+	// OrgToolPolicyId The policy's id.
+	OrgToolPolicyId string `json:"org_tool_policy_id"`
+
+	// Revision Version to send back as `expected_revision`.
+	Revision int64 `json:"revision"`
+
+	// Tool A tool whose calls a bot's tool policy can limit.
+	//
+	// Each member has exactly one rules model (see :mod:`.models`), and its
+	// value is the ``tool`` discriminator stored in ``bot_tool_policies.rules``.
+	Tool PolicedTool `json:"tool"`
+
+	// UpdatedAt When the policy last changed.
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// OrgToolPolicyResponse_Document The policy document.
+type OrgToolPolicyResponse_Document struct {
+	union json.RawMessage
+}
+
+// OrgToolPolicySaved defines model for OrgToolPolicySaved.
+type OrgToolPolicySaved struct {
+	Outcome  OrgToolPolicySavedOutcome `json:"outcome"`
+	Revision int64                     `json:"revision"`
+
+	// Tool A tool whose calls a bot's tool policy can limit.
+	//
+	// Each member has exactly one rules model (see :mod:`.models`), and its
+	// value is the ``tool`` discriminator stored in ``bot_tool_policies.rules``.
+	Tool PolicedTool `json:"tool"`
+}
+
+// OrgToolPolicySavedOutcome defines model for OrgToolPolicySaved.Outcome.
+type OrgToolPolicySavedOutcome string
 
 // OutcomeActions Terminal actions for an outcome. All omitted (“{}“) means do nothing.
 type OutcomeActions struct {
@@ -11676,20 +11913,30 @@ type PlatformLoginConnectAttempt struct {
 // value is the “tool“ discriminator stored in “bot_tool_policies.rules“.
 type PolicedTool string
 
-// PolicedToolState One tool a policy can limit, as it stands for this bot.
-type PolicedToolState struct {
-	// Assigned Whether the bot has the tool.
-	Assigned bool `json:"assigned"`
+// PolicyChangedBy Who last wrote a policy.
+type PolicyChangedBy struct {
+	// ActorId The principal's id.
+	ActorId string `json:"actor_id"`
 
-	// DefaultFallback What a call that no rule allows gets.
-	DefaultFallback ToolPolicyFallback `json:"default_fallback"`
-
-	// Tool A tool whose calls a bot's tool policy can limit.
+	// ActorType Type of an authenticated principal or a message author.
 	//
-	// Each member has exactly one rules model (see :mod:`.models`), and its
-	// value is the ``tool`` discriminator stored in ``bot_tool_policies.rules``.
-	Tool PolicedTool `json:"tool"`
+	// ``USER``/``API_KEY``/``BOT``/``MCP_WORKLOAD`` are authenticatable
+	// *principals* — they can carry a credential, populate ``AuthContext``, and be
+	// the subject of an authz decision. ``TEAMS_USER`` is a message-author-only
+	// label for an external
+	// Microsoft Teams sender: it is written to
+	// ``conversation_messages.sender_actor_type`` so an inbound Teams turn is
+	// attributed honestly, but it is NEVER an authenticated principal. The
+	// principal path (``AuthContext``, JWT claims, the ``authz`` engine) rejects
+	// it via :data:`PRINCIPAL_ACTOR_TYPES` / :func:`assert_principal_actor_type`.
+	ActorType ActorType `json:"actor_type"`
 }
+
+// Presence What a condition does when its path is missing or its value is “null“ (design §2.3).
+//
+// These are today's MCP semantics, kept exactly. The first two are for allow
+// rules, the last two for ask and block rules.
+type Presence string
 
 // PricedToolPricesAvailable A complete price list for the integration.
 type PricedToolPricesAvailable struct {
@@ -11924,39 +12171,68 @@ type ProblemErrorItem struct {
 	Type string `json:"type"`
 }
 
-// ProcessStartPolicy Limit which programs native “process_start“ may run.
-//
-// A “shell“ script, a “command“ whose program is a shell, and loading
-// the user's shell startup files all run arbitrary shell code, so each
-// counts as shell mode and is refused unless “allow_shells“ is set. With
-// “allow_shells“ set, shell mode is allowed outright: the program list
-// cannot constrain a shell.
-//
-// An environment variable can make an allowed program run other code
-// (“LD_PRELOAD“, “BASH_ENV“, “GIT_SSH_COMMAND“...), and no list of
-// dangerous names is complete. So every variable a call sets, whether through
-// “env NAME=value“ or a secret lease (“secret_lease_env“), must be named
-// in “allowed_env_names“; any other is unmatched. Name only variables whose
-// value is data to every allowed program, such as an API key.
-type ProcessStartPolicy struct {
-	// AllowShells Allow shell mode. Off by default (Jakob, 2026-11-17).
-	AllowShells *bool `json:"allow_shells,omitempty"`
+// ProcessStartControls “process_start“: shells, and the environment variables a call may set.
+type ProcessStartControls struct {
+	// EnvNames A limit: every variable a call or any env layer sets must be listed. An unreadable env chain breaches it. Empty: a call may set none.
+	EnvNames []string `json:"env_names"`
 
-	// AllowedEnvNames Environment variables a call may set, by exact name, through env assignments or secret leases. Empty: a call may set none.
-	AllowedEnvNames *[]string `json:"allowed_env_names,omitempty"`
-
-	// AskPrograms Programs that ask a person first, even when allowed: an absolute path matches exactly, a bare name matches that name in any directory. Every program an env chain starts is checked. While any exist, shell mode and an env call the policy cannot read also ask, since what they run cannot be ruled out. Left out of a write, the stored ones are kept; send an empty list to clear them.
-	AskPrograms *[]string `json:"ask_programs,omitempty"`
-
-	// Programs Absolute paths of the programs the bot may run, matched exactly.
-	Programs []string `json:"programs"`
-
-	// Tool The policed tool.
-	Tool ProcessStartPolicyTool `json:"tool"`
+	// Shells The ``process_start`` shells control (design §2.6).
+	Shells ShellsControl `json:"shells"`
 }
 
-// ProcessStartPolicyTool The policed tool.
-type ProcessStartPolicyTool string
+// ProcessStartPolicyDocumentInput A native “process_start“ policy.
+type ProcessStartPolicyDocumentInput struct {
+	// Allow Rules that allow.
+	Allow []RuleInput `json:"allow"`
+
+	// Ask Rules that ask a person.
+	Ask []RuleInput `json:"ask"`
+
+	// Block Rules that block (or ask, when unsure).
+	Block []RuleInput `json:"block"`
+
+	// Controls ``process_start``: shells, and the environment variables a call may set.
+	Controls ProcessStartControls `json:"controls"`
+
+	// Tool The policed tool.
+	Tool ProcessStartPolicyDocumentInputTool `json:"tool"`
+
+	// V Document version.
+	V ProcessStartPolicyDocumentInputV `json:"v"`
+}
+
+// ProcessStartPolicyDocumentInputTool The policed tool.
+type ProcessStartPolicyDocumentInputTool string
+
+// ProcessStartPolicyDocumentInputV Document version.
+type ProcessStartPolicyDocumentInputV int
+
+// ProcessStartPolicyDocumentOutput A native “process_start“ policy.
+type ProcessStartPolicyDocumentOutput struct {
+	// Allow Rules that allow.
+	Allow []RuleOutput `json:"allow"`
+
+	// Ask Rules that ask a person.
+	Ask []RuleOutput `json:"ask"`
+
+	// Block Rules that block (or ask, when unsure).
+	Block []RuleOutput `json:"block"`
+
+	// Controls ``process_start``: shells, and the environment variables a call may set.
+	Controls ProcessStartControls `json:"controls"`
+
+	// Tool The policed tool.
+	Tool ProcessStartPolicyDocumentOutputTool `json:"tool"`
+
+	// V Document version.
+	V ProcessStartPolicyDocumentOutputV `json:"v"`
+}
+
+// ProcessStartPolicyDocumentOutputTool The policed tool.
+type ProcessStartPolicyDocumentOutputTool string
+
+// ProcessStartPolicyDocumentOutputV Document version.
+type ProcessStartPolicyDocumentOutputV int
 
 // ProfilePackSupport A pack version's runtime support on one kind of bot (hosting type and harness).
 type ProfilePackSupport struct {
@@ -11999,6 +12275,18 @@ type ProfilePackSupport_Unsupported_Item struct {
 	union json.RawMessage
 }
 
+// ProgramTest A program by name; how a name resolves is fixed by the adapter (“JudgeContext“).
+type ProgramTest struct {
+	// Kind Test kind.
+	Kind ProgramTestKind `json:"kind"`
+
+	// Names Absolute paths or bare names of programs.
+	Names []string `json:"names"`
+}
+
+// ProgramTestKind Test kind.
+type ProgramTestKind string
+
 // PromptScheduleAction Wake the bot with a prompt on every fire (one agent turn per fire).
 type PromptScheduleAction struct {
 	Kind PromptScheduleActionKind `json:"kind"`
@@ -12009,6 +12297,9 @@ type PromptScheduleAction struct {
 
 // PromptScheduleActionKind defines model for PromptScheduleAction.Kind.
 type PromptScheduleActionKind string
+
+// Quant How a condition applies its test to a list (design §2.5).
+type Quant string
 
 // RRuleScheduleSpec Fire on an RFC 5545 rule containing at least two occurrences.
 type RRuleScheduleSpec struct {
@@ -12023,6 +12314,46 @@ type RRuleScheduleSpec struct {
 
 // RRuleScheduleSpecKind defines model for RRuleScheduleSpec.Kind.
 type RRuleScheduleSpecKind string
+
+// RangeTest A number between “minimum“ and “maximum“, both inclusive; at least one is set.
+type RangeTest struct {
+	// IntegerOnly Match integers only.
+	IntegerOnly *bool `json:"integer_only,omitempty"`
+
+	// Kind Test kind.
+	Kind RangeTestKind `json:"kind"`
+
+	// Maximum Highest matching value.
+	Maximum *RangeTest_Maximum `json:"maximum"`
+
+	// Minimum Lowest matching value.
+	Minimum *RangeTest_Minimum `json:"minimum"`
+}
+
+// RangeTestKind Test kind.
+type RangeTestKind string
+
+// RangeTestMaximum0 defines model for .
+type RangeTestMaximum0 = int
+
+// RangeTestMaximum1 defines model for .
+type RangeTestMaximum1 = float32
+
+// RangeTest_Maximum Highest matching value.
+type RangeTest_Maximum struct {
+	union json.RawMessage
+}
+
+// RangeTestMinimum0 defines model for .
+type RangeTestMinimum0 = int
+
+// RangeTestMinimum1 defines model for .
+type RangeTestMinimum1 = float32
+
+// RangeTest_Minimum Lowest matching value.
+type RangeTest_Minimum struct {
+	union json.RawMessage
+}
 
 // ReassignColumnTasksRequest Move all tasks out of a column into another (e.g. before deleting it).
 type ReassignColumnTasksRequest struct {
@@ -12377,6 +12708,30 @@ type RevokedWorkloadIdentity struct {
 
 // RevokedWorkloadIdentityStatus Discriminator: the identity is revoked.
 type RevokedWorkloadIdentityStatus string
+
+// RuleInput Every condition holds (AND). Rules in one list are OR'ed.
+type RuleInput struct {
+	// Id r_<ulid>, assigned by the server and kept across edits.
+	Id string `json:"id"`
+
+	// Label A name for people.
+	Label *string `json:"label"`
+
+	// When Conditions, all of which hold. Only an MCP allow rule may have none: in a closed world it then allows exactly a call with no arguments.
+	When []ConditionInput `json:"when"`
+}
+
+// RuleOutput Every condition holds (AND). Rules in one list are OR'ed.
+type RuleOutput struct {
+	// Id r_<ulid>, assigned by the server and kept across edits.
+	Id string `json:"id"`
+
+	// Label A name for people.
+	Label *string `json:"label"`
+
+	// When Conditions, all of which hold. Only an MCP allow rule may have none: in a closed world it then allows exactly a call with no arguments.
+	When []ConditionOutput `json:"when"`
+}
 
 // RunAction Nothing to ask: “run_setups“ creates the server or starts the authorisation.
 type RunAction struct {
@@ -12763,6 +13118,69 @@ type SecretResolutionConfig struct {
 	MaxRefsPerProvider     *int `json:"max_refs_per_provider,omitempty"`
 }
 
+// SendEmailControls “send_email“: which headers need an allow match, and the recipient cap.
+type SendEmailControls struct {
+	// CheckedHeaders Headers whose recipients need an allow match. Ask and block see all.
+	CheckedHeaders []EmailHeader `json:"checked_headers"`
+
+	// MaxRecipients A limit: most recipients across To, CC and BCC. Required; null for none.
+	MaxRecipients *int `json:"max_recipients"`
+}
+
+// SendEmailPolicyDocumentInput A “send_email“ policy.
+type SendEmailPolicyDocumentInput struct {
+	// Allow Rules that allow.
+	Allow []RuleInput `json:"allow"`
+
+	// Ask Rules that ask a person.
+	Ask []RuleInput `json:"ask"`
+
+	// Block Rules that block (or ask, when unsure).
+	Block []RuleInput `json:"block"`
+
+	// Controls ``send_email``: which headers need an allow match, and the recipient cap.
+	Controls SendEmailControls `json:"controls"`
+
+	// Tool The policed tool.
+	Tool SendEmailPolicyDocumentInputTool `json:"tool"`
+
+	// V Document version.
+	V SendEmailPolicyDocumentInputV `json:"v"`
+}
+
+// SendEmailPolicyDocumentInputTool The policed tool.
+type SendEmailPolicyDocumentInputTool string
+
+// SendEmailPolicyDocumentInputV Document version.
+type SendEmailPolicyDocumentInputV int
+
+// SendEmailPolicyDocumentOutput A “send_email“ policy.
+type SendEmailPolicyDocumentOutput struct {
+	// Allow Rules that allow.
+	Allow []RuleOutput `json:"allow"`
+
+	// Ask Rules that ask a person.
+	Ask []RuleOutput `json:"ask"`
+
+	// Block Rules that block (or ask, when unsure).
+	Block []RuleOutput `json:"block"`
+
+	// Controls ``send_email``: which headers need an allow match, and the recipient cap.
+	Controls SendEmailControls `json:"controls"`
+
+	// Tool The policed tool.
+	Tool SendEmailPolicyDocumentOutputTool `json:"tool"`
+
+	// V Document version.
+	V SendEmailPolicyDocumentOutputV `json:"v"`
+}
+
+// SendEmailPolicyDocumentOutputTool The policed tool.
+type SendEmailPolicyDocumentOutputTool string
+
+// SendEmailPolicyDocumentOutputV Document version.
+type SendEmailPolicyDocumentOutputV int
+
 // ServableToolSearchRequest Request body for “POST /v1/orgs/{org_id}/tools/servable/search“.
 type ServableToolSearchRequest struct {
 	// Harness Which agent software the bot runs.
@@ -12907,6 +13325,9 @@ type SetupFormCompletion struct {
 
 // SetupFormCompletionKind defines model for SetupFormCompletion.Kind.
 type SetupFormCompletionKind string
+
+// ShellsControl The “process_start“ shells control (design §2.6).
+type ShellsControl string
 
 // SkillCreate Request to create a skill.
 type SkillCreate struct {
@@ -13560,20 +13981,20 @@ type StorageMetrics struct {
 	Workspace *WorkspaceStorageMetrics `json:"workspace"`
 }
 
-// StringAllowListMatch One of these strings, compared exactly unless “ignore_case“ is set.
-type StringAllowListMatch struct {
-	// IgnoreCase Compare without regard to case or surrounding whitespace, as email addresses are (PlatDev #7030). Off by default: values are compared exactly.
+// StringInTest One of these strings; with “ignore_case“, after stripping and case-folding.
+type StringInTest struct {
+	// IgnoreCase Compare without regard to case or surrounding whitespace.
 	IgnoreCase *bool `json:"ignore_case,omitempty"`
 
-	// Kind Matcher kind.
-	Kind StringAllowListMatchKind `json:"kind"`
+	// Kind Test kind.
+	Kind StringInTestKind `json:"kind"`
 
-	// Values The allowed strings.
+	// Values The matching strings.
 	Values []string `json:"values"`
 }
 
-// StringAllowListMatchKind Matcher kind.
-type StringAllowListMatchKind string
+// StringInTestKind Test kind.
+type StringInTestKind string
 
 // SubcommandArgs The first argument is one of “subcommands“.
 //
@@ -13594,66 +14015,65 @@ type SubcommandArgs struct {
 // SubcommandArgsKind Argument-matcher kind.
 type SubcommandArgsKind string
 
-// SudoAskRule Ask a person before running one program as root with matching arguments.
-//
-// “program“ is an absolute path, matched exactly, or a bare name, matched
-// against the last path segment of the called program wherever it lives
-// (broader than an allow rule's bare name, which fails towards asking).
-// Arguments match as in :class:`SudoCommandRule`, so a “subcommand“
-// matcher sees only the first argument: “systemctl --now restart“ does not
-// match “restart“. Prefer “any“ when the program itself warrants asking.
-type SudoAskRule struct {
-	// Args Which arguments ask.
-	Args SudoAskRule_Args `json:"args"`
-
-	// Program Absolute path or bare name of the program.
-	Program string `json:"program"`
+// SudoExecControls “sudo_exec“: forbidden flags, a never for every entry whose program matches.
+type SudoExecControls struct {
+	// ForbiddenFlags Per program, flags that never run; every matching entry applies.
+	ForbiddenFlags []ForbiddenFlags `json:"forbidden_flags"`
 }
 
-// SudoAskRule_Args Which arguments ask.
-type SudoAskRule_Args struct {
-	union json.RawMessage
-}
+// SudoExecPolicyDocumentInput A “sudo_exec“ policy.
+type SudoExecPolicyDocumentInput struct {
+	// Allow Rules that allow.
+	Allow []RuleInput `json:"allow"`
 
-// SudoCommandPolicy Limit which programs “sudo_exec“ may run as root, and with which arguments.
-type SudoCommandPolicy struct {
-	// AskCommands Commands that ask a person first, even when a command rule or the fallback would allow them. A command rule's forbidden flags still block. Left out of a write, the stored ones are kept; send an empty list to clear them.
-	AskCommands *[]SudoAskRule `json:"ask_commands,omitempty"`
+	// Ask Rules that ask a person.
+	Ask []RuleInput `json:"ask"`
 
-	// Commands Commands the bot may run as root.
-	Commands []SudoCommandRule `json:"commands"`
+	// Block Rules that block (or ask, when unsure).
+	Block []RuleInput `json:"block"`
+
+	// Controls ``sudo_exec``: forbidden flags, a never for every entry whose program matches.
+	Controls SudoExecControls `json:"controls"`
 
 	// Tool The policed tool.
-	Tool SudoCommandPolicyTool `json:"tool"`
+	Tool SudoExecPolicyDocumentInputTool `json:"tool"`
+
+	// V Document version.
+	V SudoExecPolicyDocumentInputV `json:"v"`
 }
 
-// SudoCommandPolicyTool The policed tool.
-type SudoCommandPolicyTool string
+// SudoExecPolicyDocumentInputTool The policed tool.
+type SudoExecPolicyDocumentInputTool string
 
-// SudoCommandRule Allow one program as root, with constrained arguments.
-//
-// “program“ is an absolute path, matched exactly, or a bare name. A bare
-// name matches the same bare name in a call and that name under each
-// directory of :data:`SUDO_SECURE_PATH`, where the runtime resolves bare
-// names. It does not match the name anywhere else.
-type SudoCommandRule struct {
-	// Args What the arguments may be.
-	Args SudoCommandRule_Args `json:"args"`
+// SudoExecPolicyDocumentInputV Document version.
+type SudoExecPolicyDocumentInputV int
 
-	// ForbiddenFlags Flags this rule never allows, e.g. ['--force', '-f']. A long flag also catches '--flag=value' and abbreviations of it; a single-letter flag also catches clustered short flags such as '-rf'.
-	ForbiddenFlags *[]string `json:"forbidden_flags,omitempty"`
+// SudoExecPolicyDocumentOutput A “sudo_exec“ policy.
+type SudoExecPolicyDocumentOutput struct {
+	// Allow Rules that allow.
+	Allow []RuleOutput `json:"allow"`
 
-	// MaxArgs Most arguments this rule allows; null for no cap.
-	MaxArgs *int `json:"max_args"`
+	// Ask Rules that ask a person.
+	Ask []RuleOutput `json:"ask"`
 
-	// Program Absolute path or bare name of the program.
-	Program string `json:"program"`
+	// Block Rules that block (or ask, when unsure).
+	Block []RuleOutput `json:"block"`
+
+	// Controls ``sudo_exec``: forbidden flags, a never for every entry whose program matches.
+	Controls SudoExecControls `json:"controls"`
+
+	// Tool The policed tool.
+	Tool SudoExecPolicyDocumentOutputTool `json:"tool"`
+
+	// V Document version.
+	V SudoExecPolicyDocumentOutputV `json:"v"`
 }
 
-// SudoCommandRule_Args What the arguments may be.
-type SudoCommandRule_Args struct {
-	union json.RawMessage
-}
+// SudoExecPolicyDocumentOutputTool The policed tool.
+type SudoExecPolicyDocumentOutputTool string
+
+// SudoExecPolicyDocumentOutputV Document version.
+type SudoExecPolicyDocumentOutputV int
 
 // SuggestedSkill A suggested platform skill the bot has not assigned or dismissed.
 type SuggestedSkill struct {
@@ -14155,87 +14575,8 @@ type ToolPinningConfigPatch struct {
 	TokenBudget nullable.Nullable[SparseToolPinningConfigPatchTokenBudget] `json:"token_budget,omitempty"`
 }
 
-// ToolPolicyDecisionCounts How many calls one policy decided from “window_start“ to now, by verdict.
-type ToolPolicyDecisionCounts struct {
-	// Allowed Calls the policy allowed.
-	Allowed int `json:"allowed"`
-
-	// Asked Calls the policy sent to a person to decide. Until approvals exist these are refused like blocked ones; they are counted apart so it is clear which calls a person would have been asked about.
-	Asked int `json:"asked"`
-
-	// Blocked Calls the policy refused outright.
-	Blocked int `json:"blocked"`
-
-	// WindowStart Start of the counted window: 30 days ago, or later when the org's plan lets it read less of its audit trail. Counts run from here to now.
-	WindowStart time.Time `json:"window_start"`
-}
-
-// ToolPolicyDeleteRequest Delete policies by tool. A tool without a policy is ignored; repeats count once.
-type ToolPolicyDeleteRequest struct {
-	// Tools Tools whose policies to delete.
-	Tools []PolicedTool `json:"tools"`
-}
-
 // ToolPolicyFallback What a call that no rule allows gets.
 type ToolPolicyFallback string
-
-// ToolPolicyListResponse A bot's stored policies, and every tool a policy can limit.
-type ToolPolicyListResponse struct {
-	// Policies Stored policies, one per tool, in tool order.
-	Policies []ToolPolicyResponse `json:"policies"`
-
-	// Tools Every tool a policy can limit, whether or not it has a policy yet.
-	Tools []PolicedToolState `json:"tools"`
-}
-
-// ToolPolicyResponse One stored policy of a bot.
-type ToolPolicyResponse struct {
-	// CreatedAt When the policy was first saved.
-	CreatedAt time.Time `json:"created_at"`
-
-	// Enabled False switches the policy off: every call is allowed.
-	Enabled bool `json:"enabled"`
-
-	// Fallback What a call that no rule allows gets.
-	Fallback ToolPolicyFallback `json:"fallback"`
-
-	// RecentDecisions Calls this policy decided recently (from `window_start`), by verdict. Counts belong to the stored policy: editing it keeps them, deleting and re-creating it starts again. They are read from the audit log, so they are null unless the caller may read it (`audit:audit_event.read`).
-	RecentDecisions *ToolPolicyDecisionCounts `json:"recent_decisions"`
-
-	// Revision Version of the policy, changed by every write and never reused. Send it back as `expected_revision` when you save.
-	Revision int64 `json:"revision"`
-
-	// Rules The tool's rules.
-	Rules ToolPolicyResponse_Rules `json:"rules"`
-
-	// Status What the saved configuration says, never whether a runtime enforces it.
-	//
-	// A status is read from the stored policy and the bot's tool assignments
-	// only. It does not claim that any runtime checks the bot's calls against
-	// the policy: enforcement ships separately (PlatDev #5804), and this API
-	// must not report it.
-	Status ToolPolicyStatus `json:"status"`
-
-	// Tool A tool whose calls a bot's tool policy can limit.
-	//
-	// Each member has exactly one rules model (see :mod:`.models`), and its
-	// value is the ``tool`` discriminator stored in ``bot_tool_policies.rules``.
-	Tool PolicedTool `json:"tool"`
-
-	// UpdatedAt When the policy last changed.
-	UpdatedAt time.Time `json:"updated_at"`
-
-	// UpdatedByActorId Principal that last wrote the policy; null for system rows.
-	UpdatedByActorId *string `json:"updated_by_actor_id"`
-
-	// UpdatedByActorType Kind of principal that last wrote the policy; null for system rows.
-	UpdatedByActorType *ActorType `json:"updated_by_actor_type"`
-}
-
-// ToolPolicyResponse_Rules The tool's rules.
-type ToolPolicyResponse_Rules struct {
-	union json.RawMessage
-}
 
 // ToolPolicySettingsResponse A bot's tool-policy settings. A bot nobody has set them for has every setting off.
 type ToolPolicySettingsResponse struct {
@@ -14256,50 +14597,6 @@ type ToolPolicySettingsResponse struct {
 type ToolPolicySettingsUpdate struct {
 	// PolicyRequestsEnabled Whether the bot may ask for parameter sets to be added to its policies.
 	PolicyRequestsEnabled bool `json:"policy_requests_enabled"`
-}
-
-// ToolPolicyStatus What the saved configuration says, never whether a runtime enforces it.
-//
-// A status is read from the stored policy and the bot's tool assignments
-// only. It does not claim that any runtime checks the bot's calls against
-// the policy: enforcement ships separately (PlatDev #5804), and this API
-// must not report it.
-type ToolPolicyStatus string
-
-// ToolPolicyUpsert A policy to save, with the version of it the writer last read.
-//
-// The precondition exists because a whole-policy replace is a
-// read-modify-write done in the writer's head: an editor that read the
-// policy, then saved it after someone else (or an "Always allow" on an
-// approval card) added a rule, would silently drop that rule. Requiring the
-// revision the writer started from turns that lost update into a 409.
-type ToolPolicyUpsert struct {
-	// Enabled False switches the policy off: every call is allowed.
-	Enabled bool `json:"enabled"`
-
-	// ExpectedRevision The `revision` of the policy as you last read it, or null if you expect the tool to have no policy yet. Anything else is refused with 409 `tool_policy_stale`: re-read the policy, reapply your change and save again.
-	ExpectedRevision *int64 `json:"expected_revision"`
-
-	// Fallback What a call that no rule allows gets.
-	Fallback ToolPolicyFallback `json:"fallback"`
-
-	// Rules The tool's rules. Their `tool` names the tool the policy limits. For `process_start`, naming a variable in `allowed_env_names` lets every allowed program read a value the bot controls; name only variables that are plain data to all of them, such as an API key.
-	Rules ToolPolicyUpsert_Rules `json:"rules"`
-}
-
-// ToolPolicyUpsert_Rules The tool's rules. Their `tool` names the tool the policy limits. For `process_start`, naming a variable in `allowed_env_names` lets every allowed program read a value the bot controls; name only variables that are plain data to all of them, such as an API key.
-type ToolPolicyUpsert_Rules struct {
-	union json.RawMessage
-}
-
-// ToolPolicyUpsertRequest Create or replace policies. All-or-nothing in one transaction.
-//
-// Each entry replaces the bot's whole policy for its tool, and only if the
-// policy is still the revision the entry names. At most one entry per tool: a
-// repeat is refused rather than resolved by order.
-type ToolPolicyUpsertRequest struct {
-	// Policies Policies to save, at most one per tool.
-	Policies []ToolPolicyUpsert `json:"policies"`
 }
 
 // ToolRemoval defines model for ToolRemoval.
@@ -15323,6 +15620,18 @@ type ListBotCredentialsV1OrgsOrgIdBotsBotSlugCredentialsGetParams struct {
 	Scope *CredentialScope `form:"scope,omitempty" json:"scope,omitempty"`
 }
 
+// ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetParams defines parameters for ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet.
+type ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetParams struct {
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetParams defines parameters for ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGet.
+type ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetParams struct {
+	InheritedLimit  *int    `form:"inherited_limit,omitempty" json:"inherited_limit,omitempty"`
+	InheritedCursor *string `form:"inherited_cursor,omitempty" json:"inherited_cursor,omitempty"`
+}
+
 // ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetParams defines parameters for ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGet.
 type ListBotToolStatesV1OrgsOrgIdBotsBotSlugToolStatesGetParams struct {
 	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
@@ -15508,11 +15817,11 @@ type UpdateBotFilesV1OrgsOrgIdBotsBotSlugFilesPutJSONRequestBody = BotFileUpdate
 // SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody defines body for SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPut for application/json ContentType.
 type SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody = BotInboundMessagingUpdate
 
-// DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody defines body for DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete for application/json ContentType.
-type DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody = McpToolPolicyDeleteRequest
+// DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody defines body for DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete for application/json ContentType.
+type DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody = BotMcpDeleteRequest
 
-// UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody defines body for UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut for application/json ContentType.
-type UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody = McpToolPolicyUpsertRequest
+// PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody defines body for PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut for application/json ContentType.
+type PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody = BotMcpPutRequest
 
 // PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutJSONRequestBody defines body for PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePut for application/json ContentType.
 type PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutJSONRequestBody = BotModelSourceUpdate
@@ -15544,11 +15853,11 @@ type DismissV1OrgsOrgIdBotsBotSlugSuggestionsDismissPostJSONRequestBody = Dismis
 // SetOptOutV1OrgsOrgIdBotsBotSlugSuggestionsOptOutPutJSONRequestBody defines body for SetOptOutV1OrgsOrgIdBotsBotSlugSuggestionsOptOutPut for application/json ContentType.
 type SetOptOutV1OrgsOrgIdBotsBotSlugSuggestionsOptOutPutJSONRequestBody = SuggestionsOptOutRequest
 
-// DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteJSONRequestBody defines body for DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDelete for application/json ContentType.
-type DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteJSONRequestBody = ToolPolicyDeleteRequest
+// DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteJSONRequestBody defines body for DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDelete for application/json ContentType.
+type DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteJSONRequestBody = BotBuiltinDeleteRequest
 
-// UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody defines body for UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut for application/json ContentType.
-type UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody = ToolPolicyUpsertRequest
+// PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody defines body for PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut for application/json ContentType.
+type PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody = BotBuiltinPutRequest
 
 // UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutJSONRequestBody defines body for UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPut for application/json ContentType.
 type UpdateToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsPutJSONRequestBody = ToolPolicySettingsUpdate
@@ -16838,6 +17147,482 @@ func (t AndWorkforceTaskFilterField_Filters_Item) MarshalJSON() ([]byte, error) 
 }
 
 func (t *AndWorkforceTaskFilterField_Filters_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsAnyArgs returns the union data inside the ArgsTest_Args as a AnyArgs
+func (t ArgsTest_Args) AsAnyArgs() (AnyArgs, error) {
+	var body AnyArgs
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAnyArgs overwrites any union data inside the ArgsTest_Args as the provided AnyArgs
+func (t *ArgsTest_Args) FromAnyArgs(v AnyArgs) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAnyArgs performs a merge with any union data inside the ArgsTest_Args, using the provided AnyArgs
+func (t *ArgsTest_Args) MergeAnyArgs(v AnyArgs) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSubcommandArgs returns the union data inside the ArgsTest_Args as a SubcommandArgs
+func (t ArgsTest_Args) AsSubcommandArgs() (SubcommandArgs, error) {
+	var body SubcommandArgs
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSubcommandArgs overwrites any union data inside the ArgsTest_Args as the provided SubcommandArgs
+func (t *ArgsTest_Args) FromSubcommandArgs(v SubcommandArgs) error {
+	v.Kind = "subcommand"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSubcommandArgs performs a merge with any union data inside the ArgsTest_Args, using the provided SubcommandArgs
+func (t *ArgsTest_Args) MergeSubcommandArgs(v SubcommandArgs) error {
+	v.Kind = "subcommand"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsExactArgs returns the union data inside the ArgsTest_Args as a ExactArgs
+func (t ArgsTest_Args) AsExactArgs() (ExactArgs, error) {
+	var body ExactArgs
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromExactArgs overwrites any union data inside the ArgsTest_Args as the provided ExactArgs
+func (t *ArgsTest_Args) FromExactArgs(v ExactArgs) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeExactArgs performs a merge with any union data inside the ArgsTest_Args, using the provided ExactArgs
+func (t *ArgsTest_Args) MergeExactArgs(v ExactArgs) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsNoArgs returns the union data inside the ArgsTest_Args as a NoArgs
+func (t ArgsTest_Args) AsNoArgs() (NoArgs, error) {
+	var body NoArgs
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromNoArgs overwrites any union data inside the ArgsTest_Args as the provided NoArgs
+func (t *ArgsTest_Args) FromNoArgs(v NoArgs) error {
+	v.Kind = "none"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeNoArgs performs a merge with any union data inside the ArgsTest_Args, using the provided NoArgs
+func (t *ArgsTest_Args) MergeNoArgs(v NoArgs) error {
+	v.Kind = "none"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ArgsTest_Args) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t ArgsTest_Args) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "any":
+		return t.AsAnyArgs()
+	case "exact":
+		return t.AsExactArgs()
+	case "none":
+		return t.AsNoArgs()
+	case "subcommand":
+		return t.AsSubcommandArgs()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t ArgsTest_Args) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ArgsTest_Args) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSendEmailPolicyDocumentInput returns the union data inside the BotBuiltinDraft_Document as a SendEmailPolicyDocumentInput
+func (t BotBuiltinDraft_Document) AsSendEmailPolicyDocumentInput() (SendEmailPolicyDocumentInput, error) {
+	var body SendEmailPolicyDocumentInput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSendEmailPolicyDocumentInput overwrites any union data inside the BotBuiltinDraft_Document as the provided SendEmailPolicyDocumentInput
+func (t *BotBuiltinDraft_Document) FromSendEmailPolicyDocumentInput(v SendEmailPolicyDocumentInput) error {
+	v.Tool = "send_email"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSendEmailPolicyDocumentInput performs a merge with any union data inside the BotBuiltinDraft_Document, using the provided SendEmailPolicyDocumentInput
+func (t *BotBuiltinDraft_Document) MergeSendEmailPolicyDocumentInput(v SendEmailPolicyDocumentInput) error {
+	v.Tool = "send_email"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSudoExecPolicyDocumentInput returns the union data inside the BotBuiltinDraft_Document as a SudoExecPolicyDocumentInput
+func (t BotBuiltinDraft_Document) AsSudoExecPolicyDocumentInput() (SudoExecPolicyDocumentInput, error) {
+	var body SudoExecPolicyDocumentInput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSudoExecPolicyDocumentInput overwrites any union data inside the BotBuiltinDraft_Document as the provided SudoExecPolicyDocumentInput
+func (t *BotBuiltinDraft_Document) FromSudoExecPolicyDocumentInput(v SudoExecPolicyDocumentInput) error {
+	v.Tool = "sudo_exec"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSudoExecPolicyDocumentInput performs a merge with any union data inside the BotBuiltinDraft_Document, using the provided SudoExecPolicyDocumentInput
+func (t *BotBuiltinDraft_Document) MergeSudoExecPolicyDocumentInput(v SudoExecPolicyDocumentInput) error {
+	v.Tool = "sudo_exec"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsProcessStartPolicyDocumentInput returns the union data inside the BotBuiltinDraft_Document as a ProcessStartPolicyDocumentInput
+func (t BotBuiltinDraft_Document) AsProcessStartPolicyDocumentInput() (ProcessStartPolicyDocumentInput, error) {
+	var body ProcessStartPolicyDocumentInput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromProcessStartPolicyDocumentInput overwrites any union data inside the BotBuiltinDraft_Document as the provided ProcessStartPolicyDocumentInput
+func (t *BotBuiltinDraft_Document) FromProcessStartPolicyDocumentInput(v ProcessStartPolicyDocumentInput) error {
+	v.Tool = "process_start"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeProcessStartPolicyDocumentInput performs a merge with any union data inside the BotBuiltinDraft_Document, using the provided ProcessStartPolicyDocumentInput
+func (t *BotBuiltinDraft_Document) MergeProcessStartPolicyDocumentInput(v ProcessStartPolicyDocumentInput) error {
+	v.Tool = "process_start"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t BotBuiltinDraft_Document) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"tool"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t BotBuiltinDraft_Document) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "process_start":
+		return t.AsProcessStartPolicyDocumentInput()
+	case "send_email":
+		return t.AsSendEmailPolicyDocumentInput()
+	case "sudo_exec":
+		return t.AsSudoExecPolicyDocumentInput()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t BotBuiltinDraft_Document) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *BotBuiltinDraft_Document) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSendEmailPolicyDocumentOutput returns the union data inside the BotBuiltinEntry_Document as a SendEmailPolicyDocumentOutput
+func (t BotBuiltinEntry_Document) AsSendEmailPolicyDocumentOutput() (SendEmailPolicyDocumentOutput, error) {
+	var body SendEmailPolicyDocumentOutput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSendEmailPolicyDocumentOutput overwrites any union data inside the BotBuiltinEntry_Document as the provided SendEmailPolicyDocumentOutput
+func (t *BotBuiltinEntry_Document) FromSendEmailPolicyDocumentOutput(v SendEmailPolicyDocumentOutput) error {
+	v.Tool = "send_email"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSendEmailPolicyDocumentOutput performs a merge with any union data inside the BotBuiltinEntry_Document, using the provided SendEmailPolicyDocumentOutput
+func (t *BotBuiltinEntry_Document) MergeSendEmailPolicyDocumentOutput(v SendEmailPolicyDocumentOutput) error {
+	v.Tool = "send_email"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSudoExecPolicyDocumentOutput returns the union data inside the BotBuiltinEntry_Document as a SudoExecPolicyDocumentOutput
+func (t BotBuiltinEntry_Document) AsSudoExecPolicyDocumentOutput() (SudoExecPolicyDocumentOutput, error) {
+	var body SudoExecPolicyDocumentOutput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSudoExecPolicyDocumentOutput overwrites any union data inside the BotBuiltinEntry_Document as the provided SudoExecPolicyDocumentOutput
+func (t *BotBuiltinEntry_Document) FromSudoExecPolicyDocumentOutput(v SudoExecPolicyDocumentOutput) error {
+	v.Tool = "sudo_exec"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSudoExecPolicyDocumentOutput performs a merge with any union data inside the BotBuiltinEntry_Document, using the provided SudoExecPolicyDocumentOutput
+func (t *BotBuiltinEntry_Document) MergeSudoExecPolicyDocumentOutput(v SudoExecPolicyDocumentOutput) error {
+	v.Tool = "sudo_exec"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsProcessStartPolicyDocumentOutput returns the union data inside the BotBuiltinEntry_Document as a ProcessStartPolicyDocumentOutput
+func (t BotBuiltinEntry_Document) AsProcessStartPolicyDocumentOutput() (ProcessStartPolicyDocumentOutput, error) {
+	var body ProcessStartPolicyDocumentOutput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromProcessStartPolicyDocumentOutput overwrites any union data inside the BotBuiltinEntry_Document as the provided ProcessStartPolicyDocumentOutput
+func (t *BotBuiltinEntry_Document) FromProcessStartPolicyDocumentOutput(v ProcessStartPolicyDocumentOutput) error {
+	v.Tool = "process_start"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeProcessStartPolicyDocumentOutput performs a merge with any union data inside the BotBuiltinEntry_Document, using the provided ProcessStartPolicyDocumentOutput
+func (t *BotBuiltinEntry_Document) MergeProcessStartPolicyDocumentOutput(v ProcessStartPolicyDocumentOutput) error {
+	v.Tool = "process_start"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t BotBuiltinEntry_Document) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"tool"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t BotBuiltinEntry_Document) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "process_start":
+		return t.AsProcessStartPolicyDocumentOutput()
+	case "send_email":
+		return t.AsSendEmailPolicyDocumentOutput()
+	case "sudo_exec":
+		return t.AsSudoExecPolicyDocumentOutput()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t BotBuiltinEntry_Document) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *BotBuiltinEntry_Document) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsInheritedOrgPolicy returns the union data inside the BotBuiltinPage_Inherited_Item as a InheritedOrgPolicy
+func (t BotBuiltinPage_Inherited_Item) AsInheritedOrgPolicy() (InheritedOrgPolicy, error) {
+	var body InheritedOrgPolicy
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInheritedOrgPolicy overwrites any union data inside the BotBuiltinPage_Inherited_Item as the provided InheritedOrgPolicy
+func (t *BotBuiltinPage_Inherited_Item) FromInheritedOrgPolicy(v InheritedOrgPolicy) error {
+	v.Level = "org"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInheritedOrgPolicy performs a merge with any union data inside the BotBuiltinPage_Inherited_Item, using the provided InheritedOrgPolicy
+func (t *BotBuiltinPage_Inherited_Item) MergeInheritedOrgPolicy(v InheritedOrgPolicy) error {
+	v.Level = "org"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsInheritedServerPolicy returns the union data inside the BotBuiltinPage_Inherited_Item as a InheritedServerPolicy
+func (t BotBuiltinPage_Inherited_Item) AsInheritedServerPolicy() (InheritedServerPolicy, error) {
+	var body InheritedServerPolicy
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInheritedServerPolicy overwrites any union data inside the BotBuiltinPage_Inherited_Item as the provided InheritedServerPolicy
+func (t *BotBuiltinPage_Inherited_Item) FromInheritedServerPolicy(v InheritedServerPolicy) error {
+	v.Level = "server"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInheritedServerPolicy performs a merge with any union data inside the BotBuiltinPage_Inherited_Item, using the provided InheritedServerPolicy
+func (t *BotBuiltinPage_Inherited_Item) MergeInheritedServerPolicy(v InheritedServerPolicy) error {
+	v.Level = "server"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t BotBuiltinPage_Inherited_Item) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"level"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t BotBuiltinPage_Inherited_Item) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "org":
+		return t.AsInheritedOrgPolicy()
+	case "server":
+		return t.AsInheritedServerPolicy()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t BotBuiltinPage_Inherited_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *BotBuiltinPage_Inherited_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -18620,6 +19405,848 @@ func (t *BotToolState_State) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsConditionInputPath0 returns the union data inside the ConditionInput_Path_Item as a ConditionInputPath0
+func (t ConditionInput_Path_Item) AsConditionInputPath0() (ConditionInputPath0, error) {
+	var body ConditionInputPath0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConditionInputPath0 overwrites any union data inside the ConditionInput_Path_Item as the provided ConditionInputPath0
+func (t *ConditionInput_Path_Item) FromConditionInputPath0(v ConditionInputPath0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConditionInputPath0 performs a merge with any union data inside the ConditionInput_Path_Item, using the provided ConditionInputPath0
+func (t *ConditionInput_Path_Item) MergeConditionInputPath0(v ConditionInputPath0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsConditionInputPath1 returns the union data inside the ConditionInput_Path_Item as a ConditionInputPath1
+func (t ConditionInput_Path_Item) AsConditionInputPath1() (ConditionInputPath1, error) {
+	var body ConditionInputPath1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConditionInputPath1 overwrites any union data inside the ConditionInput_Path_Item as the provided ConditionInputPath1
+func (t *ConditionInput_Path_Item) FromConditionInputPath1(v ConditionInputPath1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConditionInputPath1 performs a merge with any union data inside the ConditionInput_Path_Item, using the provided ConditionInputPath1
+func (t *ConditionInput_Path_Item) MergeConditionInputPath1(v ConditionInputPath1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ConditionInput_Path_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ConditionInput_Path_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsAnyTest returns the union data inside the ConditionInput_Test as a AnyTest
+func (t ConditionInput_Test) AsAnyTest() (AnyTest, error) {
+	var body AnyTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAnyTest overwrites any union data inside the ConditionInput_Test as the provided AnyTest
+func (t *ConditionInput_Test) FromAnyTest(v AnyTest) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAnyTest performs a merge with any union data inside the ConditionInput_Test, using the provided AnyTest
+func (t *ConditionInput_Test) MergeAnyTest(v AnyTest) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsExactTestInput returns the union data inside the ConditionInput_Test as a ExactTestInput
+func (t ConditionInput_Test) AsExactTestInput() (ExactTestInput, error) {
+	var body ExactTestInput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromExactTestInput overwrites any union data inside the ConditionInput_Test as the provided ExactTestInput
+func (t *ConditionInput_Test) FromExactTestInput(v ExactTestInput) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeExactTestInput performs a merge with any union data inside the ConditionInput_Test, using the provided ExactTestInput
+func (t *ConditionInput_Test) MergeExactTestInput(v ExactTestInput) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIntTest returns the union data inside the ConditionInput_Test as a IntTest
+func (t ConditionInput_Test) AsIntTest() (IntTest, error) {
+	var body IntTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIntTest overwrites any union data inside the ConditionInput_Test as the provided IntTest
+func (t *ConditionInput_Test) FromIntTest(v IntTest) error {
+	v.Kind = "int"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIntTest performs a merge with any union data inside the ConditionInput_Test, using the provided IntTest
+func (t *ConditionInput_Test) MergeIntTest(v IntTest) error {
+	v.Kind = "int"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnumTest returns the union data inside the ConditionInput_Test as a EnumTest
+func (t ConditionInput_Test) AsEnumTest() (EnumTest, error) {
+	var body EnumTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnumTest overwrites any union data inside the ConditionInput_Test as the provided EnumTest
+func (t *ConditionInput_Test) FromEnumTest(v EnumTest) error {
+	v.Kind = "enum"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnumTest performs a merge with any union data inside the ConditionInput_Test, using the provided EnumTest
+func (t *ConditionInput_Test) MergeEnumTest(v EnumTest) error {
+	v.Kind = "enum"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsStringInTest returns the union data inside the ConditionInput_Test as a StringInTest
+func (t ConditionInput_Test) AsStringInTest() (StringInTest, error) {
+	var body StringInTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromStringInTest overwrites any union data inside the ConditionInput_Test as the provided StringInTest
+func (t *ConditionInput_Test) FromStringInTest(v StringInTest) error {
+	v.Kind = "string_in"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeStringInTest performs a merge with any union data inside the ConditionInput_Test, using the provided StringInTest
+func (t *ConditionInput_Test) MergeStringInTest(v StringInTest) error {
+	v.Kind = "string_in"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRangeTest returns the union data inside the ConditionInput_Test as a RangeTest
+func (t ConditionInput_Test) AsRangeTest() (RangeTest, error) {
+	var body RangeTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRangeTest overwrites any union data inside the ConditionInput_Test as the provided RangeTest
+func (t *ConditionInput_Test) FromRangeTest(v RangeTest) error {
+	v.Kind = "range"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRangeTest performs a merge with any union data inside the ConditionInput_Test, using the provided RangeTest
+func (t *ConditionInput_Test) MergeRangeTest(v RangeTest) error {
+	v.Kind = "range"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEmailTest returns the union data inside the ConditionInput_Test as a EmailTest
+func (t ConditionInput_Test) AsEmailTest() (EmailTest, error) {
+	var body EmailTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEmailTest overwrites any union data inside the ConditionInput_Test as the provided EmailTest
+func (t *ConditionInput_Test) FromEmailTest(v EmailTest) error {
+	v.Kind = "email"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEmailTest performs a merge with any union data inside the ConditionInput_Test, using the provided EmailTest
+func (t *ConditionInput_Test) MergeEmailTest(v EmailTest) error {
+	v.Kind = "email"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsProgramTest returns the union data inside the ConditionInput_Test as a ProgramTest
+func (t ConditionInput_Test) AsProgramTest() (ProgramTest, error) {
+	var body ProgramTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromProgramTest overwrites any union data inside the ConditionInput_Test as the provided ProgramTest
+func (t *ConditionInput_Test) FromProgramTest(v ProgramTest) error {
+	v.Kind = "program"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeProgramTest performs a merge with any union data inside the ConditionInput_Test, using the provided ProgramTest
+func (t *ConditionInput_Test) MergeProgramTest(v ProgramTest) error {
+	v.Kind = "program"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCliFlagTest returns the union data inside the ConditionInput_Test as a CliFlagTest
+func (t ConditionInput_Test) AsCliFlagTest() (CliFlagTest, error) {
+	var body CliFlagTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCliFlagTest overwrites any union data inside the ConditionInput_Test as the provided CliFlagTest
+func (t *ConditionInput_Test) FromCliFlagTest(v CliFlagTest) error {
+	v.Kind = "cli_flag"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCliFlagTest performs a merge with any union data inside the ConditionInput_Test, using the provided CliFlagTest
+func (t *ConditionInput_Test) MergeCliFlagTest(v CliFlagTest) error {
+	v.Kind = "cli_flag"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArgsTest returns the union data inside the ConditionInput_Test as a ArgsTest
+func (t ConditionInput_Test) AsArgsTest() (ArgsTest, error) {
+	var body ArgsTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArgsTest overwrites any union data inside the ConditionInput_Test as the provided ArgsTest
+func (t *ConditionInput_Test) FromArgsTest(v ArgsTest) error {
+	v.Kind = "args"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArgsTest performs a merge with any union data inside the ConditionInput_Test, using the provided ArgsTest
+func (t *ConditionInput_Test) MergeArgsTest(v ArgsTest) error {
+	v.Kind = "args"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsGlobTest returns the union data inside the ConditionInput_Test as a GlobTest
+func (t ConditionInput_Test) AsGlobTest() (GlobTest, error) {
+	var body GlobTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGlobTest overwrites any union data inside the ConditionInput_Test as the provided GlobTest
+func (t *ConditionInput_Test) FromGlobTest(v GlobTest) error {
+	v.Kind = "glob"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGlobTest performs a merge with any union data inside the ConditionInput_Test, using the provided GlobTest
+func (t *ConditionInput_Test) MergeGlobTest(v GlobTest) error {
+	v.Kind = "glob"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ConditionInput_Test) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t ConditionInput_Test) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "any":
+		return t.AsAnyTest()
+	case "args":
+		return t.AsArgsTest()
+	case "cli_flag":
+		return t.AsCliFlagTest()
+	case "email":
+		return t.AsEmailTest()
+	case "enum":
+		return t.AsEnumTest()
+	case "exact":
+		return t.AsExactTestInput()
+	case "glob":
+		return t.AsGlobTest()
+	case "int":
+		return t.AsIntTest()
+	case "program":
+		return t.AsProgramTest()
+	case "range":
+		return t.AsRangeTest()
+	case "string_in":
+		return t.AsStringInTest()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t ConditionInput_Test) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ConditionInput_Test) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsConditionOutputPath0 returns the union data inside the ConditionOutput_Path_Item as a ConditionOutputPath0
+func (t ConditionOutput_Path_Item) AsConditionOutputPath0() (ConditionOutputPath0, error) {
+	var body ConditionOutputPath0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConditionOutputPath0 overwrites any union data inside the ConditionOutput_Path_Item as the provided ConditionOutputPath0
+func (t *ConditionOutput_Path_Item) FromConditionOutputPath0(v ConditionOutputPath0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConditionOutputPath0 performs a merge with any union data inside the ConditionOutput_Path_Item, using the provided ConditionOutputPath0
+func (t *ConditionOutput_Path_Item) MergeConditionOutputPath0(v ConditionOutputPath0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsConditionOutputPath1 returns the union data inside the ConditionOutput_Path_Item as a ConditionOutputPath1
+func (t ConditionOutput_Path_Item) AsConditionOutputPath1() (ConditionOutputPath1, error) {
+	var body ConditionOutputPath1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromConditionOutputPath1 overwrites any union data inside the ConditionOutput_Path_Item as the provided ConditionOutputPath1
+func (t *ConditionOutput_Path_Item) FromConditionOutputPath1(v ConditionOutputPath1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeConditionOutputPath1 performs a merge with any union data inside the ConditionOutput_Path_Item, using the provided ConditionOutputPath1
+func (t *ConditionOutput_Path_Item) MergeConditionOutputPath1(v ConditionOutputPath1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ConditionOutput_Path_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ConditionOutput_Path_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsAnyTest returns the union data inside the ConditionOutput_Test as a AnyTest
+func (t ConditionOutput_Test) AsAnyTest() (AnyTest, error) {
+	var body AnyTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAnyTest overwrites any union data inside the ConditionOutput_Test as the provided AnyTest
+func (t *ConditionOutput_Test) FromAnyTest(v AnyTest) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAnyTest performs a merge with any union data inside the ConditionOutput_Test, using the provided AnyTest
+func (t *ConditionOutput_Test) MergeAnyTest(v AnyTest) error {
+	v.Kind = "any"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsExactTestOutput returns the union data inside the ConditionOutput_Test as a ExactTestOutput
+func (t ConditionOutput_Test) AsExactTestOutput() (ExactTestOutput, error) {
+	var body ExactTestOutput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromExactTestOutput overwrites any union data inside the ConditionOutput_Test as the provided ExactTestOutput
+func (t *ConditionOutput_Test) FromExactTestOutput(v ExactTestOutput) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeExactTestOutput performs a merge with any union data inside the ConditionOutput_Test, using the provided ExactTestOutput
+func (t *ConditionOutput_Test) MergeExactTestOutput(v ExactTestOutput) error {
+	v.Kind = "exact"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIntTest returns the union data inside the ConditionOutput_Test as a IntTest
+func (t ConditionOutput_Test) AsIntTest() (IntTest, error) {
+	var body IntTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIntTest overwrites any union data inside the ConditionOutput_Test as the provided IntTest
+func (t *ConditionOutput_Test) FromIntTest(v IntTest) error {
+	v.Kind = "int"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIntTest performs a merge with any union data inside the ConditionOutput_Test, using the provided IntTest
+func (t *ConditionOutput_Test) MergeIntTest(v IntTest) error {
+	v.Kind = "int"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEnumTest returns the union data inside the ConditionOutput_Test as a EnumTest
+func (t ConditionOutput_Test) AsEnumTest() (EnumTest, error) {
+	var body EnumTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEnumTest overwrites any union data inside the ConditionOutput_Test as the provided EnumTest
+func (t *ConditionOutput_Test) FromEnumTest(v EnumTest) error {
+	v.Kind = "enum"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEnumTest performs a merge with any union data inside the ConditionOutput_Test, using the provided EnumTest
+func (t *ConditionOutput_Test) MergeEnumTest(v EnumTest) error {
+	v.Kind = "enum"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsStringInTest returns the union data inside the ConditionOutput_Test as a StringInTest
+func (t ConditionOutput_Test) AsStringInTest() (StringInTest, error) {
+	var body StringInTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromStringInTest overwrites any union data inside the ConditionOutput_Test as the provided StringInTest
+func (t *ConditionOutput_Test) FromStringInTest(v StringInTest) error {
+	v.Kind = "string_in"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeStringInTest performs a merge with any union data inside the ConditionOutput_Test, using the provided StringInTest
+func (t *ConditionOutput_Test) MergeStringInTest(v StringInTest) error {
+	v.Kind = "string_in"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRangeTest returns the union data inside the ConditionOutput_Test as a RangeTest
+func (t ConditionOutput_Test) AsRangeTest() (RangeTest, error) {
+	var body RangeTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRangeTest overwrites any union data inside the ConditionOutput_Test as the provided RangeTest
+func (t *ConditionOutput_Test) FromRangeTest(v RangeTest) error {
+	v.Kind = "range"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRangeTest performs a merge with any union data inside the ConditionOutput_Test, using the provided RangeTest
+func (t *ConditionOutput_Test) MergeRangeTest(v RangeTest) error {
+	v.Kind = "range"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEmailTest returns the union data inside the ConditionOutput_Test as a EmailTest
+func (t ConditionOutput_Test) AsEmailTest() (EmailTest, error) {
+	var body EmailTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEmailTest overwrites any union data inside the ConditionOutput_Test as the provided EmailTest
+func (t *ConditionOutput_Test) FromEmailTest(v EmailTest) error {
+	v.Kind = "email"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEmailTest performs a merge with any union data inside the ConditionOutput_Test, using the provided EmailTest
+func (t *ConditionOutput_Test) MergeEmailTest(v EmailTest) error {
+	v.Kind = "email"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsProgramTest returns the union data inside the ConditionOutput_Test as a ProgramTest
+func (t ConditionOutput_Test) AsProgramTest() (ProgramTest, error) {
+	var body ProgramTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromProgramTest overwrites any union data inside the ConditionOutput_Test as the provided ProgramTest
+func (t *ConditionOutput_Test) FromProgramTest(v ProgramTest) error {
+	v.Kind = "program"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeProgramTest performs a merge with any union data inside the ConditionOutput_Test, using the provided ProgramTest
+func (t *ConditionOutput_Test) MergeProgramTest(v ProgramTest) error {
+	v.Kind = "program"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCliFlagTest returns the union data inside the ConditionOutput_Test as a CliFlagTest
+func (t ConditionOutput_Test) AsCliFlagTest() (CliFlagTest, error) {
+	var body CliFlagTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCliFlagTest overwrites any union data inside the ConditionOutput_Test as the provided CliFlagTest
+func (t *ConditionOutput_Test) FromCliFlagTest(v CliFlagTest) error {
+	v.Kind = "cli_flag"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCliFlagTest performs a merge with any union data inside the ConditionOutput_Test, using the provided CliFlagTest
+func (t *ConditionOutput_Test) MergeCliFlagTest(v CliFlagTest) error {
+	v.Kind = "cli_flag"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArgsTest returns the union data inside the ConditionOutput_Test as a ArgsTest
+func (t ConditionOutput_Test) AsArgsTest() (ArgsTest, error) {
+	var body ArgsTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArgsTest overwrites any union data inside the ConditionOutput_Test as the provided ArgsTest
+func (t *ConditionOutput_Test) FromArgsTest(v ArgsTest) error {
+	v.Kind = "args"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArgsTest performs a merge with any union data inside the ConditionOutput_Test, using the provided ArgsTest
+func (t *ConditionOutput_Test) MergeArgsTest(v ArgsTest) error {
+	v.Kind = "args"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsGlobTest returns the union data inside the ConditionOutput_Test as a GlobTest
+func (t ConditionOutput_Test) AsGlobTest() (GlobTest, error) {
+	var body GlobTest
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGlobTest overwrites any union data inside the ConditionOutput_Test as the provided GlobTest
+func (t *ConditionOutput_Test) FromGlobTest(v GlobTest) error {
+	v.Kind = "glob"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGlobTest performs a merge with any union data inside the ConditionOutput_Test, using the provided GlobTest
+func (t *ConditionOutput_Test) MergeGlobTest(v GlobTest) error {
+	v.Kind = "glob"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ConditionOutput_Test) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t ConditionOutput_Test) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "any":
+		return t.AsAnyTest()
+	case "args":
+		return t.AsArgsTest()
+	case "cli_flag":
+		return t.AsCliFlagTest()
+	case "email":
+		return t.AsEmailTest()
+	case "enum":
+		return t.AsEnumTest()
+	case "exact":
+		return t.AsExactTestOutput()
+	case "glob":
+		return t.AsGlobTest()
+	case "int":
+		return t.AsIntTest()
+	case "program":
+		return t.AsProgramTest()
+	case "range":
+		return t.AsRangeTest()
+	case "string_in":
+		return t.AsStringInTest()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t ConditionOutput_Test) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ConditionOutput_Test) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsConfigFieldDiffNewValue0 returns the union data inside the ConfigFieldDiff_NewValue as a ConfigFieldDiffNewValue0
 func (t ConfigFieldDiff_NewValue) AsConfigFieldDiffNewValue0() (ConfigFieldDiffNewValue0, error) {
 	var body ConfigFieldDiffNewValue0
@@ -19294,24 +20921,22 @@ func (t *CredentialKeyTestResponse_Results_Item) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// AsEmailAddressRule returns the union data inside the EmailRecipientPolicy_AskRules_Item as a EmailAddressRule
-func (t EmailRecipientPolicy_AskRules_Item) AsEmailAddressRule() (EmailAddressRule, error) {
-	var body EmailAddressRule
+// AsEnumTestValues0 returns the union data inside the EnumTest_Values_Item as a EnumTestValues0
+func (t EnumTest_Values_Item) AsEnumTestValues0() (EnumTestValues0, error) {
+	var body EnumTestValues0
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromEmailAddressRule overwrites any union data inside the EmailRecipientPolicy_AskRules_Item as the provided EmailAddressRule
-func (t *EmailRecipientPolicy_AskRules_Item) FromEmailAddressRule(v EmailAddressRule) error {
-	v.Kind = "address"
+// FromEnumTestValues0 overwrites any union data inside the EnumTest_Values_Item as the provided EnumTestValues0
+func (t *EnumTest_Values_Item) FromEnumTestValues0(v EnumTestValues0) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeEmailAddressRule performs a merge with any union data inside the EmailRecipientPolicy_AskRules_Item, using the provided EmailAddressRule
-func (t *EmailRecipientPolicy_AskRules_Item) MergeEmailAddressRule(v EmailAddressRule) error {
-	v.Kind = "address"
+// MergeEnumTestValues0 performs a merge with any union data inside the EnumTest_Values_Item, using the provided EnumTestValues0
+func (t *EnumTest_Values_Item) MergeEnumTestValues0(v EnumTestValues0) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -19322,24 +20947,22 @@ func (t *EmailRecipientPolicy_AskRules_Item) MergeEmailAddressRule(v EmailAddres
 	return err
 }
 
-// AsEmailDomainRule returns the union data inside the EmailRecipientPolicy_AskRules_Item as a EmailDomainRule
-func (t EmailRecipientPolicy_AskRules_Item) AsEmailDomainRule() (EmailDomainRule, error) {
-	var body EmailDomainRule
+// AsEnumTestValues1 returns the union data inside the EnumTest_Values_Item as a EnumTestValues1
+func (t EnumTest_Values_Item) AsEnumTestValues1() (EnumTestValues1, error) {
+	var body EnumTestValues1
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromEmailDomainRule overwrites any union data inside the EmailRecipientPolicy_AskRules_Item as the provided EmailDomainRule
-func (t *EmailRecipientPolicy_AskRules_Item) FromEmailDomainRule(v EmailDomainRule) error {
-	v.Kind = "domain"
+// FromEnumTestValues1 overwrites any union data inside the EnumTest_Values_Item as the provided EnumTestValues1
+func (t *EnumTest_Values_Item) FromEnumTestValues1(v EnumTestValues1) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeEmailDomainRule performs a merge with any union data inside the EmailRecipientPolicy_AskRules_Item, using the provided EmailDomainRule
-func (t *EmailRecipientPolicy_AskRules_Item) MergeEmailDomainRule(v EmailDomainRule) error {
-	v.Kind = "domain"
+// MergeEnumTestValues1 performs a merge with any union data inside the EnumTest_Values_Item, using the provided EnumTestValues1
+func (t *EnumTest_Values_Item) MergeEnumTestValues1(v EnumTestValues1) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -19350,24 +20973,22 @@ func (t *EmailRecipientPolicy_AskRules_Item) MergeEmailDomainRule(v EmailDomainR
 	return err
 }
 
-// AsEmailDomainAndSubdomainsRule returns the union data inside the EmailRecipientPolicy_AskRules_Item as a EmailDomainAndSubdomainsRule
-func (t EmailRecipientPolicy_AskRules_Item) AsEmailDomainAndSubdomainsRule() (EmailDomainAndSubdomainsRule, error) {
-	var body EmailDomainAndSubdomainsRule
+// AsEnumTestValues2 returns the union data inside the EnumTest_Values_Item as a EnumTestValues2
+func (t EnumTest_Values_Item) AsEnumTestValues2() (EnumTestValues2, error) {
+	var body EnumTestValues2
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromEmailDomainAndSubdomainsRule overwrites any union data inside the EmailRecipientPolicy_AskRules_Item as the provided EmailDomainAndSubdomainsRule
-func (t *EmailRecipientPolicy_AskRules_Item) FromEmailDomainAndSubdomainsRule(v EmailDomainAndSubdomainsRule) error {
-	v.Kind = "domain_and_subdomains"
+// FromEnumTestValues2 overwrites any union data inside the EnumTest_Values_Item as the provided EnumTestValues2
+func (t *EnumTest_Values_Item) FromEnumTestValues2(v EnumTestValues2) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeEmailDomainAndSubdomainsRule performs a merge with any union data inside the EmailRecipientPolicy_AskRules_Item, using the provided EmailDomainAndSubdomainsRule
-func (t *EmailRecipientPolicy_AskRules_Item) MergeEmailDomainAndSubdomainsRule(v EmailDomainAndSubdomainsRule) error {
-	v.Kind = "domain_and_subdomains"
+// MergeEnumTestValues2 performs a merge with any union data inside the EnumTest_Values_Item, using the provided EnumTestValues2
+func (t *EnumTest_Values_Item) MergeEnumTestValues2(v EnumTestValues2) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -19378,24 +20999,22 @@ func (t *EmailRecipientPolicy_AskRules_Item) MergeEmailDomainAndSubdomainsRule(v
 	return err
 }
 
-// AsEmailOrgMembersRule returns the union data inside the EmailRecipientPolicy_AskRules_Item as a EmailOrgMembersRule
-func (t EmailRecipientPolicy_AskRules_Item) AsEmailOrgMembersRule() (EmailOrgMembersRule, error) {
-	var body EmailOrgMembersRule
+// AsEnumTestValues3 returns the union data inside the EnumTest_Values_Item as a EnumTestValues3
+func (t EnumTest_Values_Item) AsEnumTestValues3() (EnumTestValues3, error) {
+	var body EnumTestValues3
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromEmailOrgMembersRule overwrites any union data inside the EmailRecipientPolicy_AskRules_Item as the provided EmailOrgMembersRule
-func (t *EmailRecipientPolicy_AskRules_Item) FromEmailOrgMembersRule(v EmailOrgMembersRule) error {
-	v.Kind = "org_members"
+// FromEnumTestValues3 overwrites any union data inside the EnumTest_Values_Item as the provided EnumTestValues3
+func (t *EnumTest_Values_Item) FromEnumTestValues3(v EnumTestValues3) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeEmailOrgMembersRule performs a merge with any union data inside the EmailRecipientPolicy_AskRules_Item, using the provided EmailOrgMembersRule
-func (t *EmailRecipientPolicy_AskRules_Item) MergeEmailOrgMembersRule(v EmailOrgMembersRule) error {
-	v.Kind = "org_members"
+// MergeEnumTestValues3 performs a merge with any union data inside the EnumTest_Values_Item, using the provided EnumTestValues3
+func (t *EnumTest_Values_Item) MergeEnumTestValues3(v EnumTestValues3) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -19406,302 +21025,12 @@ func (t *EmailRecipientPolicy_AskRules_Item) MergeEmailOrgMembersRule(v EmailOrg
 	return err
 }
 
-func (t EmailRecipientPolicy_AskRules_Item) Discriminator() (string, error) {
-	var discriminator struct {
-		Discriminator string `json:"kind"`
-	}
-	err := json.Unmarshal(t.union, &discriminator)
-	return discriminator.Discriminator, err
-}
-
-func (t EmailRecipientPolicy_AskRules_Item) ValueByDiscriminator() (interface{}, error) {
-	discriminator, err := t.Discriminator()
-	if err != nil {
-		return nil, err
-	}
-	switch discriminator {
-	case "address":
-		return t.AsEmailAddressRule()
-	case "domain":
-		return t.AsEmailDomainRule()
-	case "domain_and_subdomains":
-		return t.AsEmailDomainAndSubdomainsRule()
-	case "org_members":
-		return t.AsEmailOrgMembersRule()
-	default:
-		return nil, errors.New("unknown discriminator value: " + discriminator)
-	}
-}
-
-func (t EmailRecipientPolicy_AskRules_Item) MarshalJSON() ([]byte, error) {
+func (t EnumTest_Values_Item) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
 }
 
-func (t *EmailRecipientPolicy_AskRules_Item) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsEmailAddressRule returns the union data inside the EmailRecipientPolicy_Rules_Item as a EmailAddressRule
-func (t EmailRecipientPolicy_Rules_Item) AsEmailAddressRule() (EmailAddressRule, error) {
-	var body EmailAddressRule
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromEmailAddressRule overwrites any union data inside the EmailRecipientPolicy_Rules_Item as the provided EmailAddressRule
-func (t *EmailRecipientPolicy_Rules_Item) FromEmailAddressRule(v EmailAddressRule) error {
-	v.Kind = "address"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeEmailAddressRule performs a merge with any union data inside the EmailRecipientPolicy_Rules_Item, using the provided EmailAddressRule
-func (t *EmailRecipientPolicy_Rules_Item) MergeEmailAddressRule(v EmailAddressRule) error {
-	v.Kind = "address"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsEmailDomainRule returns the union data inside the EmailRecipientPolicy_Rules_Item as a EmailDomainRule
-func (t EmailRecipientPolicy_Rules_Item) AsEmailDomainRule() (EmailDomainRule, error) {
-	var body EmailDomainRule
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromEmailDomainRule overwrites any union data inside the EmailRecipientPolicy_Rules_Item as the provided EmailDomainRule
-func (t *EmailRecipientPolicy_Rules_Item) FromEmailDomainRule(v EmailDomainRule) error {
-	v.Kind = "domain"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeEmailDomainRule performs a merge with any union data inside the EmailRecipientPolicy_Rules_Item, using the provided EmailDomainRule
-func (t *EmailRecipientPolicy_Rules_Item) MergeEmailDomainRule(v EmailDomainRule) error {
-	v.Kind = "domain"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsEmailDomainAndSubdomainsRule returns the union data inside the EmailRecipientPolicy_Rules_Item as a EmailDomainAndSubdomainsRule
-func (t EmailRecipientPolicy_Rules_Item) AsEmailDomainAndSubdomainsRule() (EmailDomainAndSubdomainsRule, error) {
-	var body EmailDomainAndSubdomainsRule
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromEmailDomainAndSubdomainsRule overwrites any union data inside the EmailRecipientPolicy_Rules_Item as the provided EmailDomainAndSubdomainsRule
-func (t *EmailRecipientPolicy_Rules_Item) FromEmailDomainAndSubdomainsRule(v EmailDomainAndSubdomainsRule) error {
-	v.Kind = "domain_and_subdomains"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeEmailDomainAndSubdomainsRule performs a merge with any union data inside the EmailRecipientPolicy_Rules_Item, using the provided EmailDomainAndSubdomainsRule
-func (t *EmailRecipientPolicy_Rules_Item) MergeEmailDomainAndSubdomainsRule(v EmailDomainAndSubdomainsRule) error {
-	v.Kind = "domain_and_subdomains"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsEmailOrgMembersRule returns the union data inside the EmailRecipientPolicy_Rules_Item as a EmailOrgMembersRule
-func (t EmailRecipientPolicy_Rules_Item) AsEmailOrgMembersRule() (EmailOrgMembersRule, error) {
-	var body EmailOrgMembersRule
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromEmailOrgMembersRule overwrites any union data inside the EmailRecipientPolicy_Rules_Item as the provided EmailOrgMembersRule
-func (t *EmailRecipientPolicy_Rules_Item) FromEmailOrgMembersRule(v EmailOrgMembersRule) error {
-	v.Kind = "org_members"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeEmailOrgMembersRule performs a merge with any union data inside the EmailRecipientPolicy_Rules_Item, using the provided EmailOrgMembersRule
-func (t *EmailRecipientPolicy_Rules_Item) MergeEmailOrgMembersRule(v EmailOrgMembersRule) error {
-	v.Kind = "org_members"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t EmailRecipientPolicy_Rules_Item) Discriminator() (string, error) {
-	var discriminator struct {
-		Discriminator string `json:"kind"`
-	}
-	err := json.Unmarshal(t.union, &discriminator)
-	return discriminator.Discriminator, err
-}
-
-func (t EmailRecipientPolicy_Rules_Item) ValueByDiscriminator() (interface{}, error) {
-	discriminator, err := t.Discriminator()
-	if err != nil {
-		return nil, err
-	}
-	switch discriminator {
-	case "address":
-		return t.AsEmailAddressRule()
-	case "domain":
-		return t.AsEmailDomainRule()
-	case "domain_and_subdomains":
-		return t.AsEmailDomainAndSubdomainsRule()
-	case "org_members":
-		return t.AsEmailOrgMembersRule()
-	default:
-		return nil, errors.New("unknown discriminator value: " + discriminator)
-	}
-}
-
-func (t EmailRecipientPolicy_Rules_Item) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *EmailRecipientPolicy_Rules_Item) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsEnumMatchValues0 returns the union data inside the EnumMatch_Values_Item as a EnumMatchValues0
-func (t EnumMatch_Values_Item) AsEnumMatchValues0() (EnumMatchValues0, error) {
-	var body EnumMatchValues0
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromEnumMatchValues0 overwrites any union data inside the EnumMatch_Values_Item as the provided EnumMatchValues0
-func (t *EnumMatch_Values_Item) FromEnumMatchValues0(v EnumMatchValues0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeEnumMatchValues0 performs a merge with any union data inside the EnumMatch_Values_Item, using the provided EnumMatchValues0
-func (t *EnumMatch_Values_Item) MergeEnumMatchValues0(v EnumMatchValues0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsEnumMatchValues1 returns the union data inside the EnumMatch_Values_Item as a EnumMatchValues1
-func (t EnumMatch_Values_Item) AsEnumMatchValues1() (EnumMatchValues1, error) {
-	var body EnumMatchValues1
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromEnumMatchValues1 overwrites any union data inside the EnumMatch_Values_Item as the provided EnumMatchValues1
-func (t *EnumMatch_Values_Item) FromEnumMatchValues1(v EnumMatchValues1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeEnumMatchValues1 performs a merge with any union data inside the EnumMatch_Values_Item, using the provided EnumMatchValues1
-func (t *EnumMatch_Values_Item) MergeEnumMatchValues1(v EnumMatchValues1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsEnumMatchValues2 returns the union data inside the EnumMatch_Values_Item as a EnumMatchValues2
-func (t EnumMatch_Values_Item) AsEnumMatchValues2() (EnumMatchValues2, error) {
-	var body EnumMatchValues2
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromEnumMatchValues2 overwrites any union data inside the EnumMatch_Values_Item as the provided EnumMatchValues2
-func (t *EnumMatch_Values_Item) FromEnumMatchValues2(v EnumMatchValues2) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeEnumMatchValues2 performs a merge with any union data inside the EnumMatch_Values_Item, using the provided EnumMatchValues2
-func (t *EnumMatch_Values_Item) MergeEnumMatchValues2(v EnumMatchValues2) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsEnumMatchValues3 returns the union data inside the EnumMatch_Values_Item as a EnumMatchValues3
-func (t EnumMatch_Values_Item) AsEnumMatchValues3() (EnumMatchValues3, error) {
-	var body EnumMatchValues3
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromEnumMatchValues3 overwrites any union data inside the EnumMatch_Values_Item as the provided EnumMatchValues3
-func (t *EnumMatch_Values_Item) FromEnumMatchValues3(v EnumMatchValues3) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeEnumMatchValues3 performs a merge with any union data inside the EnumMatch_Values_Item, using the provided EnumMatchValues3
-func (t *EnumMatch_Values_Item) MergeEnumMatchValues3(v EnumMatchValues3) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t EnumMatch_Values_Item) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *EnumMatch_Values_Item) UnmarshalJSON(b []byte) error {
+func (t *EnumTest_Values_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -21281,424 +22610,6 @@ func (t *ManagedRemoteMcpServerSummary_PricedTools) UnmarshalJSON(b []byte) erro
 	return err
 }
 
-// AsExactMatchInput returns the union data inside the McpAskConditionInput_Match as a ExactMatchInput
-func (t McpAskConditionInput_Match) AsExactMatchInput() (ExactMatchInput, error) {
-	var body ExactMatchInput
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromExactMatchInput overwrites any union data inside the McpAskConditionInput_Match as the provided ExactMatchInput
-func (t *McpAskConditionInput_Match) FromExactMatchInput(v ExactMatchInput) error {
-	v.Kind = "exact"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeExactMatchInput performs a merge with any union data inside the McpAskConditionInput_Match, using the provided ExactMatchInput
-func (t *McpAskConditionInput_Match) MergeExactMatchInput(v ExactMatchInput) error {
-	v.Kind = "exact"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsIntMatch returns the union data inside the McpAskConditionInput_Match as a IntMatch
-func (t McpAskConditionInput_Match) AsIntMatch() (IntMatch, error) {
-	var body IntMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromIntMatch overwrites any union data inside the McpAskConditionInput_Match as the provided IntMatch
-func (t *McpAskConditionInput_Match) FromIntMatch(v IntMatch) error {
-	v.Kind = "int"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeIntMatch performs a merge with any union data inside the McpAskConditionInput_Match, using the provided IntMatch
-func (t *McpAskConditionInput_Match) MergeIntMatch(v IntMatch) error {
-	v.Kind = "int"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsEnumMatch returns the union data inside the McpAskConditionInput_Match as a EnumMatch
-func (t McpAskConditionInput_Match) AsEnumMatch() (EnumMatch, error) {
-	var body EnumMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromEnumMatch overwrites any union data inside the McpAskConditionInput_Match as the provided EnumMatch
-func (t *McpAskConditionInput_Match) FromEnumMatch(v EnumMatch) error {
-	v.Kind = "enum"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeEnumMatch performs a merge with any union data inside the McpAskConditionInput_Match, using the provided EnumMatch
-func (t *McpAskConditionInput_Match) MergeEnumMatch(v EnumMatch) error {
-	v.Kind = "enum"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsStringAllowListMatch returns the union data inside the McpAskConditionInput_Match as a StringAllowListMatch
-func (t McpAskConditionInput_Match) AsStringAllowListMatch() (StringAllowListMatch, error) {
-	var body StringAllowListMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromStringAllowListMatch overwrites any union data inside the McpAskConditionInput_Match as the provided StringAllowListMatch
-func (t *McpAskConditionInput_Match) FromStringAllowListMatch(v StringAllowListMatch) error {
-	v.Kind = "string_allow_list"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeStringAllowListMatch performs a merge with any union data inside the McpAskConditionInput_Match, using the provided StringAllowListMatch
-func (t *McpAskConditionInput_Match) MergeStringAllowListMatch(v StringAllowListMatch) error {
-	v.Kind = "string_allow_list"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsNumberRangeMatch returns the union data inside the McpAskConditionInput_Match as a NumberRangeMatch
-func (t McpAskConditionInput_Match) AsNumberRangeMatch() (NumberRangeMatch, error) {
-	var body NumberRangeMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromNumberRangeMatch overwrites any union data inside the McpAskConditionInput_Match as the provided NumberRangeMatch
-func (t *McpAskConditionInput_Match) FromNumberRangeMatch(v NumberRangeMatch) error {
-	v.Kind = "number_range"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeNumberRangeMatch performs a merge with any union data inside the McpAskConditionInput_Match, using the provided NumberRangeMatch
-func (t *McpAskConditionInput_Match) MergeNumberRangeMatch(v NumberRangeMatch) error {
-	v.Kind = "number_range"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsAnyMatch returns the union data inside the McpAskConditionInput_Match as a AnyMatch
-func (t McpAskConditionInput_Match) AsAnyMatch() (AnyMatch, error) {
-	var body AnyMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromAnyMatch overwrites any union data inside the McpAskConditionInput_Match as the provided AnyMatch
-func (t *McpAskConditionInput_Match) FromAnyMatch(v AnyMatch) error {
-	v.Kind = "any"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeAnyMatch performs a merge with any union data inside the McpAskConditionInput_Match, using the provided AnyMatch
-func (t *McpAskConditionInput_Match) MergeAnyMatch(v AnyMatch) error {
-	v.Kind = "any"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t McpAskConditionInput_Match) Discriminator() (string, error) {
-	var discriminator struct {
-		Discriminator string `json:"kind"`
-	}
-	err := json.Unmarshal(t.union, &discriminator)
-	return discriminator.Discriminator, err
-}
-
-func (t McpAskConditionInput_Match) ValueByDiscriminator() (interface{}, error) {
-	discriminator, err := t.Discriminator()
-	if err != nil {
-		return nil, err
-	}
-	switch discriminator {
-	case "any":
-		return t.AsAnyMatch()
-	case "enum":
-		return t.AsEnumMatch()
-	case "exact":
-		return t.AsExactMatchInput()
-	case "int":
-		return t.AsIntMatch()
-	case "number_range":
-		return t.AsNumberRangeMatch()
-	case "string_allow_list":
-		return t.AsStringAllowListMatch()
-	default:
-		return nil, errors.New("unknown discriminator value: " + discriminator)
-	}
-}
-
-func (t McpAskConditionInput_Match) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *McpAskConditionInput_Match) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsExactMatchOutput returns the union data inside the McpAskConditionOutput_Match as a ExactMatchOutput
-func (t McpAskConditionOutput_Match) AsExactMatchOutput() (ExactMatchOutput, error) {
-	var body ExactMatchOutput
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromExactMatchOutput overwrites any union data inside the McpAskConditionOutput_Match as the provided ExactMatchOutput
-func (t *McpAskConditionOutput_Match) FromExactMatchOutput(v ExactMatchOutput) error {
-	v.Kind = "exact"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeExactMatchOutput performs a merge with any union data inside the McpAskConditionOutput_Match, using the provided ExactMatchOutput
-func (t *McpAskConditionOutput_Match) MergeExactMatchOutput(v ExactMatchOutput) error {
-	v.Kind = "exact"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsIntMatch returns the union data inside the McpAskConditionOutput_Match as a IntMatch
-func (t McpAskConditionOutput_Match) AsIntMatch() (IntMatch, error) {
-	var body IntMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromIntMatch overwrites any union data inside the McpAskConditionOutput_Match as the provided IntMatch
-func (t *McpAskConditionOutput_Match) FromIntMatch(v IntMatch) error {
-	v.Kind = "int"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeIntMatch performs a merge with any union data inside the McpAskConditionOutput_Match, using the provided IntMatch
-func (t *McpAskConditionOutput_Match) MergeIntMatch(v IntMatch) error {
-	v.Kind = "int"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsEnumMatch returns the union data inside the McpAskConditionOutput_Match as a EnumMatch
-func (t McpAskConditionOutput_Match) AsEnumMatch() (EnumMatch, error) {
-	var body EnumMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromEnumMatch overwrites any union data inside the McpAskConditionOutput_Match as the provided EnumMatch
-func (t *McpAskConditionOutput_Match) FromEnumMatch(v EnumMatch) error {
-	v.Kind = "enum"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeEnumMatch performs a merge with any union data inside the McpAskConditionOutput_Match, using the provided EnumMatch
-func (t *McpAskConditionOutput_Match) MergeEnumMatch(v EnumMatch) error {
-	v.Kind = "enum"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsStringAllowListMatch returns the union data inside the McpAskConditionOutput_Match as a StringAllowListMatch
-func (t McpAskConditionOutput_Match) AsStringAllowListMatch() (StringAllowListMatch, error) {
-	var body StringAllowListMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromStringAllowListMatch overwrites any union data inside the McpAskConditionOutput_Match as the provided StringAllowListMatch
-func (t *McpAskConditionOutput_Match) FromStringAllowListMatch(v StringAllowListMatch) error {
-	v.Kind = "string_allow_list"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeStringAllowListMatch performs a merge with any union data inside the McpAskConditionOutput_Match, using the provided StringAllowListMatch
-func (t *McpAskConditionOutput_Match) MergeStringAllowListMatch(v StringAllowListMatch) error {
-	v.Kind = "string_allow_list"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsNumberRangeMatch returns the union data inside the McpAskConditionOutput_Match as a NumberRangeMatch
-func (t McpAskConditionOutput_Match) AsNumberRangeMatch() (NumberRangeMatch, error) {
-	var body NumberRangeMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromNumberRangeMatch overwrites any union data inside the McpAskConditionOutput_Match as the provided NumberRangeMatch
-func (t *McpAskConditionOutput_Match) FromNumberRangeMatch(v NumberRangeMatch) error {
-	v.Kind = "number_range"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeNumberRangeMatch performs a merge with any union data inside the McpAskConditionOutput_Match, using the provided NumberRangeMatch
-func (t *McpAskConditionOutput_Match) MergeNumberRangeMatch(v NumberRangeMatch) error {
-	v.Kind = "number_range"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsAnyMatch returns the union data inside the McpAskConditionOutput_Match as a AnyMatch
-func (t McpAskConditionOutput_Match) AsAnyMatch() (AnyMatch, error) {
-	var body AnyMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromAnyMatch overwrites any union data inside the McpAskConditionOutput_Match as the provided AnyMatch
-func (t *McpAskConditionOutput_Match) FromAnyMatch(v AnyMatch) error {
-	v.Kind = "any"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeAnyMatch performs a merge with any union data inside the McpAskConditionOutput_Match, using the provided AnyMatch
-func (t *McpAskConditionOutput_Match) MergeAnyMatch(v AnyMatch) error {
-	v.Kind = "any"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t McpAskConditionOutput_Match) Discriminator() (string, error) {
-	var discriminator struct {
-		Discriminator string `json:"kind"`
-	}
-	err := json.Unmarshal(t.union, &discriminator)
-	return discriminator.Discriminator, err
-}
-
-func (t McpAskConditionOutput_Match) ValueByDiscriminator() (interface{}, error) {
-	discriminator, err := t.Discriminator()
-	if err != nil {
-		return nil, err
-	}
-	switch discriminator {
-	case "any":
-		return t.AsAnyMatch()
-	case "enum":
-		return t.AsEnumMatch()
-	case "exact":
-		return t.AsExactMatchOutput()
-	case "int":
-		return t.AsIntMatch()
-	case "number_range":
-		return t.AsNumberRangeMatch()
-	case "string_allow_list":
-		return t.AsStringAllowListMatch()
-	default:
-		return nil, errors.New("unknown discriminator value: " + discriminator)
-	}
-}
-
-func (t McpAskConditionOutput_Match) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *McpAskConditionOutput_Match) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
 // AsVerbatimHeaderScheme returns the union data inside the McpCatalogFormFieldTarget_Scheme as a VerbatimHeaderScheme
 func (t McpCatalogFormFieldTarget_Scheme) AsVerbatimHeaderScheme() (VerbatimHeaderScheme, error) {
 	var body VerbatimHeaderScheme
@@ -21907,424 +22818,6 @@ func (t *McpConnectRequestState_ConnectAttempt) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// AsExactMatchInput returns the union data inside the McpParameterRuleInput_Match as a ExactMatchInput
-func (t McpParameterRuleInput_Match) AsExactMatchInput() (ExactMatchInput, error) {
-	var body ExactMatchInput
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromExactMatchInput overwrites any union data inside the McpParameterRuleInput_Match as the provided ExactMatchInput
-func (t *McpParameterRuleInput_Match) FromExactMatchInput(v ExactMatchInput) error {
-	v.Kind = "exact"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeExactMatchInput performs a merge with any union data inside the McpParameterRuleInput_Match, using the provided ExactMatchInput
-func (t *McpParameterRuleInput_Match) MergeExactMatchInput(v ExactMatchInput) error {
-	v.Kind = "exact"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsIntMatch returns the union data inside the McpParameterRuleInput_Match as a IntMatch
-func (t McpParameterRuleInput_Match) AsIntMatch() (IntMatch, error) {
-	var body IntMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromIntMatch overwrites any union data inside the McpParameterRuleInput_Match as the provided IntMatch
-func (t *McpParameterRuleInput_Match) FromIntMatch(v IntMatch) error {
-	v.Kind = "int"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeIntMatch performs a merge with any union data inside the McpParameterRuleInput_Match, using the provided IntMatch
-func (t *McpParameterRuleInput_Match) MergeIntMatch(v IntMatch) error {
-	v.Kind = "int"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsEnumMatch returns the union data inside the McpParameterRuleInput_Match as a EnumMatch
-func (t McpParameterRuleInput_Match) AsEnumMatch() (EnumMatch, error) {
-	var body EnumMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromEnumMatch overwrites any union data inside the McpParameterRuleInput_Match as the provided EnumMatch
-func (t *McpParameterRuleInput_Match) FromEnumMatch(v EnumMatch) error {
-	v.Kind = "enum"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeEnumMatch performs a merge with any union data inside the McpParameterRuleInput_Match, using the provided EnumMatch
-func (t *McpParameterRuleInput_Match) MergeEnumMatch(v EnumMatch) error {
-	v.Kind = "enum"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsStringAllowListMatch returns the union data inside the McpParameterRuleInput_Match as a StringAllowListMatch
-func (t McpParameterRuleInput_Match) AsStringAllowListMatch() (StringAllowListMatch, error) {
-	var body StringAllowListMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromStringAllowListMatch overwrites any union data inside the McpParameterRuleInput_Match as the provided StringAllowListMatch
-func (t *McpParameterRuleInput_Match) FromStringAllowListMatch(v StringAllowListMatch) error {
-	v.Kind = "string_allow_list"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeStringAllowListMatch performs a merge with any union data inside the McpParameterRuleInput_Match, using the provided StringAllowListMatch
-func (t *McpParameterRuleInput_Match) MergeStringAllowListMatch(v StringAllowListMatch) error {
-	v.Kind = "string_allow_list"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsNumberRangeMatch returns the union data inside the McpParameterRuleInput_Match as a NumberRangeMatch
-func (t McpParameterRuleInput_Match) AsNumberRangeMatch() (NumberRangeMatch, error) {
-	var body NumberRangeMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromNumberRangeMatch overwrites any union data inside the McpParameterRuleInput_Match as the provided NumberRangeMatch
-func (t *McpParameterRuleInput_Match) FromNumberRangeMatch(v NumberRangeMatch) error {
-	v.Kind = "number_range"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeNumberRangeMatch performs a merge with any union data inside the McpParameterRuleInput_Match, using the provided NumberRangeMatch
-func (t *McpParameterRuleInput_Match) MergeNumberRangeMatch(v NumberRangeMatch) error {
-	v.Kind = "number_range"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsAnyMatch returns the union data inside the McpParameterRuleInput_Match as a AnyMatch
-func (t McpParameterRuleInput_Match) AsAnyMatch() (AnyMatch, error) {
-	var body AnyMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromAnyMatch overwrites any union data inside the McpParameterRuleInput_Match as the provided AnyMatch
-func (t *McpParameterRuleInput_Match) FromAnyMatch(v AnyMatch) error {
-	v.Kind = "any"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeAnyMatch performs a merge with any union data inside the McpParameterRuleInput_Match, using the provided AnyMatch
-func (t *McpParameterRuleInput_Match) MergeAnyMatch(v AnyMatch) error {
-	v.Kind = "any"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t McpParameterRuleInput_Match) Discriminator() (string, error) {
-	var discriminator struct {
-		Discriminator string `json:"kind"`
-	}
-	err := json.Unmarshal(t.union, &discriminator)
-	return discriminator.Discriminator, err
-}
-
-func (t McpParameterRuleInput_Match) ValueByDiscriminator() (interface{}, error) {
-	discriminator, err := t.Discriminator()
-	if err != nil {
-		return nil, err
-	}
-	switch discriminator {
-	case "any":
-		return t.AsAnyMatch()
-	case "enum":
-		return t.AsEnumMatch()
-	case "exact":
-		return t.AsExactMatchInput()
-	case "int":
-		return t.AsIntMatch()
-	case "number_range":
-		return t.AsNumberRangeMatch()
-	case "string_allow_list":
-		return t.AsStringAllowListMatch()
-	default:
-		return nil, errors.New("unknown discriminator value: " + discriminator)
-	}
-}
-
-func (t McpParameterRuleInput_Match) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *McpParameterRuleInput_Match) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsExactMatchOutput returns the union data inside the McpParameterRuleOutput_Match as a ExactMatchOutput
-func (t McpParameterRuleOutput_Match) AsExactMatchOutput() (ExactMatchOutput, error) {
-	var body ExactMatchOutput
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromExactMatchOutput overwrites any union data inside the McpParameterRuleOutput_Match as the provided ExactMatchOutput
-func (t *McpParameterRuleOutput_Match) FromExactMatchOutput(v ExactMatchOutput) error {
-	v.Kind = "exact"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeExactMatchOutput performs a merge with any union data inside the McpParameterRuleOutput_Match, using the provided ExactMatchOutput
-func (t *McpParameterRuleOutput_Match) MergeExactMatchOutput(v ExactMatchOutput) error {
-	v.Kind = "exact"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsIntMatch returns the union data inside the McpParameterRuleOutput_Match as a IntMatch
-func (t McpParameterRuleOutput_Match) AsIntMatch() (IntMatch, error) {
-	var body IntMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromIntMatch overwrites any union data inside the McpParameterRuleOutput_Match as the provided IntMatch
-func (t *McpParameterRuleOutput_Match) FromIntMatch(v IntMatch) error {
-	v.Kind = "int"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeIntMatch performs a merge with any union data inside the McpParameterRuleOutput_Match, using the provided IntMatch
-func (t *McpParameterRuleOutput_Match) MergeIntMatch(v IntMatch) error {
-	v.Kind = "int"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsEnumMatch returns the union data inside the McpParameterRuleOutput_Match as a EnumMatch
-func (t McpParameterRuleOutput_Match) AsEnumMatch() (EnumMatch, error) {
-	var body EnumMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromEnumMatch overwrites any union data inside the McpParameterRuleOutput_Match as the provided EnumMatch
-func (t *McpParameterRuleOutput_Match) FromEnumMatch(v EnumMatch) error {
-	v.Kind = "enum"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeEnumMatch performs a merge with any union data inside the McpParameterRuleOutput_Match, using the provided EnumMatch
-func (t *McpParameterRuleOutput_Match) MergeEnumMatch(v EnumMatch) error {
-	v.Kind = "enum"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsStringAllowListMatch returns the union data inside the McpParameterRuleOutput_Match as a StringAllowListMatch
-func (t McpParameterRuleOutput_Match) AsStringAllowListMatch() (StringAllowListMatch, error) {
-	var body StringAllowListMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromStringAllowListMatch overwrites any union data inside the McpParameterRuleOutput_Match as the provided StringAllowListMatch
-func (t *McpParameterRuleOutput_Match) FromStringAllowListMatch(v StringAllowListMatch) error {
-	v.Kind = "string_allow_list"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeStringAllowListMatch performs a merge with any union data inside the McpParameterRuleOutput_Match, using the provided StringAllowListMatch
-func (t *McpParameterRuleOutput_Match) MergeStringAllowListMatch(v StringAllowListMatch) error {
-	v.Kind = "string_allow_list"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsNumberRangeMatch returns the union data inside the McpParameterRuleOutput_Match as a NumberRangeMatch
-func (t McpParameterRuleOutput_Match) AsNumberRangeMatch() (NumberRangeMatch, error) {
-	var body NumberRangeMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromNumberRangeMatch overwrites any union data inside the McpParameterRuleOutput_Match as the provided NumberRangeMatch
-func (t *McpParameterRuleOutput_Match) FromNumberRangeMatch(v NumberRangeMatch) error {
-	v.Kind = "number_range"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeNumberRangeMatch performs a merge with any union data inside the McpParameterRuleOutput_Match, using the provided NumberRangeMatch
-func (t *McpParameterRuleOutput_Match) MergeNumberRangeMatch(v NumberRangeMatch) error {
-	v.Kind = "number_range"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsAnyMatch returns the union data inside the McpParameterRuleOutput_Match as a AnyMatch
-func (t McpParameterRuleOutput_Match) AsAnyMatch() (AnyMatch, error) {
-	var body AnyMatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromAnyMatch overwrites any union data inside the McpParameterRuleOutput_Match as the provided AnyMatch
-func (t *McpParameterRuleOutput_Match) FromAnyMatch(v AnyMatch) error {
-	v.Kind = "any"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeAnyMatch performs a merge with any union data inside the McpParameterRuleOutput_Match, using the provided AnyMatch
-func (t *McpParameterRuleOutput_Match) MergeAnyMatch(v AnyMatch) error {
-	v.Kind = "any"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t McpParameterRuleOutput_Match) Discriminator() (string, error) {
-	var discriminator struct {
-		Discriminator string `json:"kind"`
-	}
-	err := json.Unmarshal(t.union, &discriminator)
-	return discriminator.Discriminator, err
-}
-
-func (t McpParameterRuleOutput_Match) ValueByDiscriminator() (interface{}, error) {
-	discriminator, err := t.Discriminator()
-	if err != nil {
-		return nil, err
-	}
-	switch discriminator {
-	case "any":
-		return t.AsAnyMatch()
-	case "enum":
-		return t.AsEnumMatch()
-	case "exact":
-		return t.AsExactMatchOutput()
-	case "int":
-		return t.AsIntMatch()
-	case "number_range":
-		return t.AsNumberRangeMatch()
-	case "string_allow_list":
-		return t.AsStringAllowListMatch()
-	default:
-		return nil, errors.New("unknown discriminator value: " + discriminator)
-	}
-}
-
-func (t McpParameterRuleOutput_Match) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *McpParameterRuleOutput_Match) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
 // AsComposioOAuthConnect returns the union data inside the McpServerCatalogEntry_ConnectMethod as a ComposioOAuthConnect
 func (t McpServerCatalogEntry_ConnectMethod) AsComposioOAuthConnect() (ComposioOAuthConnect, error) {
 	var body ComposioOAuthConnect
@@ -22529,155 +23022,6 @@ func (t McpServerUpdate_SecretHeaderSchemes_AdditionalProperties) MarshalJSON() 
 }
 
 func (t *McpServerUpdate_SecretHeaderSchemes_AdditionalProperties) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsMcpToolPolicyFits returns the union data inside the McpToolPolicyResponse_Fit as a McpToolPolicyFits
-func (t McpToolPolicyResponse_Fit) AsMcpToolPolicyFits() (McpToolPolicyFits, error) {
-	var body McpToolPolicyFits
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromMcpToolPolicyFits overwrites any union data inside the McpToolPolicyResponse_Fit as the provided McpToolPolicyFits
-func (t *McpToolPolicyResponse_Fit) FromMcpToolPolicyFits(v McpToolPolicyFits) error {
-	v.Kind = "fits"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeMcpToolPolicyFits performs a merge with any union data inside the McpToolPolicyResponse_Fit, using the provided McpToolPolicyFits
-func (t *McpToolPolicyResponse_Fit) MergeMcpToolPolicyFits(v McpToolPolicyFits) error {
-	v.Kind = "fits"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsMcpToolPolicyToolMissing returns the union data inside the McpToolPolicyResponse_Fit as a McpToolPolicyToolMissing
-func (t McpToolPolicyResponse_Fit) AsMcpToolPolicyToolMissing() (McpToolPolicyToolMissing, error) {
-	var body McpToolPolicyToolMissing
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromMcpToolPolicyToolMissing overwrites any union data inside the McpToolPolicyResponse_Fit as the provided McpToolPolicyToolMissing
-func (t *McpToolPolicyResponse_Fit) FromMcpToolPolicyToolMissing(v McpToolPolicyToolMissing) error {
-	v.Kind = "tool_missing"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeMcpToolPolicyToolMissing performs a merge with any union data inside the McpToolPolicyResponse_Fit, using the provided McpToolPolicyToolMissing
-func (t *McpToolPolicyResponse_Fit) MergeMcpToolPolicyToolMissing(v McpToolPolicyToolMissing) error {
-	v.Kind = "tool_missing"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsMcpToolPolicySchemaMismatch returns the union data inside the McpToolPolicyResponse_Fit as a McpToolPolicySchemaMismatch
-func (t McpToolPolicyResponse_Fit) AsMcpToolPolicySchemaMismatch() (McpToolPolicySchemaMismatch, error) {
-	var body McpToolPolicySchemaMismatch
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromMcpToolPolicySchemaMismatch overwrites any union data inside the McpToolPolicyResponse_Fit as the provided McpToolPolicySchemaMismatch
-func (t *McpToolPolicyResponse_Fit) FromMcpToolPolicySchemaMismatch(v McpToolPolicySchemaMismatch) error {
-	v.Kind = "schema_mismatch"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeMcpToolPolicySchemaMismatch performs a merge with any union data inside the McpToolPolicyResponse_Fit, using the provided McpToolPolicySchemaMismatch
-func (t *McpToolPolicyResponse_Fit) MergeMcpToolPolicySchemaMismatch(v McpToolPolicySchemaMismatch) error {
-	v.Kind = "schema_mismatch"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsMcpToolPolicyNotListed returns the union data inside the McpToolPolicyResponse_Fit as a McpToolPolicyNotListed
-func (t McpToolPolicyResponse_Fit) AsMcpToolPolicyNotListed() (McpToolPolicyNotListed, error) {
-	var body McpToolPolicyNotListed
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromMcpToolPolicyNotListed overwrites any union data inside the McpToolPolicyResponse_Fit as the provided McpToolPolicyNotListed
-func (t *McpToolPolicyResponse_Fit) FromMcpToolPolicyNotListed(v McpToolPolicyNotListed) error {
-	v.Kind = "not_listed"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeMcpToolPolicyNotListed performs a merge with any union data inside the McpToolPolicyResponse_Fit, using the provided McpToolPolicyNotListed
-func (t *McpToolPolicyResponse_Fit) MergeMcpToolPolicyNotListed(v McpToolPolicyNotListed) error {
-	v.Kind = "not_listed"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t McpToolPolicyResponse_Fit) Discriminator() (string, error) {
-	var discriminator struct {
-		Discriminator string `json:"kind"`
-	}
-	err := json.Unmarshal(t.union, &discriminator)
-	return discriminator.Discriminator, err
-}
-
-func (t McpToolPolicyResponse_Fit) ValueByDiscriminator() (interface{}, error) {
-	discriminator, err := t.Discriminator()
-	if err != nil {
-		return nil, err
-	}
-	switch discriminator {
-	case "fits":
-		return t.AsMcpToolPolicyFits()
-	case "not_listed":
-		return t.AsMcpToolPolicyNotListed()
-	case "schema_mismatch":
-		return t.AsMcpToolPolicySchemaMismatch()
-	case "tool_missing":
-		return t.AsMcpToolPolicyToolMissing()
-	default:
-		return nil, errors.New("unknown discriminator value: " + discriminator)
-	}
-}
-
-func (t McpToolPolicyResponse_Fit) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *McpToolPolicyResponse_Fit) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -22891,130 +23235,6 @@ func (t NativeBotConfig_ResourceBudgets) MarshalJSON() ([]byte, error) {
 }
 
 func (t *NativeBotConfig_ResourceBudgets) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsNumberRangeMatchMaximum0 returns the union data inside the NumberRangeMatch_Maximum as a NumberRangeMatchMaximum0
-func (t NumberRangeMatch_Maximum) AsNumberRangeMatchMaximum0() (NumberRangeMatchMaximum0, error) {
-	var body NumberRangeMatchMaximum0
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromNumberRangeMatchMaximum0 overwrites any union data inside the NumberRangeMatch_Maximum as the provided NumberRangeMatchMaximum0
-func (t *NumberRangeMatch_Maximum) FromNumberRangeMatchMaximum0(v NumberRangeMatchMaximum0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeNumberRangeMatchMaximum0 performs a merge with any union data inside the NumberRangeMatch_Maximum, using the provided NumberRangeMatchMaximum0
-func (t *NumberRangeMatch_Maximum) MergeNumberRangeMatchMaximum0(v NumberRangeMatchMaximum0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsNumberRangeMatchMaximum1 returns the union data inside the NumberRangeMatch_Maximum as a NumberRangeMatchMaximum1
-func (t NumberRangeMatch_Maximum) AsNumberRangeMatchMaximum1() (NumberRangeMatchMaximum1, error) {
-	var body NumberRangeMatchMaximum1
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromNumberRangeMatchMaximum1 overwrites any union data inside the NumberRangeMatch_Maximum as the provided NumberRangeMatchMaximum1
-func (t *NumberRangeMatch_Maximum) FromNumberRangeMatchMaximum1(v NumberRangeMatchMaximum1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeNumberRangeMatchMaximum1 performs a merge with any union data inside the NumberRangeMatch_Maximum, using the provided NumberRangeMatchMaximum1
-func (t *NumberRangeMatch_Maximum) MergeNumberRangeMatchMaximum1(v NumberRangeMatchMaximum1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t NumberRangeMatch_Maximum) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *NumberRangeMatch_Maximum) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsNumberRangeMatchMinimum0 returns the union data inside the NumberRangeMatch_Minimum as a NumberRangeMatchMinimum0
-func (t NumberRangeMatch_Minimum) AsNumberRangeMatchMinimum0() (NumberRangeMatchMinimum0, error) {
-	var body NumberRangeMatchMinimum0
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromNumberRangeMatchMinimum0 overwrites any union data inside the NumberRangeMatch_Minimum as the provided NumberRangeMatchMinimum0
-func (t *NumberRangeMatch_Minimum) FromNumberRangeMatchMinimum0(v NumberRangeMatchMinimum0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeNumberRangeMatchMinimum0 performs a merge with any union data inside the NumberRangeMatch_Minimum, using the provided NumberRangeMatchMinimum0
-func (t *NumberRangeMatch_Minimum) MergeNumberRangeMatchMinimum0(v NumberRangeMatchMinimum0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsNumberRangeMatchMinimum1 returns the union data inside the NumberRangeMatch_Minimum as a NumberRangeMatchMinimum1
-func (t NumberRangeMatch_Minimum) AsNumberRangeMatchMinimum1() (NumberRangeMatchMinimum1, error) {
-	var body NumberRangeMatchMinimum1
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromNumberRangeMatchMinimum1 overwrites any union data inside the NumberRangeMatch_Minimum as the provided NumberRangeMatchMinimum1
-func (t *NumberRangeMatch_Minimum) FromNumberRangeMatchMinimum1(v NumberRangeMatchMinimum1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeNumberRangeMatchMinimum1 performs a merge with any union data inside the NumberRangeMatch_Minimum, using the provided NumberRangeMatchMinimum1
-func (t *NumberRangeMatch_Minimum) MergeNumberRangeMatchMinimum1(v NumberRangeMatchMinimum1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t NumberRangeMatch_Minimum) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *NumberRangeMatch_Minimum) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -23544,6 +23764,125 @@ func (t OrgPackVersion_Connections_Item) MarshalJSON() ([]byte, error) {
 }
 
 func (t *OrgPackVersion_Connections_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSendEmailPolicyDocumentOutput returns the union data inside the OrgToolPolicyResponse_Document as a SendEmailPolicyDocumentOutput
+func (t OrgToolPolicyResponse_Document) AsSendEmailPolicyDocumentOutput() (SendEmailPolicyDocumentOutput, error) {
+	var body SendEmailPolicyDocumentOutput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSendEmailPolicyDocumentOutput overwrites any union data inside the OrgToolPolicyResponse_Document as the provided SendEmailPolicyDocumentOutput
+func (t *OrgToolPolicyResponse_Document) FromSendEmailPolicyDocumentOutput(v SendEmailPolicyDocumentOutput) error {
+	v.Tool = "send_email"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSendEmailPolicyDocumentOutput performs a merge with any union data inside the OrgToolPolicyResponse_Document, using the provided SendEmailPolicyDocumentOutput
+func (t *OrgToolPolicyResponse_Document) MergeSendEmailPolicyDocumentOutput(v SendEmailPolicyDocumentOutput) error {
+	v.Tool = "send_email"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSudoExecPolicyDocumentOutput returns the union data inside the OrgToolPolicyResponse_Document as a SudoExecPolicyDocumentOutput
+func (t OrgToolPolicyResponse_Document) AsSudoExecPolicyDocumentOutput() (SudoExecPolicyDocumentOutput, error) {
+	var body SudoExecPolicyDocumentOutput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSudoExecPolicyDocumentOutput overwrites any union data inside the OrgToolPolicyResponse_Document as the provided SudoExecPolicyDocumentOutput
+func (t *OrgToolPolicyResponse_Document) FromSudoExecPolicyDocumentOutput(v SudoExecPolicyDocumentOutput) error {
+	v.Tool = "sudo_exec"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSudoExecPolicyDocumentOutput performs a merge with any union data inside the OrgToolPolicyResponse_Document, using the provided SudoExecPolicyDocumentOutput
+func (t *OrgToolPolicyResponse_Document) MergeSudoExecPolicyDocumentOutput(v SudoExecPolicyDocumentOutput) error {
+	v.Tool = "sudo_exec"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsProcessStartPolicyDocumentOutput returns the union data inside the OrgToolPolicyResponse_Document as a ProcessStartPolicyDocumentOutput
+func (t OrgToolPolicyResponse_Document) AsProcessStartPolicyDocumentOutput() (ProcessStartPolicyDocumentOutput, error) {
+	var body ProcessStartPolicyDocumentOutput
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromProcessStartPolicyDocumentOutput overwrites any union data inside the OrgToolPolicyResponse_Document as the provided ProcessStartPolicyDocumentOutput
+func (t *OrgToolPolicyResponse_Document) FromProcessStartPolicyDocumentOutput(v ProcessStartPolicyDocumentOutput) error {
+	v.Tool = "process_start"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeProcessStartPolicyDocumentOutput performs a merge with any union data inside the OrgToolPolicyResponse_Document, using the provided ProcessStartPolicyDocumentOutput
+func (t *OrgToolPolicyResponse_Document) MergeProcessStartPolicyDocumentOutput(v ProcessStartPolicyDocumentOutput) error {
+	v.Tool = "process_start"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t OrgToolPolicyResponse_Document) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"tool"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t OrgToolPolicyResponse_Document) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "process_start":
+		return t.AsProcessStartPolicyDocumentOutput()
+	case "send_email":
+		return t.AsSendEmailPolicyDocumentOutput()
+	case "sudo_exec":
+		return t.AsSudoExecPolicyDocumentOutput()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t OrgToolPolicyResponse_Document) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *OrgToolPolicyResponse_Document) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -26229,6 +26568,130 @@ func (t *ProfilePackSupport_Unsupported_Item) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsRangeTestMaximum0 returns the union data inside the RangeTest_Maximum as a RangeTestMaximum0
+func (t RangeTest_Maximum) AsRangeTestMaximum0() (RangeTestMaximum0, error) {
+	var body RangeTestMaximum0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRangeTestMaximum0 overwrites any union data inside the RangeTest_Maximum as the provided RangeTestMaximum0
+func (t *RangeTest_Maximum) FromRangeTestMaximum0(v RangeTestMaximum0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRangeTestMaximum0 performs a merge with any union data inside the RangeTest_Maximum, using the provided RangeTestMaximum0
+func (t *RangeTest_Maximum) MergeRangeTestMaximum0(v RangeTestMaximum0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRangeTestMaximum1 returns the union data inside the RangeTest_Maximum as a RangeTestMaximum1
+func (t RangeTest_Maximum) AsRangeTestMaximum1() (RangeTestMaximum1, error) {
+	var body RangeTestMaximum1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRangeTestMaximum1 overwrites any union data inside the RangeTest_Maximum as the provided RangeTestMaximum1
+func (t *RangeTest_Maximum) FromRangeTestMaximum1(v RangeTestMaximum1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRangeTestMaximum1 performs a merge with any union data inside the RangeTest_Maximum, using the provided RangeTestMaximum1
+func (t *RangeTest_Maximum) MergeRangeTestMaximum1(v RangeTestMaximum1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t RangeTest_Maximum) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *RangeTest_Maximum) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsRangeTestMinimum0 returns the union data inside the RangeTest_Minimum as a RangeTestMinimum0
+func (t RangeTest_Minimum) AsRangeTestMinimum0() (RangeTestMinimum0, error) {
+	var body RangeTestMinimum0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRangeTestMinimum0 overwrites any union data inside the RangeTest_Minimum as the provided RangeTestMinimum0
+func (t *RangeTest_Minimum) FromRangeTestMinimum0(v RangeTestMinimum0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRangeTestMinimum0 performs a merge with any union data inside the RangeTest_Minimum, using the provided RangeTestMinimum0
+func (t *RangeTest_Minimum) MergeRangeTestMinimum0(v RangeTestMinimum0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRangeTestMinimum1 returns the union data inside the RangeTest_Minimum as a RangeTestMinimum1
+func (t RangeTest_Minimum) AsRangeTestMinimum1() (RangeTestMinimum1, error) {
+	var body RangeTestMinimum1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRangeTestMinimum1 overwrites any union data inside the RangeTest_Minimum as the provided RangeTestMinimum1
+func (t *RangeTest_Minimum) FromRangeTestMinimum1(v RangeTestMinimum1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRangeTestMinimum1 performs a merge with any union data inside the RangeTest_Minimum, using the provided RangeTestMinimum1
+func (t *RangeTest_Minimum) MergeRangeTestMinimum1(v RangeTestMinimum1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t RangeTest_Minimum) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *RangeTest_Minimum) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsAppliedBalancedBudgets returns the union data inside the ResourceBudgets_AppliedRequest as a AppliedBalancedBudgets
 func (t ResourceBudgets_AppliedRequest) AsAppliedBalancedBudgets() (AppliedBalancedBudgets, error) {
 	var body AppliedBalancedBudgets
@@ -26915,542 +27378,6 @@ func (t *ScheduleUpdateInput_Schedule) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// AsAnyArgs returns the union data inside the SudoAskRule_Args as a AnyArgs
-func (t SudoAskRule_Args) AsAnyArgs() (AnyArgs, error) {
-	var body AnyArgs
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromAnyArgs overwrites any union data inside the SudoAskRule_Args as the provided AnyArgs
-func (t *SudoAskRule_Args) FromAnyArgs(v AnyArgs) error {
-	v.Kind = "any"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeAnyArgs performs a merge with any union data inside the SudoAskRule_Args, using the provided AnyArgs
-func (t *SudoAskRule_Args) MergeAnyArgs(v AnyArgs) error {
-	v.Kind = "any"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsSubcommandArgs returns the union data inside the SudoAskRule_Args as a SubcommandArgs
-func (t SudoAskRule_Args) AsSubcommandArgs() (SubcommandArgs, error) {
-	var body SubcommandArgs
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromSubcommandArgs overwrites any union data inside the SudoAskRule_Args as the provided SubcommandArgs
-func (t *SudoAskRule_Args) FromSubcommandArgs(v SubcommandArgs) error {
-	v.Kind = "subcommand"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeSubcommandArgs performs a merge with any union data inside the SudoAskRule_Args, using the provided SubcommandArgs
-func (t *SudoAskRule_Args) MergeSubcommandArgs(v SubcommandArgs) error {
-	v.Kind = "subcommand"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsExactArgs returns the union data inside the SudoAskRule_Args as a ExactArgs
-func (t SudoAskRule_Args) AsExactArgs() (ExactArgs, error) {
-	var body ExactArgs
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromExactArgs overwrites any union data inside the SudoAskRule_Args as the provided ExactArgs
-func (t *SudoAskRule_Args) FromExactArgs(v ExactArgs) error {
-	v.Kind = "exact"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeExactArgs performs a merge with any union data inside the SudoAskRule_Args, using the provided ExactArgs
-func (t *SudoAskRule_Args) MergeExactArgs(v ExactArgs) error {
-	v.Kind = "exact"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsNoArgs returns the union data inside the SudoAskRule_Args as a NoArgs
-func (t SudoAskRule_Args) AsNoArgs() (NoArgs, error) {
-	var body NoArgs
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromNoArgs overwrites any union data inside the SudoAskRule_Args as the provided NoArgs
-func (t *SudoAskRule_Args) FromNoArgs(v NoArgs) error {
-	v.Kind = "none"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeNoArgs performs a merge with any union data inside the SudoAskRule_Args, using the provided NoArgs
-func (t *SudoAskRule_Args) MergeNoArgs(v NoArgs) error {
-	v.Kind = "none"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t SudoAskRule_Args) Discriminator() (string, error) {
-	var discriminator struct {
-		Discriminator string `json:"kind"`
-	}
-	err := json.Unmarshal(t.union, &discriminator)
-	return discriminator.Discriminator, err
-}
-
-func (t SudoAskRule_Args) ValueByDiscriminator() (interface{}, error) {
-	discriminator, err := t.Discriminator()
-	if err != nil {
-		return nil, err
-	}
-	switch discriminator {
-	case "any":
-		return t.AsAnyArgs()
-	case "exact":
-		return t.AsExactArgs()
-	case "none":
-		return t.AsNoArgs()
-	case "subcommand":
-		return t.AsSubcommandArgs()
-	default:
-		return nil, errors.New("unknown discriminator value: " + discriminator)
-	}
-}
-
-func (t SudoAskRule_Args) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *SudoAskRule_Args) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsAnyArgs returns the union data inside the SudoCommandRule_Args as a AnyArgs
-func (t SudoCommandRule_Args) AsAnyArgs() (AnyArgs, error) {
-	var body AnyArgs
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromAnyArgs overwrites any union data inside the SudoCommandRule_Args as the provided AnyArgs
-func (t *SudoCommandRule_Args) FromAnyArgs(v AnyArgs) error {
-	v.Kind = "any"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeAnyArgs performs a merge with any union data inside the SudoCommandRule_Args, using the provided AnyArgs
-func (t *SudoCommandRule_Args) MergeAnyArgs(v AnyArgs) error {
-	v.Kind = "any"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsSubcommandArgs returns the union data inside the SudoCommandRule_Args as a SubcommandArgs
-func (t SudoCommandRule_Args) AsSubcommandArgs() (SubcommandArgs, error) {
-	var body SubcommandArgs
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromSubcommandArgs overwrites any union data inside the SudoCommandRule_Args as the provided SubcommandArgs
-func (t *SudoCommandRule_Args) FromSubcommandArgs(v SubcommandArgs) error {
-	v.Kind = "subcommand"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeSubcommandArgs performs a merge with any union data inside the SudoCommandRule_Args, using the provided SubcommandArgs
-func (t *SudoCommandRule_Args) MergeSubcommandArgs(v SubcommandArgs) error {
-	v.Kind = "subcommand"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsExactArgs returns the union data inside the SudoCommandRule_Args as a ExactArgs
-func (t SudoCommandRule_Args) AsExactArgs() (ExactArgs, error) {
-	var body ExactArgs
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromExactArgs overwrites any union data inside the SudoCommandRule_Args as the provided ExactArgs
-func (t *SudoCommandRule_Args) FromExactArgs(v ExactArgs) error {
-	v.Kind = "exact"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeExactArgs performs a merge with any union data inside the SudoCommandRule_Args, using the provided ExactArgs
-func (t *SudoCommandRule_Args) MergeExactArgs(v ExactArgs) error {
-	v.Kind = "exact"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsNoArgs returns the union data inside the SudoCommandRule_Args as a NoArgs
-func (t SudoCommandRule_Args) AsNoArgs() (NoArgs, error) {
-	var body NoArgs
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromNoArgs overwrites any union data inside the SudoCommandRule_Args as the provided NoArgs
-func (t *SudoCommandRule_Args) FromNoArgs(v NoArgs) error {
-	v.Kind = "none"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeNoArgs performs a merge with any union data inside the SudoCommandRule_Args, using the provided NoArgs
-func (t *SudoCommandRule_Args) MergeNoArgs(v NoArgs) error {
-	v.Kind = "none"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t SudoCommandRule_Args) Discriminator() (string, error) {
-	var discriminator struct {
-		Discriminator string `json:"kind"`
-	}
-	err := json.Unmarshal(t.union, &discriminator)
-	return discriminator.Discriminator, err
-}
-
-func (t SudoCommandRule_Args) ValueByDiscriminator() (interface{}, error) {
-	discriminator, err := t.Discriminator()
-	if err != nil {
-		return nil, err
-	}
-	switch discriminator {
-	case "any":
-		return t.AsAnyArgs()
-	case "exact":
-		return t.AsExactArgs()
-	case "none":
-		return t.AsNoArgs()
-	case "subcommand":
-		return t.AsSubcommandArgs()
-	default:
-		return nil, errors.New("unknown discriminator value: " + discriminator)
-	}
-}
-
-func (t SudoCommandRule_Args) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *SudoCommandRule_Args) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsEmailRecipientPolicy returns the union data inside the ToolPolicyResponse_Rules as a EmailRecipientPolicy
-func (t ToolPolicyResponse_Rules) AsEmailRecipientPolicy() (EmailRecipientPolicy, error) {
-	var body EmailRecipientPolicy
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromEmailRecipientPolicy overwrites any union data inside the ToolPolicyResponse_Rules as the provided EmailRecipientPolicy
-func (t *ToolPolicyResponse_Rules) FromEmailRecipientPolicy(v EmailRecipientPolicy) error {
-	v.Tool = "send_email"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeEmailRecipientPolicy performs a merge with any union data inside the ToolPolicyResponse_Rules, using the provided EmailRecipientPolicy
-func (t *ToolPolicyResponse_Rules) MergeEmailRecipientPolicy(v EmailRecipientPolicy) error {
-	v.Tool = "send_email"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsSudoCommandPolicy returns the union data inside the ToolPolicyResponse_Rules as a SudoCommandPolicy
-func (t ToolPolicyResponse_Rules) AsSudoCommandPolicy() (SudoCommandPolicy, error) {
-	var body SudoCommandPolicy
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromSudoCommandPolicy overwrites any union data inside the ToolPolicyResponse_Rules as the provided SudoCommandPolicy
-func (t *ToolPolicyResponse_Rules) FromSudoCommandPolicy(v SudoCommandPolicy) error {
-	v.Tool = "sudo_exec"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeSudoCommandPolicy performs a merge with any union data inside the ToolPolicyResponse_Rules, using the provided SudoCommandPolicy
-func (t *ToolPolicyResponse_Rules) MergeSudoCommandPolicy(v SudoCommandPolicy) error {
-	v.Tool = "sudo_exec"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsProcessStartPolicy returns the union data inside the ToolPolicyResponse_Rules as a ProcessStartPolicy
-func (t ToolPolicyResponse_Rules) AsProcessStartPolicy() (ProcessStartPolicy, error) {
-	var body ProcessStartPolicy
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromProcessStartPolicy overwrites any union data inside the ToolPolicyResponse_Rules as the provided ProcessStartPolicy
-func (t *ToolPolicyResponse_Rules) FromProcessStartPolicy(v ProcessStartPolicy) error {
-	v.Tool = "process_start"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeProcessStartPolicy performs a merge with any union data inside the ToolPolicyResponse_Rules, using the provided ProcessStartPolicy
-func (t *ToolPolicyResponse_Rules) MergeProcessStartPolicy(v ProcessStartPolicy) error {
-	v.Tool = "process_start"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t ToolPolicyResponse_Rules) Discriminator() (string, error) {
-	var discriminator struct {
-		Discriminator string `json:"tool"`
-	}
-	err := json.Unmarshal(t.union, &discriminator)
-	return discriminator.Discriminator, err
-}
-
-func (t ToolPolicyResponse_Rules) ValueByDiscriminator() (interface{}, error) {
-	discriminator, err := t.Discriminator()
-	if err != nil {
-		return nil, err
-	}
-	switch discriminator {
-	case "process_start":
-		return t.AsProcessStartPolicy()
-	case "send_email":
-		return t.AsEmailRecipientPolicy()
-	case "sudo_exec":
-		return t.AsSudoCommandPolicy()
-	default:
-		return nil, errors.New("unknown discriminator value: " + discriminator)
-	}
-}
-
-func (t ToolPolicyResponse_Rules) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *ToolPolicyResponse_Rules) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsEmailRecipientPolicy returns the union data inside the ToolPolicyUpsert_Rules as a EmailRecipientPolicy
-func (t ToolPolicyUpsert_Rules) AsEmailRecipientPolicy() (EmailRecipientPolicy, error) {
-	var body EmailRecipientPolicy
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromEmailRecipientPolicy overwrites any union data inside the ToolPolicyUpsert_Rules as the provided EmailRecipientPolicy
-func (t *ToolPolicyUpsert_Rules) FromEmailRecipientPolicy(v EmailRecipientPolicy) error {
-	v.Tool = "send_email"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeEmailRecipientPolicy performs a merge with any union data inside the ToolPolicyUpsert_Rules, using the provided EmailRecipientPolicy
-func (t *ToolPolicyUpsert_Rules) MergeEmailRecipientPolicy(v EmailRecipientPolicy) error {
-	v.Tool = "send_email"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsSudoCommandPolicy returns the union data inside the ToolPolicyUpsert_Rules as a SudoCommandPolicy
-func (t ToolPolicyUpsert_Rules) AsSudoCommandPolicy() (SudoCommandPolicy, error) {
-	var body SudoCommandPolicy
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromSudoCommandPolicy overwrites any union data inside the ToolPolicyUpsert_Rules as the provided SudoCommandPolicy
-func (t *ToolPolicyUpsert_Rules) FromSudoCommandPolicy(v SudoCommandPolicy) error {
-	v.Tool = "sudo_exec"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeSudoCommandPolicy performs a merge with any union data inside the ToolPolicyUpsert_Rules, using the provided SudoCommandPolicy
-func (t *ToolPolicyUpsert_Rules) MergeSudoCommandPolicy(v SudoCommandPolicy) error {
-	v.Tool = "sudo_exec"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsProcessStartPolicy returns the union data inside the ToolPolicyUpsert_Rules as a ProcessStartPolicy
-func (t ToolPolicyUpsert_Rules) AsProcessStartPolicy() (ProcessStartPolicy, error) {
-	var body ProcessStartPolicy
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromProcessStartPolicy overwrites any union data inside the ToolPolicyUpsert_Rules as the provided ProcessStartPolicy
-func (t *ToolPolicyUpsert_Rules) FromProcessStartPolicy(v ProcessStartPolicy) error {
-	v.Tool = "process_start"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeProcessStartPolicy performs a merge with any union data inside the ToolPolicyUpsert_Rules, using the provided ProcessStartPolicy
-func (t *ToolPolicyUpsert_Rules) MergeProcessStartPolicy(v ProcessStartPolicy) error {
-	v.Tool = "process_start"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t ToolPolicyUpsert_Rules) Discriminator() (string, error) {
-	var discriminator struct {
-		Discriminator string `json:"tool"`
-	}
-	err := json.Unmarshal(t.union, &discriminator)
-	return discriminator.Discriminator, err
-}
-
-func (t ToolPolicyUpsert_Rules) ValueByDiscriminator() (interface{}, error) {
-	discriminator, err := t.Discriminator()
-	if err != nil {
-		return nil, err
-	}
-	switch discriminator {
-	case "process_start":
-		return t.AsProcessStartPolicy()
-	case "send_email":
-		return t.AsEmailRecipientPolicy()
-	case "sudo_exec":
-		return t.AsSudoCommandPolicy()
-	default:
-		return nil, errors.New("unknown discriminator value: " + discriminator)
-	}
-}
-
-func (t ToolPolicyUpsert_Rules) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *ToolPolicyUpsert_Rules) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
 // AsToolNoAccessNotShared returns the union data inside the ToolStateNoAccess_Reason as a ToolNoAccessNotShared
 func (t ToolStateNoAccess_Reason) AsToolNoAccessNotShared() (ToolNoAccessNotShared, error) {
 	var body ToolNoAccessNotShared
@@ -27882,18 +27809,18 @@ type ClientInterface interface {
 
 	SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPut(ctx context.Context, orgId string, botSlug string, body SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBody request with any body
-	DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBody request with any body
+	DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete(ctx context.Context, orgId string, botSlug string, body DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete(ctx context.Context, orgId string, botSlug string, body DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet request
-	ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet request
+	ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet(ctx context.Context, orgId string, botSlug string, params *ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBody request with any body
-	UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBody request with any body
+	PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut(ctx context.Context, orgId string, botSlug string, body UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut(ctx context.Context, orgId string, botSlug string, body PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBody request with any body
 	PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -27975,18 +27902,18 @@ type ClientInterface interface {
 	// SuspendBotV1OrgsOrgIdBotsBotSlugSuspendPost request
 	SuspendBotV1OrgsOrgIdBotsBotSlugSuspendPost(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBody request with any body
-	DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBody request with any body
+	DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDelete(ctx context.Context, orgId string, botSlug string, body DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDelete(ctx context.Context, orgId string, botSlug string, body DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGet request
-	ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGet(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGet request
+	ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGet(ctx context.Context, orgId string, botSlug string, params *ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBody request with any body
-	UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBody request with any body
+	PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut(ctx context.Context, orgId string, botSlug string, body UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut(ctx context.Context, orgId string, botSlug string, body PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGet request
 	GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGet(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -28930,8 +28857,8 @@ func (c *Client) SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessag
 	return c.Client.Do(req)
 }
 
-func (c *Client) DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequestWithBody(c.Server, orgId, botSlug, contentType, body)
+func (c *Client) DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequestWithBody(c.Server, orgId, botSlug, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -28942,8 +28869,8 @@ func (c *Client) DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelet
 	return c.Client.Do(req)
 }
 
-func (c *Client) DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete(ctx context.Context, orgId string, botSlug string, body DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequest(c.Server, orgId, botSlug, body)
+func (c *Client) DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete(ctx context.Context, orgId string, botSlug string, body DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequest(c.Server, orgId, botSlug, body)
 	if err != nil {
 		return nil, err
 	}
@@ -28954,8 +28881,8 @@ func (c *Client) DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelet
 	return c.Client.Do(req)
 }
 
-func (c *Client) ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetRequest(c.Server, orgId, botSlug)
+func (c *Client) ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet(ctx context.Context, orgId string, botSlug string, params *ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetRequest(c.Server, orgId, botSlug, params)
 	if err != nil {
 		return nil, err
 	}
@@ -28966,8 +28893,8 @@ func (c *Client) ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet(ctx
 	return c.Client.Do(req)
 }
 
-func (c *Client) UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequestWithBody(c.Server, orgId, botSlug, contentType, body)
+func (c *Client) PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequestWithBody(c.Server, orgId, botSlug, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -28978,8 +28905,8 @@ func (c *Client) UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWi
 	return c.Client.Do(req)
 }
 
-func (c *Client) UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut(ctx context.Context, orgId string, botSlug string, body UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequest(c.Server, orgId, botSlug, body)
+func (c *Client) PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut(ctx context.Context, orgId string, botSlug string, body PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequest(c.Server, orgId, botSlug, body)
 	if err != nil {
 		return nil, err
 	}
@@ -29350,8 +29277,8 @@ func (c *Client) SuspendBotV1OrgsOrgIdBotsBotSlugSuspendPost(ctx context.Context
 	return c.Client.Do(req)
 }
 
-func (c *Client) DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteRequestWithBody(c.Server, orgId, botSlug, contentType, body)
+func (c *Client) DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteRequestWithBody(c.Server, orgId, botSlug, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -29362,8 +29289,8 @@ func (c *Client) DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithB
 	return c.Client.Do(req)
 }
 
-func (c *Client) DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDelete(ctx context.Context, orgId string, botSlug string, body DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteRequest(c.Server, orgId, botSlug, body)
+func (c *Client) DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDelete(ctx context.Context, orgId string, botSlug string, body DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteRequest(c.Server, orgId, botSlug, body)
 	if err != nil {
 		return nil, err
 	}
@@ -29374,8 +29301,8 @@ func (c *Client) DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDelete(ctx 
 	return c.Client.Do(req)
 }
 
-func (c *Client) ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGet(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetRequest(c.Server, orgId, botSlug)
+func (c *Client) ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGet(ctx context.Context, orgId string, botSlug string, params *ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetRequest(c.Server, orgId, botSlug, params)
 	if err != nil {
 		return nil, err
 	}
@@ -29386,8 +29313,8 @@ func (c *Client) ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGet(ctx conte
 	return c.Client.Do(req)
 }
 
-func (c *Client) UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewUpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequestWithBody(c.Server, orgId, botSlug, contentType, body)
+func (c *Client) PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequestWithBody(c.Server, orgId, botSlug, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -29398,8 +29325,8 @@ func (c *Client) UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBody
 	return c.Client.Do(req)
 }
 
-func (c *Client) UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut(ctx context.Context, orgId string, botSlug string, body UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewUpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequest(c.Server, orgId, botSlug, body)
+func (c *Client) PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut(ctx context.Context, orgId string, botSlug string, body PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequest(c.Server, orgId, botSlug, body)
 	if err != nil {
 		return nil, err
 	}
@@ -32823,19 +32750,19 @@ func NewSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutReq
 	return req, nil
 }
 
-// NewDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequest calls the generic DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete builder with application/json body
-func NewDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequest(server string, orgId string, botSlug string, body DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody) (*http.Request, error) {
+// NewDeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequest calls the generic DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete builder with application/json body
+func NewDeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequest(server string, orgId string, botSlug string, body DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequestWithBody(server, orgId, botSlug, "application/json", bodyReader)
+	return NewDeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequestWithBody(server, orgId, botSlug, "application/json", bodyReader)
 }
 
-// NewDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequestWithBody generates requests for DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete with any type of body
-func NewDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequestWithBody(server string, orgId string, botSlug string, contentType string, body io.Reader) (*http.Request, error) {
+// NewDeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequestWithBody generates requests for DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete with any type of body
+func NewDeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequestWithBody(server string, orgId string, botSlug string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -32877,8 +32804,8 @@ func NewDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRequestW
 	return req, nil
 }
 
-// NewListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetRequest generates requests for ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet
-func NewListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetRequest(server string, orgId string, botSlug string) (*http.Request, error) {
+// NewListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetRequest generates requests for ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet
+func NewListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetRequest(server string, orgId string, botSlug string, params *ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -32910,6 +32837,44 @@ func NewListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetRequest(serve
 		return nil, err
 	}
 
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "limit", runtime.ParamLocationQuery, *params.Limit); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "cursor", runtime.ParamLocationQuery, *params.Cursor); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
 	req, err := http.NewRequest("GET", queryURL.String(), nil)
 	if err != nil {
 		return nil, err
@@ -32918,19 +32883,19 @@ func NewListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetRequest(serve
 	return req, nil
 }
 
-// NewUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequest calls the generic UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut builder with application/json body
-func NewUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequest(server string, orgId string, botSlug string, body UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody) (*http.Request, error) {
+// NewPutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequest calls the generic PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut builder with application/json body
+func NewPutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequest(server string, orgId string, botSlug string, body PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequestWithBody(server, orgId, botSlug, "application/json", bodyReader)
+	return NewPutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequestWithBody(server, orgId, botSlug, "application/json", bodyReader)
 }
 
-// NewUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequestWithBody generates requests for UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut with any type of body
-func NewUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequestWithBody(server string, orgId string, botSlug string, contentType string, body io.Reader) (*http.Request, error) {
+// NewPutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequestWithBody generates requests for PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut with any type of body
+func NewPutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequestWithBody(server string, orgId string, botSlug string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -33950,19 +33915,19 @@ func NewSuspendBotV1OrgsOrgIdBotsBotSlugSuspendPostRequest(server string, orgId 
 	return req, nil
 }
 
-// NewDeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteRequest calls the generic DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDelete builder with application/json body
-func NewDeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteRequest(server string, orgId string, botSlug string, body DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteJSONRequestBody) (*http.Request, error) {
+// NewDeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteRequest calls the generic DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDelete builder with application/json body
+func NewDeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteRequest(server string, orgId string, botSlug string, body DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewDeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteRequestWithBody(server, orgId, botSlug, "application/json", bodyReader)
+	return NewDeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteRequestWithBody(server, orgId, botSlug, "application/json", bodyReader)
 }
 
-// NewDeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteRequestWithBody generates requests for DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDelete with any type of body
-func NewDeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteRequestWithBody(server string, orgId string, botSlug string, contentType string, body io.Reader) (*http.Request, error) {
+// NewDeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteRequestWithBody generates requests for DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDelete with any type of body
+func NewDeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteRequestWithBody(server string, orgId string, botSlug string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -34004,8 +33969,8 @@ func NewDeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteRequestWithBod
 	return req, nil
 }
 
-// NewListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetRequest generates requests for ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGet
-func NewListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetRequest(server string, orgId string, botSlug string) (*http.Request, error) {
+// NewListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetRequest generates requests for ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGet
+func NewListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetRequest(server string, orgId string, botSlug string, params *ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -34037,6 +34002,44 @@ func NewListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetRequest(server stri
 		return nil, err
 	}
 
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.InheritedLimit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "inherited_limit", runtime.ParamLocationQuery, *params.InheritedLimit); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.InheritedCursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "inherited_cursor", runtime.ParamLocationQuery, *params.InheritedCursor); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
 	req, err := http.NewRequest("GET", queryURL.String(), nil)
 	if err != nil {
 		return nil, err
@@ -34045,19 +34048,19 @@ func NewListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetRequest(server stri
 	return req, nil
 }
 
-// NewUpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequest calls the generic UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut builder with application/json body
-func NewUpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequest(server string, orgId string, botSlug string, body UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody) (*http.Request, error) {
+// NewPutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequest calls the generic PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut builder with application/json body
+func NewPutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequest(server string, orgId string, botSlug string, body PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewUpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequestWithBody(server, orgId, botSlug, "application/json", bodyReader)
+	return NewPutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequestWithBody(server, orgId, botSlug, "application/json", bodyReader)
 }
 
-// NewUpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequestWithBody generates requests for UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut with any type of body
-func NewUpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequestWithBody(server string, orgId string, botSlug string, contentType string, body io.Reader) (*http.Request, error) {
+// NewPutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequestWithBody generates requests for PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut with any type of body
+func NewPutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutRequestWithBody(server string, orgId string, botSlug string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -39567,18 +39570,18 @@ type ClientWithResponsesInterface interface {
 
 	SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutWithResponse(ctx context.Context, orgId string, botSlug string, body SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutJSONRequestBody, reqEditors ...RequestEditorFn) (*SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse, error)
 
-	// DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBodyWithResponse request with any body
-	DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse, error)
+	// DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBodyWithResponse request with any body
+	DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse, error)
 
-	DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithResponse(ctx context.Context, orgId string, botSlug string, body DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse, error)
+	DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithResponse(ctx context.Context, orgId string, botSlug string, body DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse, error)
 
-	// ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetWithResponse request
-	ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse, error)
+	// ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetWithResponse request
+	ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetWithResponse(ctx context.Context, orgId string, botSlug string, params *ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetParams, reqEditors ...RequestEditorFn) (*ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse, error)
 
-	// UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBodyWithResponse request with any body
-	UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error)
+	// PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBodyWithResponse request with any body
+	PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error)
 
-	UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithResponse(ctx context.Context, orgId string, botSlug string, body UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error)
+	PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithResponse(ctx context.Context, orgId string, botSlug string, body PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error)
 
 	// PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBodyWithResponse request with any body
 	PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutResponse, error)
@@ -39660,18 +39663,18 @@ type ClientWithResponsesInterface interface {
 	// SuspendBotV1OrgsOrgIdBotsBotSlugSuspendPostWithResponse request
 	SuspendBotV1OrgsOrgIdBotsBotSlugSuspendPostWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*SuspendBotV1OrgsOrgIdBotsBotSlugSuspendPostResponse, error)
 
-	// DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBodyWithResponse request with any body
-	DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse, error)
+	// DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBodyWithResponse request with any body
+	DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse, error)
 
-	DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithResponse(ctx context.Context, orgId string, botSlug string, body DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse, error)
+	DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithResponse(ctx context.Context, orgId string, botSlug string, body DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse, error)
 
-	// ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetWithResponse request
-	ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse, error)
+	// ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetWithResponse request
+	ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetWithResponse(ctx context.Context, orgId string, botSlug string, params *ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetParams, reqEditors ...RequestEditorFn) (*ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse, error)
 
-	// UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBodyWithResponse request with any body
-	UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse, error)
+	// PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBodyWithResponse request with any body
+	PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse, error)
 
-	UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithResponse(ctx context.Context, orgId string, botSlug string, body UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse, error)
+	PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithResponse(ctx context.Context, orgId string, botSlug string, body PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse, error)
 
 	// GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetWithResponse request
 	GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetResponse, error)
@@ -40820,15 +40823,15 @@ func (r SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutRes
 	return 0
 }
 
-type DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse struct {
+type DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse struct {
 	Body                          []byte
 	HTTPResponse                  *http.Response
-	JSON200                       *McpToolPolicyListResponse
+	JSON200                       *BotMcpDeleteReceipt
 	ApplicationproblemJSONDefault *ProblemDetails
 }
 
 // Status returns HTTPResponse.Status
-func (r DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse) Status() string {
+func (r DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -40836,22 +40839,22 @@ func (r DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse) StatusCode() int {
+func (r DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
 	return 0
 }
 
-type ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse struct {
+type ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse struct {
 	Body                          []byte
 	HTTPResponse                  *http.Response
-	JSON200                       *McpToolPolicyListResponse
+	JSON200                       *BotMcpPage
 	ApplicationproblemJSONDefault *ProblemDetails
 }
 
 // Status returns HTTPResponse.Status
-func (r ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse) Status() string {
+func (r ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -40859,22 +40862,22 @@ func (r ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse) Sta
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse) StatusCode() int {
+func (r ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
 	return 0
 }
 
-type UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse struct {
+type PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse struct {
 	Body                          []byte
 	HTTPResponse                  *http.Response
-	JSON200                       *McpToolPolicyListResponse
+	JSON200                       *BotMcpSaveReceipt
 	ApplicationproblemJSONDefault *ProblemDetails
 }
 
 // Status returns HTTPResponse.Status
-func (r UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse) Status() string {
+func (r PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -40882,7 +40885,7 @@ func (r UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse) S
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse) StatusCode() int {
+func (r PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -41349,15 +41352,15 @@ func (r SuspendBotV1OrgsOrgIdBotsBotSlugSuspendPostResponse) StatusCode() int {
 	return 0
 }
 
-type DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse struct {
+type DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse struct {
 	Body                          []byte
 	HTTPResponse                  *http.Response
-	JSON200                       *ToolPolicyListResponse
+	JSON200                       *BotBuiltinDeleteReceipt
 	ApplicationproblemJSONDefault *ProblemDetails
 }
 
 // Status returns HTTPResponse.Status
-func (r DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse) Status() string {
+func (r DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -41365,22 +41368,22 @@ func (r DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse) Stat
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse) StatusCode() int {
+func (r DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
 	return 0
 }
 
-type ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse struct {
+type ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse struct {
 	Body                          []byte
 	HTTPResponse                  *http.Response
-	JSON200                       *ToolPolicyListResponse
+	JSON200                       *BotBuiltinPage
 	ApplicationproblemJSONDefault *ProblemDetails
 }
 
 // Status returns HTTPResponse.Status
-func (r ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse) Status() string {
+func (r ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -41388,22 +41391,22 @@ func (r ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse) Status() 
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse) StatusCode() int {
+func (r ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
 	return 0
 }
 
-type UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse struct {
+type PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse struct {
 	Body                          []byte
 	HTTPResponse                  *http.Response
-	JSON200                       *ToolPolicyListResponse
+	JSON200                       *BotBuiltinSaveReceipt
 	ApplicationproblemJSONDefault *ProblemDetails
 }
 
 // Status returns HTTPResponse.Status
-func (r UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse) Status() string {
+func (r PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -41411,7 +41414,7 @@ func (r UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse) Status(
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse) StatusCode() int {
+func (r PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -44178,47 +44181,47 @@ func (c *ClientWithResponses) SetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInb
 	return ParseSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutResponse(rsp)
 }
 
-// DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBodyWithResponse request with arbitrary body returning *DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse
-func (c *ClientWithResponses) DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse, error) {
-	rsp, err := c.DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
+// DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBodyWithResponse request with arbitrary body returning *DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse
+func (c *ClientWithResponses) DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse, error) {
+	rsp, err := c.DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse(rsp)
+	return ParseDeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse(rsp)
 }
 
-func (c *ClientWithResponses) DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithResponse(ctx context.Context, orgId string, botSlug string, body DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse, error) {
-	rsp, err := c.DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete(ctx, orgId, botSlug, body, reqEditors...)
+func (c *ClientWithResponses) DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithResponse(ctx context.Context, orgId string, botSlug string, body DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse, error) {
+	rsp, err := c.DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDelete(ctx, orgId, botSlug, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse(rsp)
+	return ParseDeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse(rsp)
 }
 
-// ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetWithResponse request returning *ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse
-func (c *ClientWithResponses) ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse, error) {
-	rsp, err := c.ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet(ctx, orgId, botSlug, reqEditors...)
+// ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetWithResponse request returning *ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse
+func (c *ClientWithResponses) ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetWithResponse(ctx context.Context, orgId string, botSlug string, params *ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetParams, reqEditors ...RequestEditorFn) (*ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse, error) {
+	rsp, err := c.ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGet(ctx, orgId, botSlug, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse(rsp)
+	return ParseListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse(rsp)
 }
 
-// UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBodyWithResponse request with arbitrary body returning *UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse
-func (c *ClientWithResponses) UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error) {
-	rsp, err := c.UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
+// PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBodyWithResponse request with arbitrary body returning *PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse
+func (c *ClientWithResponses) PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error) {
+	rsp, err := c.PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse(rsp)
+	return ParsePutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse(rsp)
 }
 
-func (c *ClientWithResponses) UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithResponse(ctx context.Context, orgId string, botSlug string, body UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error) {
-	rsp, err := c.UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut(ctx, orgId, botSlug, body, reqEditors...)
+func (c *ClientWithResponses) PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithResponse(ctx context.Context, orgId string, botSlug string, body PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error) {
+	rsp, err := c.PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut(ctx, orgId, botSlug, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse(rsp)
+	return ParsePutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse(rsp)
 }
 
 // PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBodyWithResponse request with arbitrary body returning *PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutResponse
@@ -44481,47 +44484,47 @@ func (c *ClientWithResponses) SuspendBotV1OrgsOrgIdBotsBotSlugSuspendPostWithRes
 	return ParseSuspendBotV1OrgsOrgIdBotsBotSlugSuspendPostResponse(rsp)
 }
 
-// DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBodyWithResponse request with arbitrary body returning *DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse
-func (c *ClientWithResponses) DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse, error) {
-	rsp, err := c.DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
+// DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBodyWithResponse request with arbitrary body returning *DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse
+func (c *ClientWithResponses) DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse, error) {
+	rsp, err := c.DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseDeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse(rsp)
+	return ParseDeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse(rsp)
 }
 
-func (c *ClientWithResponses) DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithResponse(ctx context.Context, orgId string, botSlug string, body DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse, error) {
-	rsp, err := c.DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDelete(ctx, orgId, botSlug, body, reqEditors...)
+func (c *ClientWithResponses) DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithResponse(ctx context.Context, orgId string, botSlug string, body DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse, error) {
+	rsp, err := c.DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDelete(ctx, orgId, botSlug, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseDeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse(rsp)
+	return ParseDeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse(rsp)
 }
 
-// ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetWithResponse request returning *ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse
-func (c *ClientWithResponses) ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse, error) {
-	rsp, err := c.ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGet(ctx, orgId, botSlug, reqEditors...)
+// ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetWithResponse request returning *ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse
+func (c *ClientWithResponses) ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetWithResponse(ctx context.Context, orgId string, botSlug string, params *ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetParams, reqEditors ...RequestEditorFn) (*ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse, error) {
+	rsp, err := c.ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGet(ctx, orgId, botSlug, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse(rsp)
+	return ParseListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse(rsp)
 }
 
-// UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBodyWithResponse request with arbitrary body returning *UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse
-func (c *ClientWithResponses) UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse, error) {
-	rsp, err := c.UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
+// PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBodyWithResponse request with arbitrary body returning *PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse
+func (c *ClientWithResponses) PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse, error) {
+	rsp, err := c.PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseUpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse(rsp)
+	return ParsePutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse(rsp)
 }
 
-func (c *ClientWithResponses) UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithResponse(ctx context.Context, orgId string, botSlug string, body UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse, error) {
-	rsp, err := c.UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut(ctx, orgId, botSlug, body, reqEditors...)
+func (c *ClientWithResponses) PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithResponse(ctx context.Context, orgId string, botSlug string, body PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse, error) {
+	rsp, err := c.PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut(ctx, orgId, botSlug, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseUpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse(rsp)
+	return ParsePutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse(rsp)
 }
 
 // GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetWithResponse request returning *GetToolPolicySettingsV1OrgsOrgIdBotsBotSlugToolPolicySettingsGetResponse
@@ -46954,22 +46957,22 @@ func ParseSetBotInboundBotMessagingV1OrgsOrgIdBotsBotSlugInboundBotMessagingPutR
 	return response, nil
 }
 
-// ParseDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse parses an HTTP response from a DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithResponse call
-func ParseDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse(rsp *http.Response) (*DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse, error) {
+// ParseDeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse parses an HTTP response from a DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteWithResponse call
+func ParseDeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse(rsp *http.Response) (*DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &DeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse{
+	response := &DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest McpToolPolicyListResponse
+		var dest BotMcpDeleteReceipt
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -46987,22 +46990,22 @@ func ParseDeleteMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteRespon
 	return response, nil
 }
 
-// ParseListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse parses an HTTP response from a ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetWithResponse call
-func ParseListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse(rsp *http.Response) (*ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse, error) {
+// ParseListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse parses an HTTP response from a ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetWithResponse call
+func ParseListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse(rsp *http.Response) (*ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &ListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse{
+	response := &ListBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest McpToolPolicyListResponse
+		var dest BotMcpPage
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -47020,22 +47023,22 @@ func ParseListMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesGetResponse(rs
 	return response, nil
 }
 
-// ParseUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse parses an HTTP response from a UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithResponse call
-func ParseUpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse(rsp *http.Response) (*UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error) {
+// ParsePutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse parses an HTTP response from a PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithResponse call
+func ParsePutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse(rsp *http.Response) (*PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &UpsertMcpToolPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse{
+	response := &PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest McpToolPolicyListResponse
+		var dest BotMcpSaveReceipt
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -47689,22 +47692,22 @@ func ParseSuspendBotV1OrgsOrgIdBotsBotSlugSuspendPostResponse(rsp *http.Response
 	return response, nil
 }
 
-// ParseDeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse parses an HTTP response from a DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithResponse call
-func ParseDeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse(rsp *http.Response) (*DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse, error) {
+// ParseDeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse parses an HTTP response from a DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithResponse call
+func ParseDeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse(rsp *http.Response) (*DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse{
+	response := &DeleteBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest ToolPolicyListResponse
+		var dest BotBuiltinDeleteReceipt
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -47722,22 +47725,22 @@ func ParseDeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteResponse(rsp
 	return response, nil
 }
 
-// ParseListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse parses an HTTP response from a ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetWithResponse call
-func ParseListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse(rsp *http.Response) (*ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse, error) {
+// ParseListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse parses an HTTP response from a ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetWithResponse call
+func ParseListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse(rsp *http.Response) (*ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse{
+	response := &ListBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest ToolPolicyListResponse
+		var dest BotBuiltinPage
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -47755,22 +47758,22 @@ func ParseListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetResponse(rsp *htt
 	return response, nil
 }
 
-// ParseUpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse parses an HTTP response from a UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithResponse call
-func ParseUpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse(rsp *http.Response) (*UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse, error) {
+// ParsePutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse parses an HTTP response from a PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithResponse call
+func ParsePutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse(rsp *http.Response) (*PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse{
+	response := &PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest ToolPolicyListResponse
+		var dest BotBuiltinSaveReceipt
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

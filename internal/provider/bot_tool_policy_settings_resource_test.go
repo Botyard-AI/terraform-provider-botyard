@@ -2,6 +2,8 @@ package provider
 
 import (
 	"context"
+	"fmt"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -52,14 +54,18 @@ func TestToolPolicySettingsMissingFalse(t *testing.T) {
 }
 
 func TestMCPPolicyMalformedResponses(t *testing.T) {
-	m := mcpToolPolicyModel{ServerID: types.StringValue(policyServer), ToolName: types.StringValue("search")}
-	p := client.McpToolPolicyResponse{McpServerId: policyServer, ToolName: "search", Revision: 1, Fallback: client.McpToolPolicyFallbackBlock, Rules: client.McpToolParameterRulesOutput{ParameterSets: []client.McpParameterSetOutput{}}}
-	for _, list := range []*client.McpToolPolicyListResponse{nil, {}, {Policies: []client.McpToolPolicyResponse{{}}}, {Policies: []client.McpToolPolicyResponse{p, p}}} {
-		if _, err := m.selectPolicy(list); err == nil {
-			t.Error("accepted malformed or ambiguous collection")
+	row := fmt.Sprintf(`{"mcp_server_id":%q,"tool_name":"search","revision":1,"enabled":true,"fallback":"block","document":{"v":2,"block":[],"ask":[],"allow":[]}}`, policyServer)
+	for _, body := range []string{`null`, `{}`, `{"policies":[]}`, `{"bot_id":"b","policies":[{}],"next_cursor":null}`, `{"bot_id":"b","policies":[]}`, `{"bot_id":"b","policies":[` + row + `,` + row + `],"next_cursor":null}`, `{"bot_id":"b","policies":[],"next_cursor":null}`} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, body) }))
+		c, err := client.NewClientWithResponses(srv.URL)
+		if err != nil {
+			t.Fatal(err)
 		}
-	}
-	if got, err := m.selectPolicy(&client.McpToolPolicyListResponse{Policies: []client.McpToolPolicyResponse{}}); got != nil || err != nil {
-		t.Error("empty list should indicate absence")
+		var d diag.Diagnostics
+		got := (policyKey{"bot-1", policyServer, "search"}).read(t.Context(), &providerData{client: c, orgID: "org-1"}, &d)
+		srv.Close()
+		if got.row != nil || d.HasError() == (body == `{"bot_id":"b","policies":[],"next_cursor":null}`) {
+			t.Errorf("wrong absence result for %s: %v", body, d)
+		}
 	}
 }

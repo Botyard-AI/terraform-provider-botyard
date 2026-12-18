@@ -11,7 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
+	"github.com/Botyard-AI/terraform-provider-botyard/internal/policyview"
 )
 
 var emailAskType = types.ObjectType{AttrTypes: map[string]attr.Type{"kind": types.StringType, "address": types.StringType, "domain": types.StringType}}
@@ -88,21 +88,21 @@ func validateEmailAskRules(list types.List, unresolved func(path.Path, attr.Valu
 	}
 }
 
-func emailAskToAPI(ctx context.Context, list types.List, diags *diag.Diagnostics) *[]client.EmailRecipientPolicy_AskRules_Item {
+func emailAskToAPI(ctx context.Context, list types.List, diags *diag.Diagnostics) *[]policyview.EmailRecipientPolicy_AskRules_Item {
 	var rules []emailAskModel
 	diags.Append(list.ElementsAs(ctx, &rules, false)...)
-	items := make([]client.EmailRecipientPolicy_AskRules_Item, len(rules))
+	items := make([]policyview.EmailRecipientPolicy_AskRules_Item, len(rules))
 	for i, r := range rules {
 		var err error
 		switch r.Kind.ValueString() {
 		case emailRuleOrgMembers:
-			err = items[i].FromEmailOrgMembersRule(client.EmailOrgMembersRule{})
+			err = items[i].FromEmailOrgMembersRule(policyview.EmailOrgMembersRule{})
 		case emailRuleAddress:
-			err = items[i].FromEmailAddressRule(client.EmailAddressRule{Address: r.Address.ValueString()})
+			err = items[i].FromEmailAddressRule(policyview.EmailAddressRule{Address: r.Address.ValueString()})
 		case emailRuleDomain:
-			err = items[i].FromEmailDomainRule(client.EmailDomainRule{Domain: r.Domain.ValueString()})
+			err = items[i].FromEmailDomainRule(policyview.EmailDomainRule{Domain: r.Domain.ValueString()})
 		case emailRuleDomainAndSubdomains:
-			err = items[i].FromEmailDomainAndSubdomainsRule(client.EmailDomainAndSubdomainsRule{Domain: r.Domain.ValueString()})
+			err = items[i].FromEmailDomainAndSubdomainsRule(policyview.EmailDomainAndSubdomainsRule{Domain: r.Domain.ValueString()})
 		default:
 			err = fmt.Errorf("unsupported ask rule kind %q", r.Kind.ValueString())
 		}
@@ -114,7 +114,7 @@ func emailAskToAPI(ctx context.Context, list types.List, diags *diag.Diagnostics
 	return &items
 }
 
-func emailAskFromAPI(items *[]client.EmailRecipientPolicy_AskRules_Item, diags *diag.Diagnostics) types.List {
+func emailAskFromAPI(items *[]policyview.EmailRecipientPolicy_AskRules_Item, diags *diag.Diagnostics) types.List {
 	var values []attr.Value
 	if items != nil {
 		for _, it := range *items {
@@ -124,15 +124,15 @@ func emailAskFromAPI(items *[]client.EmailRecipientPolicy_AskRules_Item, diags *
 				switch kind {
 				case emailRuleOrgMembers:
 				case emailRuleAddress:
-					var r client.EmailAddressRule
+					var r policyview.EmailAddressRule
 					r, err = it.AsEmailAddressRule()
 					address = types.StringValue(r.Address)
 				case emailRuleDomain:
-					var r client.EmailDomainRule
+					var r policyview.EmailDomainRule
 					r, err = it.AsEmailDomainRule()
 					domain = types.StringValue(r.Domain)
 				case emailRuleDomainAndSubdomains:
-					var r client.EmailDomainAndSubdomainsRule
+					var r policyview.EmailDomainAndSubdomainsRule
 					r, err = it.AsEmailDomainAndSubdomainsRule()
 					domain = types.StringValue(r.Domain)
 				default:
@@ -156,11 +156,14 @@ func emailAskFromAPI(items *[]client.EmailRecipientPolicy_AskRules_Item, diags *
 var _ resource.ResourceWithModifyPlan = (*BotToolPolicyResource)(nil)
 
 // Terraform can plan an omitted nested list of objects as unknown even when
-// nothing changed. That also makes revision and status unknown. Restore the
+// nothing changed. That also makes computed metadata unknown. Restore the
 // refreshed state only for a proven no-op. On a real edit or replacement the
-// revision, status and unmanaged rules must still come from the API.
+// revision and unmanaged rules must still come from the API.
 func (r *BotToolPolicyResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
+	if planPolicyDocument(ctx, req, resp) {
 		return
 	}
 	var tool string
@@ -188,7 +191,7 @@ func (r *BotToolPolicyResource) ModifyPlan(ctx context.Context, req resource.Mod
 }
 
 // Compare all other fields before restoring computed state. A real update
-// still needs the server's new revision and current status or fit.
+// still needs the server's new revision.
 func restoreUnmanagedAskPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse, askPath path.Path, status string) {
 	var configured types.List
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, askPath, &configured)...)

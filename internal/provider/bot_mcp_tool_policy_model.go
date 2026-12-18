@@ -7,7 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
+	"github.com/Botyard-AI/terraform-provider-botyard/internal/policyview"
 )
 
 type mcpSet struct {
@@ -42,16 +42,16 @@ func (m mcpToolPolicyModel) groups(ctx context.Context, d *diag.Diagnostics) ([]
 	return sets, asks
 }
 
-func (m mcpToolPolicyModel) encode(ctx context.Context, d *diag.Diagnostics) client.McpToolParameterRulesInput {
+func (m mcpToolPolicyModel) encode(ctx context.Context, d *diag.Diagnostics) policyview.McpToolParameterRulesInput {
 	sets, asks := m.groups(ctx, d)
-	rules := client.McpToolParameterRulesInput{ParameterSets: make([]client.McpParameterSetInput, len(sets))}
+	rules := policyview.McpToolParameterRulesInput{ParameterSets: make([]policyview.McpParameterSetInput, len(sets))}
 	if d.HasError() {
 		return rules
 	}
 	for i, set := range sets {
-		params := make([]client.McpParameterRuleInput, len(set.Parameters))
+		params := make([]policyview.McpParameterRuleInput, len(set.Parameters))
 		for j, p := range set.Parameters {
-			params[j] = client.McpParameterRuleInput{Name: p.Name.ValueString(), Required: p.Required.ValueBoolPointer()}
+			params[j] = policyview.McpParameterRuleInput{Name: p.Name.ValueString(), Required: p.Required.ValueBoolPointer()}
 			if err := encodeMatcher(ctx, p.Match, &params[j].Match, d); err != nil {
 				d.AddError("Invalid MCP parameter matcher", err.Error())
 				return rules
@@ -60,11 +60,11 @@ func (m mcpToolPolicyModel) encode(ctx context.Context, d *diag.Diagnostics) cli
 		rules.ParameterSets[i].Parameters = params
 	}
 	if !m.AskRules.IsNull() {
-		entries := make([]client.McpAskRuleInput, len(asks))
+		entries := make([]policyview.McpAskRuleInput, len(asks))
 		for i, ask := range asks {
-			when := make([]client.McpAskConditionInput, len(ask.When))
+			when := make([]policyview.McpAskConditionInput, len(ask.When))
 			for j, c := range ask.When {
-				when[j] = client.McpAskConditionInput{Name: c.Name.ValueString(), WhenAbsent: c.WhenAbsent.ValueBoolPointer()}
+				when[j] = policyview.McpAskConditionInput{Name: c.Name.ValueString(), WhenAbsent: c.WhenAbsent.ValueBoolPointer()}
 				if err := encodeMatcher(ctx, c.Match, &when[j].Match, d); err != nil {
 					d.AddError("Invalid MCP ask matcher", err.Error())
 					return rules
@@ -77,12 +77,7 @@ func (m mcpToolPolicyModel) encode(ctx context.Context, d *diag.Diagnostics) cli
 	return rules
 }
 
-func (m *mcpToolPolicyModel) store(ctx context.Context, p *client.McpToolPolicyResponse, state *tfsdk.State, d *diag.Diagnostics) {
-	fit, err := p.Fit.Discriminator()
-	if err != nil || !oneOfStr(fit, "fits", "schema_mismatch", "not_listed", "tool_missing") {
-		d.AddError("Unknown MCP policy fit", "Check the API response or upgrade the provider.")
-		return
-	}
+func (m *mcpToolPolicyModel) store(ctx context.Context, p *policyview.McpToolPolicyResponse, state *tfsdk.State, d *diag.Diagnostics) {
 	oldSets, oldAsks := m.groups(ctx, d)
 	if d.HasError() {
 		return
@@ -144,6 +139,6 @@ func (m *mcpToolPolicyModel) store(ctx context.Context, p *client.McpToolPolicyR
 	m.Enabled = types.BoolValue(p.Enabled)
 	m.Fallback = types.StringValue(string(p.Fallback))
 	m.Revision = types.Int64Value(p.Revision)
-	m.Fit = types.StringValue(fit)
+	m.Fit = types.StringNull()
 	d.Append(state.Set(ctx, m)...)
 }

@@ -4,26 +4,26 @@ page_title: "botyard_bot_tool_policy Resource - Botyard"
 subcategory: ""
 description: |-
   Manages a bot's tool policy for one tool: which calls of send_email, sudo_exec or process_start the bot may make, and what a call no rule allows gets (fallback). A policy limits a tool the bot has; it never grants one. Requires a plan with tool policies (Enterprise).
-  Use one resource per bot and tool, and set exactly the block that matches tool. Omit the ask list to read it without managing it; set it to [] to clear it. Terraform manages the rest of the policy. Destroy or replacement deletes all rules, including omitted ask lists.
+  Use one resource per bot and tool, and set either document or the legacy block that matches tool. Omit the ask list to read it without managing it; set it to [] to clear it. Terraform manages the rest of the policy. Destroy or replacement deletes all rules, including omitted ask lists.
   Explicit prohibitions take precedence, then ask rules, allow rules and finally the fallback. With fallback = "allow", unmatched calls pass: ask rules are not a security boundary.
-  Changes made outside Terraform. Choosing Always allow on an approval card adds a rule to the stored policy. The next plan shows it as drift and would remove it: add the rule to configuration to keep it. If the policy changes between plan and apply, creating or updating the resource fails with a conflict instead of overwriting the change; run terraform apply again to plan against the new version. Destroying or replacing the resource has no such check: it removes the bot's current policy for the tool, including changes made after the plan, and until a new policy is saved that tool's calls are no longer limited.
-  Who may change it. Writes need someone who manages the bot: its owner, or the API key that created it. An API key cannot change the policies of bots created in the Botyard app or with another key, even if the key's organization role is owner. A bot can never change tool policies.
-  status describes the saved configuration, never whether a runtime enforces it.
+  Changes made outside Terraform. Choosing Always allow on an approval card adds a rule to the stored policy. The next plan shows it as drift and would remove it: add the rule to configuration to keep it. If the policy changes between plan and apply, creating or updating the resource fails with a conflict instead of overwriting the change; run terraform apply again to plan against the new version. Destroy and identity replacement check the planned revision and remove the entire policy, including unmanaged asks.
+  Permissions. The caller needs permission to update the bot and manage its policies. A bot cannot write its own policies.
+  status is deprecated and null after refresh. See the v2 upgrade guide ../guides/upgrading-to-v2.
 ---
 
 # botyard_bot_tool_policy (Resource)
 
 Manages a bot's **tool policy** for one tool: which calls of `send_email`, `sudo_exec` or `process_start` the bot may make, and what a call no rule allows gets (`fallback`). A policy limits a tool the bot has; it never grants one. Requires a plan with tool policies (Enterprise).
 
-Use one resource per bot and tool, and set exactly the block that matches `tool`. Omit the ask list to read it without managing it; set it to `[]` to clear it. Terraform manages the rest of the policy. Destroy or replacement deletes **all** rules, including omitted ask lists.
+Use one resource per bot and tool, and set either `document` or the legacy block that matches `tool`. Omit the ask list to read it without managing it; set it to `[]` to clear it. Terraform manages the rest of the policy. Destroy or replacement deletes **all** rules, including omitted ask lists.
 
 Explicit prohibitions take precedence, then ask rules, allow rules and finally the fallback. With `fallback = "allow"`, unmatched calls pass: ask rules are not a security boundary.
 
-**Changes made outside Terraform.** Choosing *Always allow* on an approval card adds a rule to the stored policy. The next plan shows it as drift and would remove it: add the rule to configuration to keep it. If the policy changes between plan and apply, creating or updating the resource fails with a conflict instead of overwriting the change; run `terraform apply` again to plan against the new version. Destroying or replacing the resource has no such check: it removes the bot's current policy for the tool, including changes made after the plan, and until a new policy is saved that tool's calls are no longer limited.
+**Changes made outside Terraform.** Choosing *Always allow* on an approval card adds a rule to the stored policy. The next plan shows it as drift and would remove it: add the rule to configuration to keep it. If the policy changes between plan and apply, creating or updating the resource fails with a conflict instead of overwriting the change; run `terraform apply` again to plan against the new version. Destroy and identity replacement check the planned revision and remove the entire policy, including unmanaged asks.
 
-**Who may change it.** Writes need someone who manages the bot: its owner, or the API key that created it. An API key cannot change the policies of bots created in the Botyard app or with another key, even if the key's organization role is owner. A bot can never change tool policies.
+**Permissions.** The caller needs permission to update the bot and manage its policies. A bot cannot write its own policies.
 
-`status` describes the saved configuration, never whether a runtime enforces it.
+`status` is deprecated and null after refresh. See the [v2 upgrade guide](../guides/upgrading-to-v2).
 
 ## Example Usage
 
@@ -99,6 +99,7 @@ resource "botyard_bot_tool_policy" "processes" {
 
 ### Optional
 
+- `document` (Attributes) Full version 2 policy instead of legacy inputs. Specify all three ordered rule lists, including empty ones. No inherited rules. Values are stored in state. (see [below for nested schema](#nestedatt--document))
 - `enabled` (Boolean) Whether the policy applies. `false` keeps the rules but allows every call. Defaults to `true`.
 - `process_start` (Attributes) Rules for native `process_start`: the programs the bot may run. (see [below for nested schema](#nestedatt--process_start))
 - `send_email` (Attributes) Rules for `send_email`: the recipients the bot may address. An allow rule applies when every recipient in a checked header matches at least one allow rule and the call stays within `max_recipients`. Otherwise the fallback applies unless blocked or sent for approval. (see [below for nested schema](#nestedatt--send_email))
@@ -107,8 +108,277 @@ resource "botyard_bot_tool_policy" "processes" {
 ### Read-Only
 
 - `id` (String) `<bot_slug>/<tool>`.
-- `revision` (Number) Version of the stored policy. Changes on every write. Create and update send it back, so a change made outside Terraform is not overwritten; destroy does not check it.
-- `status` (String) What the saved configuration says: `enabled`; `off` (`enabled = false`); or `paused` (enabled, but the bot does not have the tool, so the policy applies once it is assigned). It does not report whether a runtime enforces the policy.
+- `revision` (Number) Last stored revision, checked on update and deletion.
+- `status` (String, Deprecated) No longer returned by the typed policy API. This attribute is null after refresh. See the v2 upgrade guide: https://registry.terraform.io/providers/Botyard-AI/botyard/latest/docs/guides/upgrading-to-v2
+
+<a id="nestedatt--document"></a>
+### Nested Schema for `document`
+
+Required:
+
+- `allow` (Attributes List) (see [below for nested schema](#nestedatt--document--allow))
+- `ask` (Attributes List) (see [below for nested schema](#nestedatt--document--ask))
+- `block` (Attributes List) (see [below for nested schema](#nestedatt--document--block))
+- `controls` (Attributes) Use only the controls for the selected tool: `checked_headers` and optional `max_recipients`, `forbidden_flags`, or `shells` and `env_names`. (see [below for nested schema](#nestedatt--document--controls))
+
+<a id="nestedatt--document--allow"></a>
+### Nested Schema for `document.allow`
+
+Required:
+
+- `when` (Attributes List) Ordered AND conditions. Only MCP allow rules can have no conditions. (see [below for nested schema](#nestedatt--document--allow--when))
+
+Optional:
+
+- `label` (String)
+
+Read-Only:
+
+- `id` (String) Identity returned by the API. Can change after a write.
+
+<a id="nestedatt--document--allow--when"></a>
+### Nested Schema for `document.allow.when`
+
+Required:
+
+- `path` (Attributes List) 1–8 literal steps. Set exactly one of `key` or zero-based `index` per step. (see [below for nested schema](#nestedatt--document--allow--when--path))
+- `test` (Attributes) Choose the fields for one test kind: `any`, `int`, `exact`, `enum`, `string_in`, `range`, `email`, `args`, `program`, `cli_flag` or `glob`. (see [below for nested schema](#nestedatt--document--allow--when--test))
+
+Optional:
+
+- `presence` (String) Allow: `required` or `optional`; block/ask: `absent_fails` or `absent_holds`.
+- `quant` (String) Omit for the whole value. `all` for allow, `some` for block/ask.
+
+<a id="nestedatt--document--allow--when--path"></a>
+### Nested Schema for `document.allow.when.path`
+
+Optional:
+
+- `index` (Number)
+- `key` (String)
+
+
+<a id="nestedatt--document--allow--when--test"></a>
+### Nested Schema for `document.allow.when.test`
+
+Required:
+
+- `kind` (String)
+
+Optional:
+
+- `addresses` (List of String)
+- `args` (Attributes) Argument matcher: `any`, `none`, `exact` with `args`, or `subcommand` with `subcommands` and optional `then_glob`. (see [below for nested schema](#nestedatt--document--allow--when--test--args))
+- `domains` (List of String)
+- `domains_and_subdomains` (List of String)
+- `flags` (List of String)
+- `ignore_case` (Boolean)
+- `integer_only` (Boolean)
+- `maximum` (Number)
+- `minimum` (Number)
+- `names` (List of String)
+- `org_members` (Boolean)
+- `pattern` (String)
+- `value_json` (String) Exact non-null JSON leaf, including its type.
+- `values` (List of String)
+- `values_json` (List of String) Enum scalar leaves as JSON strings.
+
+<a id="nestedatt--document--allow--when--test--args"></a>
+### Nested Schema for `document.allow.when.test.args`
+
+Required:
+
+- `kind` (String)
+
+Optional:
+
+- `args` (List of String)
+- `subcommands` (List of String)
+- `then_glob` (String)
+
+
+
+
+
+<a id="nestedatt--document--ask"></a>
+### Nested Schema for `document.ask`
+
+Required:
+
+- `when` (Attributes List) Ordered AND conditions. Only MCP allow rules can have no conditions. (see [below for nested schema](#nestedatt--document--ask--when))
+
+Optional:
+
+- `label` (String)
+
+Read-Only:
+
+- `id` (String) Identity returned by the API. Can change after a write.
+
+<a id="nestedatt--document--ask--when"></a>
+### Nested Schema for `document.ask.when`
+
+Required:
+
+- `path` (Attributes List) 1–8 literal steps. Set exactly one of `key` or zero-based `index` per step. (see [below for nested schema](#nestedatt--document--ask--when--path))
+- `test` (Attributes) Choose the fields for one test kind: `any`, `int`, `exact`, `enum`, `string_in`, `range`, `email`, `args`, `program`, `cli_flag` or `glob`. (see [below for nested schema](#nestedatt--document--ask--when--test))
+
+Optional:
+
+- `presence` (String) Allow: `required` or `optional`; block/ask: `absent_fails` or `absent_holds`.
+- `quant` (String) Omit for the whole value. `all` for allow, `some` for block/ask.
+
+<a id="nestedatt--document--ask--when--path"></a>
+### Nested Schema for `document.ask.when.path`
+
+Optional:
+
+- `index` (Number)
+- `key` (String)
+
+
+<a id="nestedatt--document--ask--when--test"></a>
+### Nested Schema for `document.ask.when.test`
+
+Required:
+
+- `kind` (String)
+
+Optional:
+
+- `addresses` (List of String)
+- `args` (Attributes) Argument matcher: `any`, `none`, `exact` with `args`, or `subcommand` with `subcommands` and optional `then_glob`. (see [below for nested schema](#nestedatt--document--ask--when--test--args))
+- `domains` (List of String)
+- `domains_and_subdomains` (List of String)
+- `flags` (List of String)
+- `ignore_case` (Boolean)
+- `integer_only` (Boolean)
+- `maximum` (Number)
+- `minimum` (Number)
+- `names` (List of String)
+- `org_members` (Boolean)
+- `pattern` (String)
+- `value_json` (String) Exact non-null JSON leaf, including its type.
+- `values` (List of String)
+- `values_json` (List of String) Enum scalar leaves as JSON strings.
+
+<a id="nestedatt--document--ask--when--test--args"></a>
+### Nested Schema for `document.ask.when.test.args`
+
+Required:
+
+- `kind` (String)
+
+Optional:
+
+- `args` (List of String)
+- `subcommands` (List of String)
+- `then_glob` (String)
+
+
+
+
+
+<a id="nestedatt--document--block"></a>
+### Nested Schema for `document.block`
+
+Required:
+
+- `when` (Attributes List) Ordered AND conditions. Only MCP allow rules can have no conditions. (see [below for nested schema](#nestedatt--document--block--when))
+
+Optional:
+
+- `label` (String)
+
+Read-Only:
+
+- `id` (String) Identity returned by the API. Can change after a write.
+
+<a id="nestedatt--document--block--when"></a>
+### Nested Schema for `document.block.when`
+
+Required:
+
+- `path` (Attributes List) 1–8 literal steps. Set exactly one of `key` or zero-based `index` per step. (see [below for nested schema](#nestedatt--document--block--when--path))
+- `test` (Attributes) Choose the fields for one test kind: `any`, `int`, `exact`, `enum`, `string_in`, `range`, `email`, `args`, `program`, `cli_flag` or `glob`. (see [below for nested schema](#nestedatt--document--block--when--test))
+
+Optional:
+
+- `presence` (String) Allow: `required` or `optional`; block/ask: `absent_fails` or `absent_holds`.
+- `quant` (String) Omit for the whole value. `all` for allow, `some` for block/ask.
+
+<a id="nestedatt--document--block--when--path"></a>
+### Nested Schema for `document.block.when.path`
+
+Optional:
+
+- `index` (Number)
+- `key` (String)
+
+
+<a id="nestedatt--document--block--when--test"></a>
+### Nested Schema for `document.block.when.test`
+
+Required:
+
+- `kind` (String)
+
+Optional:
+
+- `addresses` (List of String)
+- `args` (Attributes) Argument matcher: `any`, `none`, `exact` with `args`, or `subcommand` with `subcommands` and optional `then_glob`. (see [below for nested schema](#nestedatt--document--block--when--test--args))
+- `domains` (List of String)
+- `domains_and_subdomains` (List of String)
+- `flags` (List of String)
+- `ignore_case` (Boolean)
+- `integer_only` (Boolean)
+- `maximum` (Number)
+- `minimum` (Number)
+- `names` (List of String)
+- `org_members` (Boolean)
+- `pattern` (String)
+- `value_json` (String) Exact non-null JSON leaf, including its type.
+- `values` (List of String)
+- `values_json` (List of String) Enum scalar leaves as JSON strings.
+
+<a id="nestedatt--document--block--when--test--args"></a>
+### Nested Schema for `document.block.when.test.args`
+
+Required:
+
+- `kind` (String)
+
+Optional:
+
+- `args` (List of String)
+- `subcommands` (List of String)
+- `then_glob` (String)
+
+
+
+
+
+<a id="nestedatt--document--controls"></a>
+### Nested Schema for `document.controls`
+
+Optional:
+
+- `checked_headers` (List of String)
+- `env_names` (List of String)
+- `forbidden_flags` (Attributes List) (see [below for nested schema](#nestedatt--document--controls--forbidden_flags))
+- `max_recipients` (Number)
+- `shells` (String)
+
+<a id="nestedatt--document--controls--forbidden_flags"></a>
+### Nested Schema for `document.controls.forbidden_flags`
+
+Required:
+
+- `flags` (List of String)
+- `program` (String)
+
+
+
 
 <a id="nestedatt--process_start"></a>
 ### Nested Schema for `process_start`

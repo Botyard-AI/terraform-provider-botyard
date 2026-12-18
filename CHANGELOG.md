@@ -12,6 +12,14 @@ a version.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking (major version):** `botyard_bot_tool_policy` and `botyard_bot_mcp_tool_policy` require the typed bot policy API and its new-rule identity contract. Existing addresses, import IDs and legacy rule inputs remain supported. Both resources also accept an ordered `document`. Deletes now check the observed revision.
+
+### Deprecated
+
+- Built-in `status` and MCP `fit` become `null` after refresh. Expressions depending on them will change. Review the [v2 upgrade guide](https://registry.terraform.io/providers/Botyard-AI/botyard/latest/docs/guides/upgrading-to-v2) before upgrading.
+
 ### Fixed
 
 - Validation and planning now accept unknown `botyard_skill.files`, `botyard_bot.resources`, `botyard_bot.native_config` and `botyard_mcp_server.resources` from module inputs and `for_each` expressions. Known values are still validated. (#83)
