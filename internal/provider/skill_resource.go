@@ -16,6 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
 	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
 )
@@ -184,7 +185,30 @@ func (r *SkillResource) Configure(_ context.Context, req resource.ConfigureReque
 // fail at plan time rather than as an opaque 422 mid-apply.
 func (r *SkillResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var cfg SkillResourceModel
-	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
+	// A for_each or module expression can leave the entire list unknown.
+	// Decode only the inputs we validate; scope is independent of files.
+	var files types.List
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("scope"), &cfg.Scope)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("files"), &files)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if !files.IsNull() && !files.IsUnknown() {
+		var objects []types.Object
+		resp.Diagnostics.Append(files.ElementsAs(ctx, &objects, false)...)
+		cfg.Files = make([]skillFileModel, len(objects))
+		for i, obj := range objects {
+			if obj.IsUnknown() {
+				cfg.Files[i] = skillFileModel{Filename: types.StringUnknown(), Content: types.StringUnknown()}
+				continue
+			}
+			if obj.IsNull() {
+				resp.Diagnostics.AddAttributeError(path.Root("files").AtListIndex(i), "Null skill file", "Each skill file must specify a filename and content.")
+				continue
+			}
+			resp.Diagnostics.Append(obj.As(ctx, &cfg.Files[i], basetypes.ObjectAsOptions{})...)
+		}
+	}
 	if resp.Diagnostics.HasError() {
 		return
 	}

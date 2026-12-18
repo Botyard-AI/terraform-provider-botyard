@@ -12,6 +12,10 @@ a version.
 
 ## [Unreleased]
 
+### Fixed
+
+- Validation and planning now accept unknown `botyard_skill.files`, `botyard_bot.resources`, `botyard_bot.native_config` and `botyard_mcp_server.resources` from module inputs and `for_each` expressions. Known values are still validated. (#83)
+
 ## [1.3.0] - 2026-12-18
 
 ### Added

@@ -32,6 +32,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -548,7 +549,7 @@ func (r *BotResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 		return // destroy
 	}
 	var plan BotResourceModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	deferred := readPlanningInputs(ctx, tfsdk.Config{Raw: req.Plan.Raw, Schema: req.Plan.Schema}, &plan, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -562,7 +563,7 @@ func (r *BotResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 	}
 	r.modifyPackPlan(ctx, &plan, state, &resp.Diagnostics)
 	var cfg BotResourceModel
-	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
+	readPlanningInputs(ctx, req.Config, &cfg, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -586,8 +587,13 @@ func (r *BotResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReq
 	}
 	// hosting_type is resolved by now: defaulted on create, saved otherwise.
 	validateHostPolicyHosting(plan, &resp.Diagnostics)
-	warnHostPolicyLeftInPlace(plan, state, hostPolicyObserved(ctx, req.Private, &resp.Diagnostics), &resp.Diagnostics)
-	warnResourceBudgetsLeftInPlace(plan, state, &resp.Diagnostics)
+	// An unknown object is not a removal.
+	if !deferred.nativeConfig {
+		if !deferred.hostPolicy {
+			warnHostPolicyLeftInPlace(plan, state, hostPolicyObserved(ctx, req.Private, &resp.Diagnostics), &resp.Diagnostics)
+		}
+		warnResourceBudgetsLeftInPlace(plan, state, &resp.Diagnostics)
+	}
 	modifyBotResourcesPlan(ctx, plan, cfg, state, resp)
 	if runtimeClassMayChange(plan, state) {
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("runtime_class"), types.StringUnknown())...)
