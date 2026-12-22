@@ -180,8 +180,10 @@ func TestPolicySetProjection(t *testing.T) {
 	if _, err := doc.object(t.Context(), types.ObjectNull(nil)); err != nil {
 		t.Fatal(err)
 	}
-	same := append([]policyRule{}, doc.Allow...)
-	if _, _, err := matchRules(2, same, doc.Allow); err != nil || same[1].ID != doc.Allow[1].ID {
+	same := doc
+	same.Allow = append([]policyRule{}, doc.Allow...)
+	same.Allow[0].ID, same.Allow[1].ID = "", ""
+	if err := same.assignIDs(doc); err != nil || same.Allow[0].ID != doc.Allow[0].ID || same.Allow[1].ID != doc.Allow[1].ID {
 		t.Fatal("unchanged duplicate group lost identity")
 	}
 }

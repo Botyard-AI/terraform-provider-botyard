@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math/big"
 	"regexp"
 	"slices"
@@ -307,7 +308,7 @@ func (doc policyDocument) equivalent(other policyDocument) bool {
 	return true
 }
 
-// ruleRef locates a rule that has no counterpart in its own list.
+// ruleRef locates a rule that has no counterpart yet.
 type ruleRef struct {
 	group int
 	rule  *policyRule
@@ -316,22 +317,61 @@ type ruleRef struct {
 // assignIDs carries the stored rule IDs over to the desired document. The API
 // judges identity across the whole document: it keeps every ID it knows, even
 // when the rule moves to another list, replaces the others, and refuses a
-// write that both adds and removes IDs. Match within each list first, then
-// recognize moves between lists. One leftover old/new pair in the same list is
-// an edit. Refuse what remains if it both adds and removes rules: never guess
-// which rule became which, and never send a write the API must reject.
+// write that both adds and removes IDs. Match the whole document on the
+// strongest evidence first, so a rule that merely has the same tests can never
+// take the ID of one that moved with its content or label. One leftover
+// old/new pair in the same list is an edit. Refuse what remains if it both adds
+// and removes rules: never guess which rule became which, and never send a
+// write the API must reject.
 func (doc policyDocument) assignIDs(prior policyDocument) error {
 	var added, removed []ruleRef
 	for group, rules := range doc.groups() {
-		fresh, gone, err := matchRules(group, rules, prior.groups()[group])
-		if err != nil {
+		old := prior.groups()[group]
+		// An unchanged list has no identity edits, even if two rules are
+		// identical. Keep positions only in this case, not across edits.
+		if slices.EqualFunc(rules, old, func(a, b policyRule) bool { return a.signature(group) == b.signature(group) }) {
+			for i := range rules {
+				rules[i].ID = old[i].ID
+			}
+			continue
+		}
+		for i := range rules {
+			rules[i].ID = ""
+			added = append(added, ruleRef{group, &rules[i]})
+		}
+		for i := range old {
+			removed = append(removed, ruleRef{group, &old[i]})
+		}
+	}
+	for _, key := range []func(ruleRef) string{
+		// Unchanged content that stayed in its list, then content that moved.
+		func(r ruleRef) string {
+			if key := r.rule.signature(r.group); key != "" {
+				return fmt.Sprint(r.group, key)
+			}
+			return ""
+		},
+		func(r ruleRef) string { return r.rule.signature(r.group) },
+		func(r ruleRef) string {
+			if r.rule.Label == nil {
+				return ""
+			}
+			return *r.rule.Label
+		},
+		// Each list has its own quantifier and presence defaults, so a rule
+		// often changes only those when it moves.
+		func(r ruleRef) string {
+			plain := policyRule{When: make([]policyCondition, len(r.rule.When))}
+			for i, c := range r.rule.When {
+				plain.When[i] = policyCondition{Path: c.Path, Test: c.Test}
+			}
+			return plain.signature(r.group)
+		},
+	} {
+		var err error
+		if added, removed, err = pairRules(added, removed, key); err != nil {
 			return err
 		}
-		added, removed = append(added, fresh...), append(removed, gone...)
-	}
-	added, removed, err := pairRules(added, removed)
-	if err != nil {
-		return err
 	}
 	for group := range doc.groups() {
 		inGroup := func(r ruleRef) bool { return r.group == group }
@@ -351,67 +391,39 @@ func (doc policyDocument) assignIDs(prior policyDocument) error {
 	return nil
 }
 
-// matchRules pairs the rules of one list and returns those left on each side.
-func matchRules(group int, rules, old []policyRule) (added, removed []ruleRef, err error) {
-	// An unchanged group has no identity edits, even if two rules are
-	// identical. Keep positions only in this case, not across edits.
-	if slices.EqualFunc(rules, old, func(a, b policyRule) bool { return a.signature(group) == b.signature(group) }) {
-		for i := range rules {
-			rules[i].ID = old[i].ID
-		}
-		return nil, nil, nil
-	}
-	for i := range rules {
-		rules[i].ID = ""
-		added = append(added, ruleRef{group, &rules[i]})
-	}
-	for i := range old {
-		removed = append(removed, ruleRef{group, &old[i]})
-	}
-	return pairRules(added, removed)
-}
-
-// pairRules matches unchanged content across reorders, then unique labels,
-// then the same tests. Several possible pairings must not be guessed.
-func pairRules(added, removed []ruleRef) ([]ruleRef, []ruleRef, error) {
-	for _, key := range []func(ruleRef) string{
-		func(r ruleRef) string { return r.rule.signature(r.group) },
-		func(r ruleRef) string {
-			if r.rule.Label == nil {
-				return ""
+// pairRules matches the rules that share a key and returns those left on each
+// side. A key held by one rule on both sides is a match wherever the rule is
+// now. A key held once by each of the same lists on both sides matches within
+// each list. Any other repeat has several possible pairings: refuse it rather
+// than guess.
+func pairRules(added, removed []ruleRef, key func(ruleRef) string) ([]ruleRef, []ruleRef, error) {
+	index := func(refs []ruleRef) map[string][]ruleRef {
+		byKey := map[string][]ruleRef{}
+		for _, r := range refs {
+			if k := key(r); k != "" {
+				byKey[k] = append(byKey[k], r)
 			}
-			return *r.rule.Label
-		},
-		// Each list has its own quantifier and presence defaults, so a rule
-		// often changes only those when it moves.
-		func(r ruleRef) string {
-			plain := policyRule{When: make([]policyCondition, len(r.rule.When))}
-			for i, c := range r.rule.When {
-				plain.When[i] = policyCondition{Path: c.Path, Test: c.Test}
-			}
-			return plain.signature(r.group)
-		},
-	} {
-		was, want := map[string][]ruleRef{}, map[string][]ruleRef{}
-		for _, r := range removed {
-			was[key(r)] = append(was[key(r)], r)
 		}
-		for _, r := range added {
-			want[key(r)] = append(want[key(r)], r)
+		return byKey
+	}
+	was, matched := index(removed), map[*policyRule]bool{}
+	for k, rules := range index(added) {
+		old := was[k]
+		if len(old) == 0 {
+			continue
 		}
-		matched := map[*policyRule]bool{}
-		for k, rules := range want {
-			if k == "" || len(was[k]) == 0 {
-				continue
-			}
-			if len(rules) != 1 || len(was[k]) != 1 {
+		if len(rules) != len(old) {
+			return nil, nil, errAmbiguousRule
+		}
+		// Both sides are in list order, so equal lists line up by position.
+		for i, r := range rules {
+			if len(rules) > 1 && (r.group != old[i].group || i > 0 && r.group == rules[i-1].group) {
 				return nil, nil, errAmbiguousRule
 			}
-			rules[0].rule.ID = was[k][0].rule.ID
-			matched[rules[0].rule], matched[was[k][0].rule] = true, true
+			r.rule.ID = old[i].rule.ID
+			matched[r.rule], matched[old[i].rule] = true, true
 		}
-		isMatched := func(r ruleRef) bool { return matched[r.rule] }
-		added, removed = slices.DeleteFunc(added, isMatched), slices.DeleteFunc(removed, isMatched)
 	}
-	return added, removed, nil
+	isMatched := func(r ruleRef) bool { return matched[r.rule] }
+	return slices.DeleteFunc(added, isMatched), slices.DeleteFunc(removed, isMatched), nil
 }

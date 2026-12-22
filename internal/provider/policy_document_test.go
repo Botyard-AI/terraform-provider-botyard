@@ -188,6 +188,66 @@ func TestToolPolicyRuleIdentity(t *testing.T) {
 			}
 		})
 	}
+	// Each case starts from its own stored lists. A rule that only shares tests
+	// with another must never take the ID of one that moved with its label or
+	// content: the API would accept the write and delete the wrong identity.
+	labelA, labelB := labeled("x", "A"), labeled("y", "B")
+	relabeled := func(r policyRule, name string) policyRule {
+		r.When = rule(name).When
+		return r
+	}
+	optional := func(r policyRule) policyRule {
+		r.When = []policyCondition{{Path: r.When[0].Path, Test: r.When[0].Test, Presence: "optional"}}
+		return r
+	}
+	for _, tc := range []struct {
+		name        string
+		prior, want lists
+		ids         []string // block, ask, then allow; nil means refuse
+	}{
+		{"labeled rule moves onto a removed rule's tests", lists{ask: []policyRule{labelB}, allow: []policyRule{labelA}}, lists{allow: []policyRule{relabeled(labelB, "x")}}, []string{labelB.ID}},
+		{"labeled rules swap lists and tests", lists{ask: []policyRule{labelB}, allow: []policyRule{labelA}}, lists{ask: []policyRule{relabeled(labelA, "y")}, allow: []policyRule{relabeled(labelB, "x")}}, []string{labelA.ID, labelB.ID}},
+		{"unchanged rule moves next to an edit of the same tests", lists{ask: []policyRule{b}, allow: []policyRule{optional(b), c}}, lists{allow: []policyRule{b, c}}, []string{b.ID, c.ID}},
+		{"same label once in each list", lists{ask: []policyRule{labeled("x", "same")}, allow: []policyRule{labeled("y", "same")}}, lists{ask: []policyRule{labeled("p", "same")}, allow: []policyRule{labeled("q", "same")}}, []string{"ask", "allow"}},
+		{"label copied to another list while both change", lists{allow: []policyRule{labelA}}, lists{ask: []policyRule{relabeled(labelA, "p")}, allow: []policyRule{relabeled(labelA, "q")}}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, old := doc(tc.want), doc(tc.prior)
+			// Two stored rules never share an ID, even when a case reuses one.
+			if len(old.Allow) > 0 && len(old.Ask) > 0 && old.Allow[0].ID == old.Ask[0].ID {
+				old.Allow[0].ID = newPolicyRuleID()
+			}
+			err := got.assignIDs(old)
+			if tc.ids == nil {
+				if !errors.Is(err, errAmbiguousRule) {
+					t.Fatalf("got %v, want an ambiguity refusal", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			i := 0
+			for _, rules := range got.groups() {
+				for _, r := range rules {
+					want := tc.ids[i]
+					i++
+					switch want {
+					case "ask":
+						want = old.Ask[0].ID
+					case "allow":
+						want = old.Allow[0].ID
+					}
+					if r.ID != want {
+						t.Fatalf("rule %d took the ID of another rule", i)
+					}
+				}
+			}
+			if live := (liveRuleIDs{doc: &old}); !live.put(got, false) {
+				t.Fatal("the API would refuse this write")
+			}
+		})
+	}
 	for name, rules := range map[string]lists{
 		"two replaced in one list":      {ask: prior.ask, allow: []policyRule{a, rule("x"), rule("y")}},
 		"added here, removed there":     {ask: []policyRule{d, rule("x")}, allow: []policyRule{a, b}},
