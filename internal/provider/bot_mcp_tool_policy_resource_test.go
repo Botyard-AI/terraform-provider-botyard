@@ -50,6 +50,7 @@ type testMCPList struct {
 type testPolicyAPI struct {
 	mu               sync.Mutex
 	stored           *testMCPEntry
+	ids              liveRuleIDs
 	puts             []testMCPEntry
 	deletes          int
 	settingsWrites   int
@@ -134,6 +135,11 @@ func policyAPI(t *testing.T) (*testPolicyAPI, string) {
 						_, _ = fmt.Fprint(w, problem(409, "tool_policy_stale", "Conflict"))
 						return
 					}
+					if !a.ids.put(entry.Document, a.stored == nil) {
+						t.Error("the API refuses a write that adds and removes rule IDs")
+						writeJSON(w, 422, problem(422, "validation_error", "Ambiguous rule identity"))
+						return
+					}
 					entry.Expected = nil
 					entry.Revision = rev
 					entry.Rules.Sets = normalizePolicyNumbers(t, entry.Rules.Sets)
@@ -167,7 +173,7 @@ func policyAPI(t *testing.T) (*testPolicyAPI, string) {
 					w.WriteHeader(500)
 					return
 				}
-				positionalIDs(doc)
+				a.ids.serve(doc)
 				row.Document = doc
 				list = append(list, row)
 			}

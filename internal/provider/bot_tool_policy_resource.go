@@ -715,8 +715,6 @@ func addToolPolicyAPIError(diags *diag.Diagnostics, action, slug, tool string, s
 	switch {
 	case status == 422 && pd.ErrorCode == "tool_policy_needs_newer_editor":
 		diags.AddError("Full policy document required", key+": Botyard refused this change because it would discard policy data. Upgrade to a v2-capable provider, refresh, describe the full policy in document, then plan again. Do not destroy and recreate.")
-	case status == 422 && pd.ErrorCode == "tool_policy_document_not_yet_accepted":
-		diags.AddError("Policy content not yet accepted", key+": This API still requires legacy-representable policies. Nothing was saved.")
 	case status == 422:
 		diags.AddError("Invalid tool policy", key+": Botyard refused the policy (HTTP 422). Check the document and tool schema.")
 	case status == 409 && pd.ErrorCode == "tool_policy_unreadable":

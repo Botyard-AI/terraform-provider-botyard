@@ -677,6 +677,19 @@ const (
 	CronScheduleSpecKindCron CronScheduleSpecKind = "cron"
 )
 
+// Defines values for DecisionCause.
+const (
+	DecisionCauseAllowExempt      DecisionCause = "allow_exempt"
+	DecisionCauseAllowRule        DecisionCause = "allow_rule"
+	DecisionCauseAskRule          DecisionCause = "ask_rule"
+	DecisionCauseBlockRule        DecisionCause = "block_rule"
+	DecisionCauseBlockRuleUnknown DecisionCause = "block_rule_unknown"
+	DecisionCauseDefault          DecisionCause = "default"
+	DecisionCauseFactsIncomplete  DecisionCause = "facts_incomplete"
+	DecisionCauseLimit            DecisionCause = "limit"
+	DecisionCauseNever            DecisionCause = "never"
+)
+
 // Defines values for DeployStatus.
 const (
 	DeployStatusDeployed DeployStatus = "deployed"
@@ -1117,6 +1130,16 @@ const (
 // Defines values for McpPolicyDocumentOutputV.
 const (
 	McpPolicyDocumentOutputVN2 McpPolicyDocumentOutputV = 2
+)
+
+// Defines values for McpReplayUnavailableKind.
+const (
+	McpReplayUnavailableKindNotAvailable McpReplayUnavailableKind = "not_available"
+)
+
+// Defines values for McpReplayUnavailableReason.
+const (
+	McpReplayUnavailableReasonArgumentsDigestOnly McpReplayUnavailableReason = "arguments_digest_only"
 )
 
 // Defines values for McpServerAccess.
@@ -1658,12 +1681,29 @@ const (
 	PolicedToolSudoExec     PolicedTool = "sudo_exec"
 )
 
+// Defines values for PolicyLevel.
+const (
+	PolicyLevelBot       PolicyLevel = "bot"
+	PolicyLevelMcpServer PolicyLevel = "mcp_server"
+	PolicyLevelOrg       PolicyLevel = "org"
+)
+
 // Defines values for Presence.
 const (
 	PresenceAbsentFails Presence = "absent_fails"
 	PresenceAbsentHolds Presence = "absent_holds"
 	PresenceOptional    Presence = "optional"
 	PresenceRequired    Presence = "required"
+)
+
+// Defines values for PreviewJudgementKind.
+const (
+	PreviewJudgementKindJudged PreviewJudgementKind = "judged"
+)
+
+// Defines values for PreviewPausedKind.
+const (
+	PreviewPausedKindPaused PreviewPausedKind = "paused"
 )
 
 // Defines values for PricedToolPricesAvailableStatus.
@@ -2289,6 +2329,13 @@ const (
 	ToolPolicyFallbackBlock ToolPolicyFallback = "block"
 )
 
+// Defines values for ToolPolicyVerdict.
+const (
+	ToolPolicyVerdictAllow ToolPolicyVerdict = "allow"
+	ToolPolicyVerdictAsk   ToolPolicyVerdict = "ask"
+	ToolPolicyVerdictBlock ToolPolicyVerdict = "block"
+)
+
 // Defines values for ToolRemovalAction.
 const (
 	ToolRemovalActionKeptAdopted ToolRemovalAction = "kept_adopted"
@@ -2907,7 +2954,7 @@ type BotBuiltinDeleteRequest struct {
 
 // BotBuiltinDraft Replace this bot's whole policy for document.tool. Null revision creates.
 type BotBuiltinDraft struct {
-	// Document The policy document. Its `tool` names the tool and its `controls` are required. Until v2 writes open, only a document a legacy policy can store exactly is accepted (no rule labels); anything else is refused with 422 `tool_policy_document_not_yet_accepted`.
+	// Document The policy document. Its `tool` names the tool and its `controls` are required. Use GET IDs for edits and a unique temporary ID for each new rule. The server replaces new IDs. Read the result with GET.
 	Document BotBuiltinDraft_Document `json:"document"`
 
 	// Enabled False switches the policy off: every call is allowed.
@@ -2920,7 +2967,7 @@ type BotBuiltinDraft struct {
 	Fallback ToolPolicyFallback `json:"fallback"`
 }
 
-// BotBuiltinDraft_Document The policy document. Its `tool` names the tool and its `controls` are required. Until v2 writes open, only a document a legacy policy can store exactly is accepted (no rule labels); anything else is refused with 422 `tool_policy_document_not_yet_accepted`.
+// BotBuiltinDraft_Document The policy document. Its `tool` names the tool and its `controls` are required. Use GET IDs for edits and a unique temporary ID for each new rule. The server replaces new IDs. Read the result with GET.
 type BotBuiltinDraft_Document struct {
 	union json.RawMessage
 }
@@ -3860,9 +3907,34 @@ type BotMcpPage struct {
 	Policies   []BotMcpEntry `json:"policies"`
 }
 
+// BotMcpPreview defines model for BotMcpPreview.
+type BotMcpPreview struct {
+	// Document An MCP tool's policy: no ``tool`` (the row names it) and no controls.
+	//
+	// An allow rule may have no conditions here: MCP reads allow rules in a closed
+	// world, so it allows exactly a call with no arguments.
+	Document McpPolicyDocumentInput `json:"document"`
+	Enabled  bool                   `json:"enabled"`
+
+	// Fallback What a call that no rule allows gets.
+	Fallback    ToolPolicyFallback `json:"fallback"`
+	McpServerId openapi_types.UUID `json:"mcp_server_id"`
+	ToolName    string             `json:"tool_name"`
+}
+
 // BotMcpPutRequest Save atomically. Repeat tool names only on different servers.
 type BotMcpPutRequest struct {
 	Policies []BotMcpDraft `json:"policies"`
+}
+
+// BotMcpSamples defines model for BotMcpSamples.
+type BotMcpSamples struct {
+	// Calls Ordered sample arguments for this tool. Each occurrence gets a result; repetitions are allowed. Each sample is limited to 64 KiB of compact JSON. Excessive combined work across samples and active levels returns 422 tool_policy_preview_too_large, never partial results.
+	Calls []McpToolCall `json:"calls"`
+
+	// IncludeInherited Also judge the current server policy for this exact assigned tool.
+	IncludeInherited *bool         `json:"include_inherited,omitempty"`
+	Policy           BotMcpPreview `json:"policy"`
 }
 
 // BotMcpSaveReceipt New revisions in request order. GET to refresh the documents.
@@ -6752,6 +6824,9 @@ type CronScheduleSpec struct {
 // CronScheduleSpecKind defines model for CronScheduleSpec.Kind.
 type CronScheduleSpecKind string
 
+// DecisionCause Why one part of a call got its verdict.
+type DecisionCause string
+
 // DeployStatus Deployment status for any deployable entity (skills, bot files, etc.).
 type DeployStatus string
 
@@ -8803,6 +8878,18 @@ type McpPolicyDocumentOutput struct {
 // McpPolicyDocumentOutputV Document version.
 type McpPolicyDocumentOutputV int
 
+// McpReplayUnavailable MCP audit stores a digest, not replayable arguments. No impact estimate is possible.
+type McpReplayUnavailable struct {
+	Kind   McpReplayUnavailableKind   `json:"kind"`
+	Reason McpReplayUnavailableReason `json:"reason"`
+}
+
+// McpReplayUnavailableKind defines model for McpReplayUnavailable.Kind.
+type McpReplayUnavailableKind string
+
+// McpReplayUnavailableReason defines model for McpReplayUnavailable.Reason.
+type McpReplayUnavailableReason string
+
 // McpServerAccess MCP server reachability within its organization.
 //
 // The one-for-one mirror of :class:`BotAccess`, and deliberately so — epic
@@ -9340,6 +9427,15 @@ type McpServerUpdate struct {
 // McpServerUpdate_SecretHeaderSchemes_AdditionalProperties defines model for McpServerUpdate.secret_header_schemes.AdditionalProperties.
 type McpServerUpdate_SecretHeaderSchemes_AdditionalProperties struct {
 	union json.RawMessage
+}
+
+// McpToolCall One call of an MCP server tool, as the gateway has it.
+type McpToolCall struct {
+	// Arguments The call's arguments.
+	Arguments map[string]*JsonValueInput `json:"arguments"`
+
+	// ToolName The tool's name on its server.
+	ToolName string `json:"tool_name"`
 }
 
 // McpToolPolicyFallback What a call that matches no allowed parameter set gets.
@@ -11932,11 +12028,70 @@ type PolicyChangedBy struct {
 	ActorType ActorType `json:"actor_type"`
 }
 
+// PolicyLevel Where a tool policy is set. Declared from the broadest to the narrowest.
+type PolicyLevel string
+
 // Presence What a condition does when its path is missing or its value is “null“ (design §2.3).
 //
 // These are today's MCP semantics, kept exactly. The first two are for allow
 // rules, the last two for ask and block rules.
 type Presence string
+
+// PreviewDecision Strictest verdict. Block wins over ask; even overruled asking levels are shown.
+type PreviewDecision struct {
+	// AskedByRule True for an ask requiring one-time approval at any asking level.
+	AskedByRule bool `json:"asked_by_rule"`
+
+	// AskingLevels Each asking level once, broadest first, including asks overruled by a block.
+	AskingLevels []PolicyLevel `json:"asking_levels"`
+
+	// DecidingLevel Broadest block or ask, otherwise most specific active allow. Null when all are paused.
+	DecidingLevel *PolicyLevel `json:"deciding_level"`
+
+	// Levels One result per present level, broadest first. The draft replaces the target level.
+	Levels []PreviewDecision_Levels_Item `json:"levels"`
+
+	// MatchedRuleId The deciding level's decisive rule, if any.
+	MatchedRuleId *string `json:"matched_rule_id"`
+
+	// Verdict The evaluator's answer for one call.
+	Verdict ToolPolicyVerdict `json:"verdict"`
+}
+
+// PreviewDecision_Levels_Item defines model for PreviewDecision.levels.Item.
+type PreviewDecision_Levels_Item struct {
+	union json.RawMessage
+}
+
+// PreviewJudgement defines model for PreviewJudgement.
+type PreviewJudgement struct {
+	AskedByRule bool                 `json:"asked_by_rule"`
+	Cause       *DecisionCause       `json:"cause"`
+	Kind        PreviewJudgementKind `json:"kind"`
+
+	// Level Where a tool policy is set. Declared from the broadest to the narrowest.
+	Level PolicyLevel `json:"level"`
+
+	// MatchedRuleId Decisive rule ID, null for a control, limit or fallback.
+	MatchedRuleId *string `json:"matched_rule_id"`
+
+	// Verdict The evaluator's answer for one call.
+	Verdict ToolPolicyVerdict `json:"verdict"`
+}
+
+// PreviewJudgementKind defines model for PreviewJudgement.Kind.
+type PreviewJudgementKind string
+
+// PreviewPaused defines model for PreviewPaused.
+type PreviewPaused struct {
+	Kind PreviewPausedKind `json:"kind"`
+
+	// Level Where a tool policy is set. Declared from the broadest to the narrowest.
+	Level PolicyLevel `json:"level"`
+}
+
+// PreviewPausedKind defines model for PreviewPaused.Kind.
+type PreviewPausedKind string
 
 // PricedToolPricesAvailable A complete price list for the integration.
 type PricedToolPricesAvailable struct {
@@ -12711,7 +12866,7 @@ type RevokedWorkloadIdentityStatus string
 
 // RuleInput Every condition holds (AND). Rules in one list are OR'ed.
 type RuleInput struct {
-	// Id r_<ulid>, assigned by the server and kept across edits.
+	// Id Required r_<ulid>, unique across this document. Send a distinct temporary ID for each new rule. The server replaces unknown IDs; GET after PUT for authoritative IDs and revision. Keep known IDs on edits and reorders. Do not add and remove IDs in the same write (422).
 	Id string `json:"id"`
 
 	// Label A name for people.
@@ -12723,7 +12878,7 @@ type RuleInput struct {
 
 // RuleOutput Every condition holds (AND). Rules in one list are OR'ed.
 type RuleOutput struct {
-	// Id r_<ulid>, assigned by the server and kept across edits.
+	// Id Required r_<ulid>, unique across this document. Send a distinct temporary ID for each new rule. The server replaces unknown IDs; GET after PUT for authoritative IDs and revision. Keep known IDs on edits and reorders. Do not add and remove IDs in the same write (422).
 	Id string `json:"id"`
 
 	// Label A name for people.
@@ -14599,6 +14754,21 @@ type ToolPolicySettingsUpdate struct {
 	PolicyRequestsEnabled bool `json:"policy_requests_enabled"`
 }
 
+// ToolPolicyTryResponse defines model for ToolPolicyTryResponse.
+type ToolPolicyTryResponse struct {
+	// Results One answer per input occurrence in submission order, without echoing arguments.
+	Results []ToolPolicyTryResult `json:"results"`
+}
+
+// ToolPolicyTryResult defines model for ToolPolicyTryResult.
+type ToolPolicyTryResult struct {
+	// Decision Strictest verdict. Block wins over ask; even overruled asking levels are shown.
+	Decision PreviewDecision `json:"decision"`
+}
+
+// ToolPolicyVerdict The evaluator's answer for one call.
+type ToolPolicyVerdict string
+
 // ToolRemoval defines model for ToolRemoval.
 type ToolRemoval struct {
 	Action        ToolRemovalAction `json:"action"`
@@ -15822,6 +15992,9 @@ type DeleteBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesDeleteJSONRequestB
 
 // PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody defines body for PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut for application/json ContentType.
 type PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody = BotMcpPutRequest
+
+// TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostJSONRequestBody defines body for TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPost for application/json ContentType.
+type TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostJSONRequestBody = BotMcpSamples
 
 // PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutJSONRequestBody defines body for PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePut for application/json ContentType.
 type PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutJSONRequestBody = BotModelSourceUpdate
@@ -26182,6 +26355,95 @@ func (t *PlannedUninstall_Items_Item) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsPreviewJudgement returns the union data inside the PreviewDecision_Levels_Item as a PreviewJudgement
+func (t PreviewDecision_Levels_Item) AsPreviewJudgement() (PreviewJudgement, error) {
+	var body PreviewJudgement
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPreviewJudgement overwrites any union data inside the PreviewDecision_Levels_Item as the provided PreviewJudgement
+func (t *PreviewDecision_Levels_Item) FromPreviewJudgement(v PreviewJudgement) error {
+	v.Kind = "judged"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePreviewJudgement performs a merge with any union data inside the PreviewDecision_Levels_Item, using the provided PreviewJudgement
+func (t *PreviewDecision_Levels_Item) MergePreviewJudgement(v PreviewJudgement) error {
+	v.Kind = "judged"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPreviewPaused returns the union data inside the PreviewDecision_Levels_Item as a PreviewPaused
+func (t PreviewDecision_Levels_Item) AsPreviewPaused() (PreviewPaused, error) {
+	var body PreviewPaused
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPreviewPaused overwrites any union data inside the PreviewDecision_Levels_Item as the provided PreviewPaused
+func (t *PreviewDecision_Levels_Item) FromPreviewPaused(v PreviewPaused) error {
+	v.Kind = "paused"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePreviewPaused performs a merge with any union data inside the PreviewDecision_Levels_Item, using the provided PreviewPaused
+func (t *PreviewDecision_Levels_Item) MergePreviewPaused(v PreviewPaused) error {
+	v.Kind = "paused"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PreviewDecision_Levels_Item) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"kind"`
+	}
+	err := json.Unmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t PreviewDecision_Levels_Item) ValueByDiscriminator() (interface{}, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "judged":
+		return t.AsPreviewJudgement()
+	case "paused":
+		return t.AsPreviewPaused()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t PreviewDecision_Levels_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PreviewDecision_Levels_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsPricedToolsAllowAll returns the union data inside the PricedToolsOn_Allowed as a PricedToolsAllowAll
 func (t PricedToolsOn_Allowed) AsPricedToolsAllowAll() (PricedToolsAllowAll, error) {
 	var body PricedToolsAllowAll
@@ -27822,6 +28084,14 @@ type ClientInterface interface {
 
 	PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut(ctx context.Context, orgId string, botSlug string, body PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPost request
+	ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPost(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostWithBody request with any body
+	TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPost(ctx context.Context, orgId string, botSlug string, body TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBody request with any body
 	PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -28907,6 +29177,42 @@ func (c *Client) PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithBo
 
 func (c *Client) PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut(ctx context.Context, orgId string, botSlug string, body PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequest(c.Server, orgId, botSlug, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPost(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostRequest(c.Server, orgId, botSlug)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostWithBody(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostRequestWithBody(c.Server, orgId, botSlug, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPost(ctx context.Context, orgId string, botSlug string, body TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostRequest(c.Server, orgId, botSlug, body)
 	if err != nil {
 		return nil, err
 	}
@@ -32928,6 +33234,101 @@ func NewPutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutRequestWithBody
 	}
 
 	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostRequest generates requests for ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPost
+func NewReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostRequest(server string, orgId string, botSlug string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "bot_slug", runtime.ParamLocationPath, botSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bots/%s/mcp-tool-policies/replay", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostRequest calls the generic TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPost builder with application/json body
+func NewTryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostRequest(server string, orgId string, botSlug string, body TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewTryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostRequestWithBody(server, orgId, botSlug, "application/json", bodyReader)
+}
+
+// NewTryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostRequestWithBody generates requests for TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPost with any type of body
+func NewTryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostRequestWithBody(server string, orgId string, botSlug string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "org_id", runtime.ParamLocationPath, orgId)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "bot_slug", runtime.ParamLocationPath, botSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/orgs/%s/bots/%s/mcp-tool-policies/try", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -39583,6 +39984,14 @@ type ClientWithResponsesInterface interface {
 
 	PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutWithResponse(ctx context.Context, orgId string, botSlug string, body PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutJSONRequestBody, reqEditors ...RequestEditorFn) (*PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse, error)
 
+	// ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostWithResponse request
+	ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostResponse, error)
+
+	// TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostWithBodyWithResponse request with any body
+	TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostResponse, error)
+
+	TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostWithResponse(ctx context.Context, orgId string, botSlug string, body TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostJSONRequestBody, reqEditors ...RequestEditorFn) (*TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostResponse, error)
+
 	// PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBodyWithResponse request with any body
 	PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutResponse, error)
 
@@ -40886,6 +41295,52 @@ func (r PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse) Statu
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *McpReplayUnavailable
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostResponse struct {
+	Body                          []byte
+	HTTPResponse                  *http.Response
+	JSON200                       *ToolPolicyTryResponse
+	ApplicationproblemJSONDefault *ProblemDetails
+}
+
+// Status returns HTTPResponse.Status
+func (r TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -44224,6 +44679,32 @@ func (c *ClientWithResponses) PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoli
 	return ParsePutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse(rsp)
 }
 
+// ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostWithResponse request returning *ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostResponse
+func (c *ClientWithResponses) ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostWithResponse(ctx context.Context, orgId string, botSlug string, reqEditors ...RequestEditorFn) (*ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostResponse, error) {
+	rsp, err := c.ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPost(ctx, orgId, botSlug, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostResponse(rsp)
+}
+
+// TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostWithBodyWithResponse request with arbitrary body returning *TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostResponse
+func (c *ClientWithResponses) TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostResponse, error) {
+	rsp, err := c.TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostResponse(rsp)
+}
+
+func (c *ClientWithResponses) TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostWithResponse(ctx context.Context, orgId string, botSlug string, body TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostJSONRequestBody, reqEditors ...RequestEditorFn) (*TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostResponse, error) {
+	rsp, err := c.TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPost(ctx, orgId, botSlug, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostResponse(rsp)
+}
+
 // PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBodyWithResponse request with arbitrary body returning *PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutResponse
 func (c *ClientWithResponses) PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBodyWithResponse(ctx context.Context, orgId string, botSlug string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutResponse, error) {
 	rsp, err := c.PutBotModelSourceV1OrgsOrgIdBotsBotSlugModelSourcePutWithBody(ctx, orgId, botSlug, contentType, body, reqEditors...)
@@ -47039,6 +47520,72 @@ func ParsePutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPutResponse(rsp 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest BotMcpSaveReceipt
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostResponse parses an HTTP response from a ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostWithResponse call
+func ParseReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostResponse(rsp *http.Response) (*ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReplayMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesReplayPostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest McpReplayUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ProblemDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostResponse parses an HTTP response from a TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostWithResponse call
+func ParseTryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostResponse(rsp *http.Response) (*TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TryBotMcpToolPolicyV1OrgsOrgIdBotsBotSlugMcpToolPoliciesTryPostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ToolPolicyTryResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

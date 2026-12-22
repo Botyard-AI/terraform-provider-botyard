@@ -35,6 +35,7 @@ type fakeToolPolicyAPI struct {
 	policies map[string]*fakeToolPolicy
 	assigned map[string]bool
 	rev      int64
+	ids      map[string]*liveRuleIDs
 
 	puts    []map[string]json.RawMessage // each PUT's single policy entry, as sent
 	deletes [][]string
@@ -56,6 +57,7 @@ func newFakeToolPolicyAPI(t *testing.T) (*fakeToolPolicyAPI, *httptest.Server) {
 	t.Helper()
 	a := &fakeToolPolicyAPI{
 		policies: map[string]*fakeToolPolicy{},
+		ids:      map[string]*liveRuleIDs{toolPolicySendEmail: {}, toolPolicySudoExec: {}, toolPolicyProcessStart: {}},
 		assigned: map[string]bool{toolPolicySendEmail: true, toolPolicySudoExec: true},
 	}
 	srv := httptest.NewServer(http.HandlerFunc(a.handle(t)))
@@ -138,6 +140,14 @@ func (a *fakeToolPolicyAPI) handle(t *testing.T) func(http.ResponseWriter, *http
 			if (p.ExpectedRevision == nil) != (cur == nil) || (cur != nil && *p.ExpectedRevision != cur.revision) {
 				writeJSON(w, http.StatusConflict, problem(409, "tool_policy_stale", "Tool policy changed since it was read"))
 				return
+			}
+			if !a.legacy {
+				var doc policyDocument
+				if json.Unmarshal(entry["document"], &doc) != nil || !a.ids[tool].put(doc, cur == nil) {
+					t.Error("the API refuses a write that adds and removes rule IDs")
+					writeJSON(w, 422, problem(422, "validation_error", "Ambiguous rule identity"))
+					return
+				}
 			}
 			// Mirror keep_unsent_ask_rules, including a stored empty list on create.
 			key := map[string]string{"send_email": "ask_rules", "sudo_exec": "ask_commands", "process_start": "ask_programs"}[tool]
@@ -229,7 +239,7 @@ func (a *fakeToolPolicyAPI) listBody() string {
 			if err != nil {
 				panic(err)
 			}
-			positionalIDs(doc)
+			a.ids[tool].serve(doc)
 			policies = append(policies, map[string]any{"tool": tool, "enabled": p.enabled, "fallback": p.fallback, "document": doc, "revision": p.revision})
 			continue
 		}
@@ -390,6 +400,30 @@ func TestBotToolPolicy_SendEmailLifecycle(t *testing.T) {
 				),
 			},
 			{
+				// The API refuses to add and remove rules in one write. Refuse
+				// it first, then accept the same change as two applies.
+				Config: toolPolicyConfig(srv.URL, `
+  tool     = "send_email"
+  fallback = "ask"
+  send_email = {
+    allow_org_members              = true
+    allowed_domains_and_subdomains = ["acme.com"]
+  }`),
+				ExpectError: regexp.MustCompile(`Cannot preserve policy rule identities`),
+			},
+			{
+				Config: toolPolicyConfig(srv.URL, `
+  tool     = "send_email"
+  fallback = "ask"
+  send_email = {
+    allowed_addresses              = ["zed@partner.io", "jane@acme.com"]
+    allowed_domains                = ["acme.com"]
+    allow_org_members              = true
+    allowed_domains_and_subdomains = ["acme.com"]
+  }`),
+				Check: api.wantLastPut(3, "3", ""),
+			},
+			{
 				Config: toolPolicyConfig(srv.URL, `
   tool     = "send_email"
   fallback = "block"
@@ -404,7 +438,7 @@ func TestBotToolPolicy_SendEmailLifecycle(t *testing.T) {
 					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.max_recipients", "5"),
 					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.allow_org_members", "true"),
 					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.allowed_addresses.#", "0"),
-					api.wantLastPut(3, "3", `{"tool":"send_email","rules":[{"kind":"org_members"},`+
+					api.wantLastPut(4, "4", `{"tool":"send_email","rules":[{"kind":"org_members"},`+
 						`{"kind":"domain_and_subdomains","domain":"acme.com"}],"checked_headers":["to"],"max_recipients":5}`),
 				),
 			},
@@ -1129,14 +1163,4 @@ func TestBotToolPolicy_UpgradeFromV110(t *testing.T) {
 			},
 			{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Config: cfg, PlanOnly: true},
 		}})
-}
-
-// P2 can renumber every rule after each save. Never assume a proposed ID
-// survives, including when a single insert moves all subsequent rules.
-func positionalIDs(doc policyDocument) {
-	for group, rules := range doc.groups() {
-		for i := range rules {
-			rules[i].ID = fmt.Sprintf("r_%022d%04d", group, i)
-		}
-	}
 }

@@ -14,7 +14,8 @@ a version.
 
 ### Changed
 
-- **Breaking (major version):** `botyard_bot_tool_policy` and `botyard_bot_mcp_tool_policy` require the typed bot policy API and its new-rule identity contract. Existing addresses, import IDs and legacy rule inputs remain supported. Both resources also accept an ordered `document`. Deletes now check the observed revision.
+- **Breaking (major version):** `botyard_bot_tool_policy` and `botyard_bot_mcp_tool_policy` require Botyard 2.0.1026 or later. Existing addresses, import IDs and legacy rule inputs remain supported. Both resources also accept an ordered `document`. Deletes now check the observed revision.
+- **Breaking:** one apply can no longer both add and remove rules in the same bot tool policy, including addresses, commands and parameter sets in the legacy inputs. The apply fails before saving. Replacing one rule per list still works. For larger replacements, add the new rules and remove the old ones in separate applies.
 
 ### Deprecated
 

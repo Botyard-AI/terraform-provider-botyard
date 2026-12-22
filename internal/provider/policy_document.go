@@ -38,14 +38,13 @@ type policyFields map[string]json.RawMessage
 var (
 	ruleIDPattern      = regexp.MustCompile(`^r_[0-7][0-9A-HJKMNP-TV-Z]{25}$`)
 	errInvalidDocument = errors.New("unsupported or malformed policy document; check the policy and upgrade the provider if needed")
-	errAmbiguousRule   = errors.New("ambiguous rule identities: separate the edits or give rules distinct labels before changing their order")
+	errAmbiguousRule   = errors.New("this change adds and removes rules at the same time, or changes rules that cannot be told apart, so existing rules cannot keep their identities. Nothing was saved. Apply the additions and the removals separately, change one rule per list at a time, or, in document, give rules distinct labels before editing them")
 )
 
-// P2 compatibility only: recheck the published rule input contract and
-// regenerate the client after the v2 writer switch, before release.
-// A ULID has a 48-bit millisecond timestamp (ten base32 digits with two
-// leading zero bits) and 80 independent random bits. Only propose IDs for
-// new rules. P2 can replace every ID; the GET after a receipt wins.
+// Each new rule needs a distinct temporary ID. The API always replaces it, so
+// the GET after the receipt is the only source of the stored ID. A ULID has a
+// 48-bit millisecond timestamp (ten base32 digits with two leading zero bits)
+// and 80 independent random bits.
 func newPolicyRuleID() string {
 	const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 	var id [28]byte
@@ -308,79 +307,111 @@ func (doc policyDocument) equivalent(other policyDocument) bool {
 	return true
 }
 
+// ruleRef locates a rule that has no counterpart in its own list.
+type ruleRef struct {
+	group int
+	rule  *policyRule
+}
+
+// assignIDs carries the stored rule IDs over to the desired document. The API
+// judges identity across the whole document: it keeps every ID it knows, even
+// when the rule moves to another list, replaces the others, and refuses a
+// write that both adds and removes IDs. Match within each list first, then
+// recognize moves between lists. One leftover old/new pair in the same list is
+// an edit. Refuse what remains if it both adds and removes rules: never guess
+// which rule became which, and never send a write the API must reject.
 func (doc policyDocument) assignIDs(prior policyDocument) error {
+	var added, removed []ruleRef
 	for group, rules := range doc.groups() {
-		if err := matchRuleIDs(group, rules, prior.groups()[group]); err != nil {
+		fresh, gone, err := matchRules(group, rules, prior.groups()[group])
+		if err != nil {
 			return err
 		}
+		added, removed = append(added, fresh...), append(removed, gone...)
+	}
+	added, removed, err := pairRules(added, removed)
+	if err != nil {
+		return err
+	}
+	for group := range doc.groups() {
+		inGroup := func(r ruleRef) bool { return r.group == group }
+		i, j := slices.IndexFunc(added, inGroup), slices.IndexFunc(removed, inGroup)
+		if i < 0 || j < 0 || slices.ContainsFunc(added[i+1:], inGroup) || slices.ContainsFunc(removed[j+1:], inGroup) {
+			continue
+		}
+		added[i].rule.ID = removed[j].rule.ID
+		added, removed = slices.Delete(added, i, i+1), slices.Delete(removed, j, j+1)
+	}
+	if len(added) > 0 && len(removed) > 0 {
+		return errAmbiguousRule
+	}
+	for _, r := range added {
+		r.rule.ID = newPolicyRuleID()
 	}
 	return nil
 }
 
-// Match unchanged content across reorders, then unique labels. One remaining
-// old/new pair is an edit. Multiple possible pairings must not be guessed.
-func matchRuleIDs(group int, rules, old []policyRule) error {
+// matchRules pairs the rules of one list and returns those left on each side.
+func matchRules(group int, rules, old []policyRule) (added, removed []ruleRef, err error) {
 	// An unchanged group has no identity edits, even if two rules are
 	// identical. Keep positions only in this case, not across edits.
 	if slices.EqualFunc(rules, old, func(a, b policyRule) bool { return a.signature(group) == b.signature(group) }) {
 		for i := range rules {
 			rules[i].ID = old[i].ID
 		}
-		return nil
-	}
-	remaining := make(map[int]bool, len(old))
-	for i := range old {
-		remaining[i] = true
+		return nil, nil, nil
 	}
 	for i := range rules {
 		rules[i].ID = ""
+		added = append(added, ruleRef{group, &rules[i]})
 	}
-	for _, key := range []func(policyRule) string{func(r policyRule) string { return r.signature(group) }, func(r policyRule) string {
-		if r.Label == nil {
-			return ""
-		}
-		return *r.Label
-	}} {
-		was, want := map[string][]int{}, map[string][]int{}
-		for i := range remaining {
-			k := key(old[i])
-			was[k] = append(was[k], i)
-		}
-		for i, r := range rules {
-			if r.ID == "" {
-				k := key(r)
-				want[k] = append(want[k], i)
+	for i := range old {
+		removed = append(removed, ruleRef{group, &old[i]})
+	}
+	return pairRules(added, removed)
+}
+
+// pairRules matches unchanged content across reorders, then unique labels,
+// then the same tests. Several possible pairings must not be guessed.
+func pairRules(added, removed []ruleRef) ([]ruleRef, []ruleRef, error) {
+	for _, key := range []func(ruleRef) string{
+		func(r ruleRef) string { return r.rule.signature(r.group) },
+		func(r ruleRef) string {
+			if r.rule.Label == nil {
+				return ""
 			}
+			return *r.rule.Label
+		},
+		// Each list has its own quantifier and presence defaults, so a rule
+		// often changes only those when it moves.
+		func(r ruleRef) string {
+			plain := policyRule{When: make([]policyCondition, len(r.rule.When))}
+			for i, c := range r.rule.When {
+				plain.When[i] = policyCondition{Path: c.Path, Test: c.Test}
+			}
+			return plain.signature(r.group)
+		},
+	} {
+		was, want := map[string][]ruleRef{}, map[string][]ruleRef{}
+		for _, r := range removed {
+			was[key(r)] = append(was[key(r)], r)
 		}
-		for k, indices := range want {
+		for _, r := range added {
+			want[key(r)] = append(want[key(r)], r)
+		}
+		matched := map[*policyRule]bool{}
+		for k, rules := range want {
 			if k == "" || len(was[k]) == 0 {
 				continue
 			}
-			if len(indices) != 1 || len(was[k]) != 1 {
-				return errAmbiguousRule
+			if len(rules) != 1 || len(was[k]) != 1 {
+				return nil, nil, errAmbiguousRule
 			}
-			i := was[k][0]
-			rules[indices[0]].ID = old[i].ID
-			delete(remaining, i)
+			rules[0].rule.ID = was[k][0].rule.ID
+			matched[rules[0].rule], matched[was[k][0].rule] = true, true
 		}
+		isMatched := func(r ruleRef) bool { return matched[r.rule] }
+		added, removed = slices.DeleteFunc(added, isMatched), slices.DeleteFunc(removed, isMatched)
 	}
-	var unmatched []int
-	for i, r := range rules {
-		if r.ID == "" {
-			unmatched = append(unmatched, i)
-		}
-	}
-	if len(remaining) > 0 && len(unmatched) > 0 {
-		if len(remaining) != 1 || len(unmatched) != 1 {
-			return errAmbiguousRule
-		}
-		for i := range remaining {
-			rules[unmatched[0]].ID = old[i].ID
-		}
-		return nil
-	}
-	for _, i := range unmatched {
-		rules[i].ID = newPolicyRuleID()
-	}
-	return nil
+	return added, removed, nil
 }

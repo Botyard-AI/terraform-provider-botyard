@@ -421,6 +421,74 @@
         }
       }
     },
+    "/v1/orgs/{org_id}/eval-suites/{eval_suite_id}/definition": {
+      "put": {
+        "tags": [
+          "evaluations"
+        ],
+        "summary": "Upload Eval Suite Definition",
+        "description": "Upload an org suite's definition. Write-once: the same definition again is a no-op.\n\nThe platform stores the definition's canonical JSON under a key it picks\nand sets ``definition_ref``. Only engines whose runner reads a definition\ntake one (409 otherwise); a different definition for a suite that already\nhas one is a 409, and a body that is not a valid v1 definition a 422. A\nbody past the size budgets is a 413; while another definition is being\nuploaded to the same API instance, a 503 to retry.",
+        "operationId": "upload_eval_suite_definition_v1_orgs__org_id__eval_suites__eval_suite_id__definition_put",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "eval_suite_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Eval Suite Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgEvalSuite"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "A suite definition, schema botyard.eval-suite-definition/v1: at most 4194304 bytes and 60000 JSON values and keys. Split a larger dataset into several suites.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvalSuiteDefinitionV1"
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/orgs/{org_id}/eval-runs": {
       "post": {
         "tags": [
@@ -29481,10 +29549,10 @@
     "/v1/orgs/{org_id}/bots/{bot_slug}/tool-policies/try": {
       "post": {
         "tags": [
-          "bot-tool-policies"
+          "Tool policies"
         ],
         "summary": "Try Tool Policy",
-        "description": "Judge sample calls against a draft policy. Nothing is saved.\n\nThe draft is judged by the same evaluator enforcement uses\n(``evaluate_tool_call``), whatever the bot's tools: a draft on an\nunassigned tool still answers, since it shows what the policy would do\nonce assigned.",
+        "description": "Judge a built-in draft, optionally with the current organization policy.\n\nThis is a simulation, not an assignment check or a grant. No writes. Active\norg_members conditions at either level also require member:member.read.",
         "operationId": "try_tool_policy_v1_orgs__org_id__bots__bot_slug__tool_policies_try_post",
         "parameters": [
           {
@@ -29545,13 +29613,80 @@
         }
       }
     },
+    "/v1/orgs/{org_id}/bots/{bot_slug}/mcp-tool-policies/try": {
+      "post": {
+        "tags": [
+          "Tool policies"
+        ],
+        "summary": "Try Bot Mcp Tool Policy",
+        "description": "Judge MCP sample arguments, optionally with this assigned server/tool's policy.\n\nMulti-level requires the exact active assignment. This tests policy logic,\nnot remote availability or schema compatibility. No tool is called. Active\norg_members conditions at either level also require member:member.read.",
+        "operationId": "try_bot_mcp_tool_policy_v1_orgs__org_id__bots__bot_slug__mcp_tool_policies_try_post",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "bot_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BotMcpSamples"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPolicyTryResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/orgs/{org_id}/bots/{bot_slug}/tool-policies/replay": {
       "post": {
         "tags": [
-          "bot-tool-policies"
+          "Tool policies"
         ],
         "summary": "Replay Tool Policy",
-        "description": "Judge this bot's own recent calls of the draft's tool. Nothing is saved.\n\nReads the bot's audit trail for the last ``days`` days (at most 30, and no\nfurther back than the org's plan lets it read audit history), newest\nfirst, up to a fixed cap. ``sudo_exec`` and ``process_start`` calls are\nread from the arguments the tool-call audit stored (``args_json``), and\n``send_email`` from the recipients actually sent to. A call whose stored\narguments are missing, withheld (they held a Runtime Vault secret, or the\nscan failed), cut short or malformed is reported ``unevaluable``, never as\nallowed.",
+        "description": "Judge this bot's recorded built-in calls against a typed draft. No writes.\n\nRequires audit:audit_event.read and, for active org_members conditions,\nmember:member.read. Newest first, at most 500 rows in 30 days, subject to\nplan retention. Missing, withheld, truncated or malformed calls are\nunevaluable, never counted as allowed.",
         "operationId": "replay_tool_policy_v1_orgs__org_id__bots__bot_slug__tool_policies_replay_post",
         "parameters": [
           {
@@ -29590,6 +29725,63 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ToolPolicyReplayResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org_id}/bots/{bot_slug}/mcp-tool-policies/replay": {
+      "post": {
+        "tags": [
+          "Tool policies"
+        ],
+        "summary": "Replay Mcp Tool Policy",
+        "description": "Impact preview is unavailable for all MCP tools. No draft or sample required.\n\nThe audit log holds argument digests only. An unavailable preview is not\nevidence of zero impact. No audit rows are read.",
+        "operationId": "replay_mcp_tool_policy_v1_orgs__org_id__bots__bot_slug__mcp_tool_policies_replay_post",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "bot_slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpReplayUnavailable"
                 }
               }
             }
@@ -29703,7 +29895,7 @@
           "Tool policies"
         ],
         "summary": "Put Bot Builtin Policies",
-        "description": "Save policies atomically. Name each tool only once.\n\nCreate with a null expected_revision; otherwise supply the current revision. GET to refresh the documents.\nOne stale revision fails the entire request with 409 tool_policy_stale.",
+        "description": "Save policies atomically. Name each tool only once.\n\nCreate with a null expected_revision; otherwise supply the current revision. GET to refresh the documents.\nOne stale revision fails the entire request with 409 tool_policy_stale.\n\nUse the rule IDs from GET to edit or reorder rules. For each new rule, send a unique temporary\n`r_<ulid>`. Botyard replaces new IDs. GET after PUT returns the assigned IDs and revision.\nAdding and removing IDs in one write is ambiguous (422). Use separate writes with a GET between them.",
         "operationId": "put_bot_builtin_policies_v1_orgs__org_id__bots__bot_slug__tool_policies_put",
         "parameters": [
           {
@@ -29920,7 +30112,7 @@
           "Tool policies"
         ],
         "summary": "Put Bot Mcp Policies",
-        "description": "Save policies atomically. Name each server and tool pair only once.\n\nCreate with a null expected_revision; otherwise supply the current revision. GET to refresh the documents.\nOne stale revision fails the entire request with 409 tool_policy_stale.",
+        "description": "Save policies atomically. Name each server and tool pair only once.\n\nCreate with a null expected_revision; otherwise supply the current revision. GET to refresh the documents.\nOne stale revision fails the entire request with 409 tool_policy_stale.\n\nUse the rule IDs from GET to edit or reorder rules. For each new rule, send a unique temporary\n`r_<ulid>`. Botyard replaces new IDs. GET after PUT returns the assigned IDs and revision.\nAdding and removing IDs in one write is ambiguous (422). Use separate writes with a GET between them.",
         "operationId": "put_bot_mcp_policies_v1_orgs__org_id__bots__bot_slug__mcp_tool_policies_put",
         "parameters": [
           {
@@ -30098,7 +30290,7 @@
           "org-tool-policies"
         ],
         "summary": "Put Org Tool Policies",
-        "description": "Create or replace org policies, at most one per tool, all-or-nothing.\n\nEach entry replaces the org's whole policy for its tool, and only if it is\nstill the revision the entry names (409 ``tool_policy_stale``). Every\ndocument carries its tool's typed controls. Returns new revisions. Read again for the documents.",
+        "description": "Create or replace org policies, at most one per tool, all-or-nothing.\n\nEach entry replaces the org's whole policy for its tool, and only if it is\nstill the revision the entry names (409 ``tool_policy_stale``). Every\ndocument carries its tool's typed controls. Returns new revisions. Read again for the documents.\n\nUse the rule IDs from GET to edit or reorder rules. For each new rule, send a unique temporary\n`r_<ulid>`. Botyard replaces new IDs. GET after PUT returns the assigned IDs and revision.\nAdding and removing IDs in one write is ambiguous (422). Use separate writes with a GET between them.",
         "operationId": "put_org_tool_policies_v1_orgs__org_id__tool_policies_put",
         "parameters": [
           {
@@ -30184,6 +30376,64 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrgToolPolicyDeleteReceipt"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org_id}/tool-policies/try": {
+      "post": {
+        "tags": [
+          "org-tool-policies"
+        ],
+        "summary": "Try Org Tool Policy",
+        "description": "Judge a built-in organization draft alone. Active org_members needs member:member.read.",
+        "operationId": "try_org_tool_policy_v1_orgs__org_id__tool_policies_try_post",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuiltinSamples"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPolicyTryResponse"
                 }
               }
             }
@@ -30297,7 +30547,7 @@
           "mcp-server-tool-policies"
         ],
         "summary": "Put Mcp Server Tool Policies",
-        "description": "Create or replace server policies, at most one per tool name, all-or-nothing.\n\nThe server must list each tool, with an input schema that fits every\nparameter the document names (422 otherwise). Each entry replaces the\nserver's whole policy for that tool, and only if it is still the revision\nthe entry names (409 ``tool_policy_stale``). Returns new revisions. Read again for the documents.",
+        "description": "Create or replace server policies, at most one per tool name, all-or-nothing.\n\nThe server must list each tool, with an input schema that fits every\nparameter the document names (422 otherwise). Each entry replaces the\nserver's whole policy for that tool, and only if it is still the revision\nthe entry names (409 ``tool_policy_stale``). Returns new revisions. Read again for the documents.\n\nUse the rule IDs from GET to edit or reorder rules. For each new rule, send a unique temporary\n`r_<ulid>`. Botyard replaces new IDs. GET after PUT returns the assigned IDs and revision.\nAdding and removing IDs in one write is ambiguous (422). Use separate writes with a GET between them.",
         "operationId": "put_mcp_server_tool_policies_v1_orgs__org_id__mcp_servers__mcp_server_id__tool_policies_put",
         "parameters": [
           {
@@ -30401,6 +30651,73 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/McpServerToolPolicyDeleteReceipt"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "RFC 9457 Problem Details error response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orgs/{org_id}/mcp-servers/{mcp_server_id}/tool-policies/try": {
+      "post": {
+        "tags": [
+          "mcp-server-tool-policies"
+        ],
+        "summary": "Try Server Tool Policy",
+        "description": "Judge this server draft alone. No remote call or schema check.\n\nActive org_members conditions also require member:member.read.",
+        "operationId": "try_server_tool_policy_v1_orgs__org_id__mcp_servers__mcp_server_id__tool_policies_try_post",
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "mcp_server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Mcp Server Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpSamples"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolPolicyTryResponse"
                 }
               }
             }
@@ -32626,6 +32943,50 @@
         ],
         "title": "AdminClaudeConnectionErasedContent",
         "description": "Typed content for erasing one person's Claude connection (#3947 S2-3).\n\n``user_id`` is the person erased (also the event's target). The counts say\nwhat was deleted; the Claude account itself is personal data and is never\nrecorded here."
+      },
+      "AdminComponentDefaultChangedContent": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "const": "admin.component.default_changed",
+            "title": "Event Type",
+            "default": "admin.component.default_changed"
+          },
+          "component": {
+            "$ref": "#/components/schemas/ComponentName",
+            "description": "Component whose default changed."
+          },
+          "first_default": {
+            "type": "boolean",
+            "title": "First Default",
+            "description": "True if there was no previous default."
+          },
+          "previous_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Version",
+            "description": "Default before the change, if any."
+          },
+          "new_version": {
+            "type": "string",
+            "title": "New Version",
+            "description": "Default selected by this change."
+          }
+        },
+        "type": "object",
+        "required": [
+          "component",
+          "first_default",
+          "new_version"
+        ],
+        "title": "AdminComponentDefaultChangedContent",
+        "description": "An admin changed the default for a component, not the pins of existing bots."
       },
       "AdminCredentialPresetModel": {
         "properties": {
@@ -41000,7 +41361,13 @@
             "$ref": "#/components/schemas/RolloutInitiatedContent"
           },
           {
+            "$ref": "#/components/schemas/RolloutAdvancedContent"
+          },
+          {
             "$ref": "#/components/schemas/RolloutCompletedContent"
+          },
+          {
+            "$ref": "#/components/schemas/RolloutRolledBackContent"
           },
           {
             "$ref": "#/components/schemas/MaintenanceRestartForceAppliedContent"
@@ -41040,6 +41407,9 @@
           },
           {
             "$ref": "#/components/schemas/AdminActionPerformedContent"
+          },
+          {
+            "$ref": "#/components/schemas/AdminComponentDefaultChangedContent"
           },
           {
             "$ref": "#/components/schemas/AdminClaudeConnectionErasedContent"
@@ -41242,6 +41612,7 @@
           "mapping": {
             "admin.action.performed": "#/components/schemas/AdminActionPerformedContent",
             "admin.claude_connection.erased": "#/components/schemas/AdminClaudeConnectionErasedContent",
+            "admin.component.default_changed": "#/components/schemas/AdminComponentDefaultChangedContent",
             "admin.mcp_catalog_entry.updated": "#/components/schemas/AdminMcpCatalogEntryUpdatedContent",
             "admin.mcp_server_tool_policy.created": "#/components/schemas/McpServerToolPolicyCreatedContent",
             "admin.mcp_server_tool_policy.deleted": "#/components/schemas/McpServerToolPolicyDeletedContent",
@@ -41346,8 +41717,10 @@
             "provisioning.eval_run.launched": "#/components/schemas/EvalRunLaunchedContent",
             "provisioning.maintenance_restart.force_applied": "#/components/schemas/MaintenanceRestartForceAppliedContent",
             "provisioning.mcp_server_redeploy.requested": "#/components/schemas/McpServerRedeployRequestedContent",
+            "rollout.advanced": "#/components/schemas/RolloutAdvancedContent",
             "rollout.completed": "#/components/schemas/RolloutCompletedContent",
             "rollout.initiated": "#/components/schemas/RolloutInitiatedContent",
+            "rollout.rolled_back": "#/components/schemas/RolloutRolledBackContent",
             "secrets.exfiltration.blocked": "#/components/schemas/SecretExfiltrationBlockedContent",
             "secrets.exfiltration.detected": "#/components/schemas/SecretExfiltrationDetectedContent",
             "secrets.exfiltration.redacted": "#/components/schemas/SecretExfiltrationRedactedContent",
@@ -41857,7 +42230,9 @@
           "auth.sso.member_provisioned",
           "auth.sso.identity_linked",
           "rollout.initiated",
+          "rollout.advanced",
           "rollout.completed",
+          "rollout.rolled_back",
           "provisioning.maintenance_restart.force_applied",
           "provisioning.mcp_server_redeploy.requested",
           "provisioning.bot_resources.updated",
@@ -41876,6 +42251,7 @@
           "admin.platform_team.granted",
           "admin.platform_team.revoked",
           "admin.action.performed",
+          "admin.component.default_changed",
           "admin.claude_connection.erased",
           "admin.mcp_catalog_entry.updated",
           "authz.mcp_server_access.changed",
@@ -43664,7 +44040,7 @@
               }
             ],
             "title": "Document",
-            "description": "The policy document. Its `tool` names the tool and its `controls` are required. Until v2 writes open, only a document a legacy policy can store exactly is accepted (no rule labels); anything else is refused with 422 `tool_policy_document_not_yet_accepted`.",
+            "description": "The policy document. Its `tool` names the tool and its `controls` are required. Use GET IDs for edits and a unique temporary ID for each new rule. The server replaces new IDs. Read the result with GET.",
             "discriminator": {
               "propertyName": "tool",
               "mapping": {
@@ -46655,7 +47031,7 @@
           },
           "document": {
             "$ref": "#/components/schemas/McpPolicyDocument-Input",
-            "description": "The policy document. Every parameter it names must be in the tool's listed input schema. Until v2 writes open, only a document a legacy policy can store exactly is accepted; anything else is refused with 422 `tool_policy_document_not_yet_accepted`."
+            "description": "The policy document. Every parameter it names must be in the tool's listed input schema. Use GET IDs for edits and a unique temporary ID for each new rule. The server replaces new IDs. Read the result with GET."
           },
           "expected_revision": {
             "anyOf": [
@@ -46788,6 +47164,42 @@
         ],
         "title": "BotMcpPage"
       },
+      "BotMcpPreview": {
+        "properties": {
+          "tool_name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Tool Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "fallback": {
+            "$ref": "#/components/schemas/ToolPolicyFallback"
+          },
+          "document": {
+            "$ref": "#/components/schemas/McpPolicyDocument-Input"
+          },
+          "mcp_server_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mcp Server Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool_name",
+          "enabled",
+          "fallback",
+          "document",
+          "mcp_server_id"
+        ],
+        "title": "BotMcpPreview"
+      },
       "BotMcpPutRequest": {
         "properties": {
           "policies": {
@@ -46807,6 +47219,36 @@
         ],
         "title": "BotMcpPutRequest",
         "description": "Save atomically. Repeat tool names only on different servers."
+      },
+      "BotMcpSamples": {
+        "properties": {
+          "policy": {
+            "$ref": "#/components/schemas/BotMcpPreview"
+          },
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/McpToolCall"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Calls",
+            "description": "Ordered sample arguments for this tool. Each occurrence gets a result; repetitions are allowed. Each sample is limited to 64 KiB of compact JSON. Excessive combined work across samples and active levels returns 422 tool_policy_preview_too_large, never partial results."
+          },
+          "include_inherited": {
+            "type": "boolean",
+            "title": "Include Inherited",
+            "description": "Also judge the current server policy for this exact assigned tool.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "policy",
+          "calls"
+        ],
+        "title": "BotMcpSamples"
       },
       "BotMcpSaveReceipt": {
         "properties": {
@@ -46883,7 +47325,15 @@
             "title": "Tool Name"
           },
           "after": {
-            "$ref": "#/components/schemas/McpToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/McpPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/McpToolPolicy"
+              }
+            ],
+            "title": "After"
           }
         },
         "type": "object",
@@ -46912,7 +47362,15 @@
             "title": "Tool Name"
           },
           "before": {
-            "$ref": "#/components/schemas/McpToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/McpPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/McpToolPolicy"
+              }
+            ],
+            "title": "Before"
           }
         },
         "type": "object",
@@ -46939,6 +47397,14 @@
           "approved": {
             "type": "boolean",
             "title": "Approved"
+          },
+          "removal_rule_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Removal Rule Ids",
+            "description": "Requested rule IDs. Only an approval removes them. The request event identifies their tools and lists."
           }
         },
         "type": "object",
@@ -46990,10 +47456,26 @@
             "title": "Tool Name"
           },
           "before": {
-            "$ref": "#/components/schemas/McpToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/McpPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/McpToolPolicy"
+              }
+            ],
+            "title": "Before"
           },
           "after": {
-            "$ref": "#/components/schemas/McpToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/McpPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/McpToolPolicy"
+              }
+            ],
+            "title": "After"
           }
         },
         "type": "object",
@@ -51139,7 +51621,15 @@
             "$ref": "#/components/schemas/PolicedTool"
           },
           "after": {
-            "$ref": "#/components/schemas/ToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuiltinPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPolicy"
+              }
+            ],
+            "title": "After"
           }
         },
         "type": "object",
@@ -51162,7 +51652,15 @@
             "$ref": "#/components/schemas/PolicedTool"
           },
           "before": {
-            "$ref": "#/components/schemas/ToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuiltinPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPolicy"
+              }
+            ],
+            "title": "Before"
           }
         },
         "type": "object",
@@ -51210,10 +51708,26 @@
             "$ref": "#/components/schemas/PolicedTool"
           },
           "before": {
-            "$ref": "#/components/schemas/ToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuiltinPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPolicy"
+              }
+            ],
+            "title": "Before"
           },
           "after": {
-            "$ref": "#/components/schemas/ToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuiltinPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPolicy"
+              }
+            ],
+            "title": "After"
           },
           "approval_request_id": {
             "anyOf": [
@@ -52572,6 +53086,131 @@
         ],
         "title": "BuiltInPricedToolUsage",
         "description": "The priced calls of one platform tool: image generation or web search."
+      },
+      "BuiltinPolicy": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "fallback": {
+            "$ref": "#/components/schemas/ToolPolicyFallback"
+          },
+          "rules": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SendEmailPolicyDocument-Output"
+              },
+              {
+                "$ref": "#/components/schemas/SudoExecPolicyDocument-Output"
+              },
+              {
+                "$ref": "#/components/schemas/ProcessStartPolicyDocument-Output"
+              }
+            ],
+            "title": "Rules",
+            "discriminator": {
+              "propertyName": "tool",
+              "mapping": {
+                "process_start": "#/components/schemas/ProcessStartPolicyDocument-Output",
+                "send_email": "#/components/schemas/SendEmailPolicyDocument-Output",
+                "sudo_exec": "#/components/schemas/SudoExecPolicyDocument-Output"
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled",
+          "fallback",
+          "rules"
+        ],
+        "title": "BuiltinPolicy"
+      },
+      "BuiltinPreview": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "fallback": {
+            "$ref": "#/components/schemas/ToolPolicyFallback"
+          },
+          "document": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SendEmailPolicyDocument-Input"
+              },
+              {
+                "$ref": "#/components/schemas/SudoExecPolicyDocument-Input"
+              },
+              {
+                "$ref": "#/components/schemas/ProcessStartPolicyDocument-Input"
+              }
+            ],
+            "title": "Document",
+            "discriminator": {
+              "propertyName": "tool",
+              "mapping": {
+                "process_start": "#/components/schemas/ProcessStartPolicyDocument-Input",
+                "send_email": "#/components/schemas/SendEmailPolicyDocument-Input",
+                "sudo_exec": "#/components/schemas/SudoExecPolicyDocument-Input"
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled",
+          "fallback",
+          "document"
+        ],
+        "title": "BuiltinPreview",
+        "description": "The complete draft for one built-in tool, without a write precondition."
+      },
+      "BuiltinSamples": {
+        "properties": {
+          "policy": {
+            "$ref": "#/components/schemas/BuiltinPreview"
+          },
+          "calls": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/SendEmailCall"
+                },
+                {
+                  "$ref": "#/components/schemas/SudoExecCall"
+                },
+                {
+                  "$ref": "#/components/schemas/ProcessStartCall"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "tool",
+                "mapping": {
+                  "process_start": "#/components/schemas/ProcessStartCall",
+                  "send_email": "#/components/schemas/SendEmailCall",
+                  "sudo_exec": "#/components/schemas/SudoExecCall"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Calls",
+            "description": "Ordered samples for the draft's tool. Repetitions each yield a result. At most 50 recipients across To, Cc and Bcc per email. Each sample is limited to 64 KiB of compact JSON. Excessive combined work across samples and active levels returns 422 tool_policy_preview_too_large, never partial results."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "policy",
+          "calls"
+        ],
+        "title": "BuiltinSamples"
       },
       "BuiltinToolPolicyGrant": {
         "properties": {
@@ -66814,6 +67453,22 @@
         ],
         "title": "CursorPaginatedResponse[ConversationFileResponse]"
       },
+      "DecisionCause": {
+        "type": "string",
+        "enum": [
+          "never",
+          "block_rule",
+          "block_rule_unknown",
+          "ask_rule",
+          "facts_incomplete",
+          "limit",
+          "default",
+          "allow_rule",
+          "allow_exempt"
+        ],
+        "title": "DecisionCause",
+        "description": "Why one part of a call got its verdict."
+      },
       "DeleteMessagesCommand": {
         "properties": {
           "kind": {
@@ -71540,11 +72195,8 @@
             "$ref": "#/components/schemas/EvalTaskKind"
           },
           "engine": {
-            "type": "string",
-            "maxLength": 64,
-            "minLength": 1,
-            "title": "Engine",
-            "description": "e.g. harbor or inspect."
+            "$ref": "#/components/schemas/EvalSuiteEngine",
+            "description": "How the runner loads the suite's tasks."
           },
           "dataset_name": {
             "type": "string",
@@ -71557,19 +72209,6 @@
             "maxLength": 64,
             "minLength": 1,
             "title": "Dataset Version"
-          },
-          "definition_ref": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 1024
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Definition Ref",
-            "description": "Object-storage key of an uploaded definition, when there is one."
           },
           "task_count": {
             "anyOf": [
@@ -71596,7 +72235,16 @@
           "dataset_version"
         ],
         "title": "EvalSuiteCreate",
-        "description": "An org-owned suite definition. Catalogue entries are seeded by the platform."
+        "description": "An org-owned suite definition. Catalogue entries are seeded by the platform.\n\nThere is no ``definition_ref`` here. That object-storage key is minted by\nthe platform when a definition is uploaded, and a loader will dereference\nit with the runner's credentials. A key the caller chose could name another\norg's object, so a request that supplies one is refused."
+      },
+      "EvalSuiteEngine": {
+        "type": "string",
+        "enum": [
+          "harbor",
+          "botyard"
+        ],
+        "title": "EvalSuiteEngine",
+        "description": "The engines an org may author a suite for: those the runner can load.\n\n``harbor``\n  A Harbor dataset, resolved by ``dataset_name`` and ``dataset_version``\n  through the Harbor registry.\n``botyard``\n  Compaction cases the org uploads as the suite's definition\n  (``PUT /orgs/{org}/eval-suites/{suite}/definition``). ``dataset_name``\n  and ``dataset_version`` only label it.\n\nA member is added together with the runner's loader for it, never before,\nso no stored suite names an engine nothing can run. Stored suites keep a\nplain string, so the read models (and platform catalogue rows) are not\nnarrowed by this list."
       },
       "EvalSuiteFilterField": {
         "type": "string",
@@ -71787,7 +72435,7 @@
             }
           },
           "decision": {
-            "$ref": "#/components/schemas/ToolPolicyDecision",
+            "$ref": "#/components/schemas/PreviewDecision",
             "description": "Allow, block or ask, and why."
           }
         },
@@ -83892,6 +84540,28 @@
         "title": "McpPodHostMode",
         "description": "How Botyard sets the HTTP ``Host`` when connecting to an in-cluster MCP pod.\n\nThis is a fixed property of the server's HTTP framework, declared as\nconfiguration (like ``port``) rather than discovered at runtime:\n\n* ``natural`` \u2014 send the pod's in-cluster Service FQDN as ``Host`` (httpx's\n  default). Correct for the MCP Python SDK / uvx, Node/npx, and every\n  first-party ``ghcr.io/botyard-ai/*`` wrapper image. The default.\n* ``pod_localhost`` \u2014 send ``Host: localhost:<port>``. Required by servers\n  that enforce DNS-rebinding host allowlists (``mark3labs/mcp-go``, e.g.\n  ``grafana/mcp-grafana``), which reject the Service FQDN with\n  ``403 forbidden: host not allowed``. Sending it to a server that does not\n  want it (Python SDK) instead breaks the handshake with ``Session\n  terminated`` (the server's ``307`` echoes the forged Host back to the\n  client's own localhost).\n\nOnly meaningful for ``runtime_kind=container_image``; ignored for\n``managed_remote`` (the vendor host is always preserved)."
       },
+      "McpPolicy": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "fallback": {
+            "$ref": "#/components/schemas/McpToolPolicyFallback"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/McpPolicyDocument-Output"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled",
+          "fallback",
+          "rules"
+        ],
+        "title": "McpPolicy"
+      },
       "McpPolicyDocument-Input": {
         "properties": {
           "v": {
@@ -83986,6 +84656,84 @@
         "title": "McpPolicyDocument",
         "description": "An MCP tool's policy: no ``tool`` (the row names it) and no controls.\n\nAn allow rule may have no conditions here: MCP reads allow rules in a closed\nworld, so it allows exactly a call with no arguments."
       },
+      "McpPolicyTarget": {
+        "properties": {
+          "mcp_server_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mcp Server Id",
+            "description": "The server instance ID."
+          },
+          "tool_name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Tool Name",
+            "description": "The raw tool name on this server."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mcp_server_id",
+          "tool_name"
+        ],
+        "title": "McpPolicyTarget",
+        "description": "One bot-level policy on a custom tool, not the server's own policy."
+      },
+      "McpPreview": {
+        "properties": {
+          "tool_name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Tool Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "fallback": {
+            "$ref": "#/components/schemas/ToolPolicyFallback"
+          },
+          "document": {
+            "$ref": "#/components/schemas/McpPolicyDocument-Input"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool_name",
+          "enabled",
+          "fallback",
+          "document"
+        ],
+        "title": "McpPreview",
+        "description": "One server tool's draft. Use the original name, not a runtime prefix."
+      },
+      "McpReplayUnavailable": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "not_available",
+            "title": "Kind"
+          },
+          "reason": {
+            "type": "string",
+            "const": "arguments_digest_only",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "reason"
+        ],
+        "title": "McpReplayUnavailable",
+        "description": "MCP audit stores a digest, not replayable arguments. No impact estimate is possible."
+      },
       "McpResultFileStored": {
         "properties": {
           "mcp_result_file_id": {
@@ -84027,6 +84775,30 @@
           "expires_at"
         ],
         "title": "McpResultFileStored"
+      },
+      "McpSamples": {
+        "properties": {
+          "policy": {
+            "$ref": "#/components/schemas/McpPreview"
+          },
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/McpToolCall"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Calls",
+            "description": "Ordered sample arguments for this tool. Each occurrence gets a result; repetitions are allowed. Each sample is limited to 64 KiB of compact JSON. Excessive combined work across samples and active levels returns 422 tool_policy_preview_too_large, never partial results."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "policy",
+          "calls"
+        ],
+        "title": "McpSamples"
       },
       "McpServerAccess": {
         "type": "string",
@@ -84717,7 +85489,15 @@
             "title": "Tool Name"
           },
           "after": {
-            "$ref": "#/components/schemas/McpToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/McpPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/McpToolPolicy"
+              }
+            ],
+            "title": "After"
           }
         },
         "type": "object",
@@ -84839,7 +85619,15 @@
             "title": "Tool Name"
           },
           "before": {
-            "$ref": "#/components/schemas/McpToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/McpPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/McpToolPolicy"
+              }
+            ],
+            "title": "Before"
           }
         },
         "type": "object",
@@ -85034,10 +85822,26 @@
             "title": "Tool Name"
           },
           "before": {
-            "$ref": "#/components/schemas/McpToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/McpPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/McpToolPolicy"
+              }
+            ],
+            "title": "Before"
           },
           "after": {
-            "$ref": "#/components/schemas/McpToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/McpPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/McpToolPolicy"
+              }
+            ],
+            "title": "After"
           }
         },
         "type": "object",
@@ -85070,7 +85874,7 @@
           },
           "document": {
             "$ref": "#/components/schemas/McpPolicyDocument-Input",
-            "description": "The policy document. Every parameter it names must be in the tool's listed input schema. Until v2 writes open, only a document a legacy policy can store exactly is accepted; anything else is refused with 422 `tool_policy_document_not_yet_accepted`."
+            "description": "The policy document. Every parameter it names must be in the tool's listed input schema. Use GET IDs for edits and a unique temporary ID for each new rule. The server replaces new IDs. Read the result with GET."
           },
           "expected_revision": {
             "anyOf": [
@@ -85521,6 +86325,31 @@
         "title": "McpToolArgument",
         "description": "One argument of an MCP server tool call, as its approval card shows it.\n\nNeither the argument's name nor any key inside its value sits in key\nposition: a server is free to name an argument ``api_key`` (or nest a\n``{\"Authorization\": ...}`` object), and OpenClaw's redactor masks by key\nname, so a map would come back to the bot corrupted. The name is data and\nthe value is its canonical JSON text, exactly what the card prints."
       },
+      "McpToolCall": {
+        "properties": {
+          "tool_name": {
+            "type": "string",
+            "title": "Tool Name",
+            "description": "The tool's name on its server."
+          },
+          "arguments": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue-Input"
+            },
+            "type": "object",
+            "title": "Arguments",
+            "description": "The call's arguments."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool_name",
+          "arguments"
+        ],
+        "title": "McpToolCall",
+        "description": "One call of an MCP server tool, as the gateway has it."
+      },
       "McpToolParameterRules": {
         "properties": {
           "parameter_sets": {
@@ -85593,6 +86422,9 @@
           "unmatched",
           "stale",
           "ask_rule",
+          "block_rule",
+          "block_rule_unknown",
+          "facts_incomplete",
           "paused"
         ],
         "title": "McpToolPolicyOutcome",
@@ -94175,7 +95007,15 @@
             "$ref": "#/components/schemas/PolicedTool"
           },
           "after": {
-            "$ref": "#/components/schemas/ToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuiltinPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPolicy"
+              }
+            ],
+            "title": "After"
           }
         },
         "type": "object",
@@ -94285,7 +95125,15 @@
             "$ref": "#/components/schemas/PolicedTool"
           },
           "before": {
-            "$ref": "#/components/schemas/ToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuiltinPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPolicy"
+              }
+            ],
+            "title": "Before"
           }
         },
         "type": "object",
@@ -94470,10 +95318,26 @@
             "$ref": "#/components/schemas/PolicedTool"
           },
           "before": {
-            "$ref": "#/components/schemas/ToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuiltinPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPolicy"
+              }
+            ],
+            "title": "Before"
           },
           "after": {
-            "$ref": "#/components/schemas/ToolPolicy"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuiltinPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/ToolPolicy"
+              }
+            ],
+            "title": "After"
           }
         },
         "type": "object",
@@ -94509,7 +95373,7 @@
               }
             ],
             "title": "Document",
-            "description": "The policy document. Its `tool` names the tool and its `controls` are required. Until v2 writes open, only a document a legacy policy can store exactly is accepted (no rule labels); anything else is refused with 422 `tool_policy_document_not_yet_accepted`.",
+            "description": "The policy document. Its `tool` names the tool and its `controls` are required. Use GET IDs for edits and a unique temporary ID for each new rule. The server replaces new IDs. Read the result with GET.",
             "discriminator": {
               "propertyName": "tool",
               "mapping": {
@@ -100267,6 +101131,80 @@
         "title": "PolicyLevel",
         "description": "Where a tool policy is set. Declared from the broadest to the narrowest."
       },
+      "PolicyRemoval": {
+        "properties": {
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolicedTool"
+              },
+              {
+                "$ref": "#/components/schemas/McpPolicyTarget"
+              }
+            ],
+            "title": "Target",
+            "description": "The bot policy to change."
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Revision",
+            "description": "The policy revision shown on the card."
+          },
+          "fallback": {
+            "$ref": "#/components/schemas/ToolPolicyFallback",
+            "description": "The default that stays in force."
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyRuleSnapshot"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Rules",
+            "description": "The rules to remove in policy order."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "target",
+          "expected_revision",
+          "fallback",
+          "rules"
+        ],
+        "title": "PolicyRemoval",
+        "description": "What a person sees and authorizes. Never accepted as tool input."
+      },
+      "PolicyRuleSnapshot": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "pattern": "^r_[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+            "title": "Rule Id",
+            "description": "The stable rule ID in this policy."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RuleKind",
+            "description": "The list this rule belongs to."
+          },
+          "rule_json": {
+            "type": "string",
+            "title": "Rule Json",
+            "description": "Complete rule, including the ID, label and conditions, as canonical JSON text."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rule_id",
+          "kind",
+          "rule_json"
+        ],
+        "title": "PolicyRuleSnapshot",
+        "description": "One entire rule, with an explicit ID for lookup and audit."
+      },
       "PortalSessionResponse": {
         "properties": {
           "portal_url": {
@@ -100471,6 +101409,157 @@
         ],
         "title": "Presence",
         "description": "What a condition does when its path is missing or its value is ``null`` (design \u00a72.3).\n\nThese are today's MCP semantics, kept exactly. The first two are for allow\nrules, the last two for ask and block rules."
+      },
+      "PreviewDecision": {
+        "properties": {
+          "verdict": {
+            "$ref": "#/components/schemas/ToolPolicyVerdict"
+          },
+          "matched_rule_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Rule Id",
+            "description": "The deciding level's decisive rule, if any."
+          },
+          "asked_by_rule": {
+            "type": "boolean",
+            "title": "Asked By Rule",
+            "description": "True for an ask requiring one-time approval at any asking level."
+          },
+          "deciding_level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolicyLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Broadest block or ask, otherwise most specific active allow. Null when all are paused."
+          },
+          "asking_levels": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyLevel"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Asking Levels",
+            "description": "Each asking level once, broadest first, including asks overruled by a block."
+          },
+          "levels": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/PreviewJudgement"
+                },
+                {
+                  "$ref": "#/components/schemas/PreviewPaused"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "judged": "#/components/schemas/PreviewJudgement",
+                  "paused": "#/components/schemas/PreviewPaused"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Levels",
+            "description": "One result per present level, broadest first. The draft replaces the target level."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "verdict",
+          "matched_rule_id",
+          "asked_by_rule",
+          "deciding_level",
+          "asking_levels",
+          "levels"
+        ],
+        "title": "PreviewDecision",
+        "description": "Strictest verdict. Block wins over ask; even overruled asking levels are shown."
+      },
+      "PreviewJudgement": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "judged",
+            "title": "Kind"
+          },
+          "level": {
+            "$ref": "#/components/schemas/PolicyLevel"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/ToolPolicyVerdict"
+          },
+          "matched_rule_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Rule Id",
+            "description": "Decisive rule ID, null for a control, limit or fallback."
+          },
+          "asked_by_rule": {
+            "type": "boolean",
+            "title": "Asked By Rule"
+          },
+          "cause": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionCause"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "level",
+          "verdict",
+          "matched_rule_id",
+          "asked_by_rule",
+          "cause"
+        ],
+        "title": "PreviewJudgement"
+      },
+      "PreviewPaused": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "paused",
+            "title": "Kind"
+          },
+          "level": {
+            "$ref": "#/components/schemas/PolicyLevel"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "level"
+        ],
+        "title": "PreviewPaused"
       },
       "Previews": {
         "properties": {
@@ -105110,6 +106199,56 @@
         "title": "RevokedWorkloadIdentity",
         "description": "A revoked workload identity. Revocation is final."
       },
+      "RolloutAdvancedContent": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "const": "rollout.advanced",
+            "title": "Event Type",
+            "default": "rollout.advanced"
+          },
+          "rollout_id": {
+            "type": "string",
+            "title": "Rollout Id",
+            "description": "Rollout whose batch advanced"
+          },
+          "component": {
+            "$ref": "#/components/schemas/ComponentName",
+            "description": "Component being rolled out"
+          },
+          "target_version": {
+            "type": "string",
+            "title": "Target Version",
+            "description": "Desired version for this batch"
+          },
+          "batch": {
+            "type": "integer",
+            "title": "Batch",
+            "description": "Batch number after advancement"
+          },
+          "completed_bots": {
+            "type": "integer",
+            "title": "Completed Bots",
+            "description": "Cumulative rollout progress after this batch"
+          },
+          "total_bots": {
+            "type": "integer",
+            "title": "Total Bots",
+            "description": "Original rollout target count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rollout_id",
+          "component",
+          "target_version",
+          "batch",
+          "completed_bots",
+          "total_bots"
+        ],
+        "title": "RolloutAdvancedContent",
+        "description": "One non-final batch of desired version updates, not runtime adoption."
+      },
       "RolloutCompletedContent": {
         "properties": {
           "event_type": {
@@ -105406,6 +106545,57 @@
         ],
         "title": "RolloutResponse",
         "description": "Rollout status and progress."
+      },
+      "RolloutRolledBackContent": {
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "const": "rollout.rolled_back",
+            "title": "Event Type",
+            "default": "rollout.rolled_back"
+          },
+          "rollout_id": {
+            "type": "string",
+            "title": "Rollout Id",
+            "description": "Rollout that was rolled back"
+          },
+          "component": {
+            "$ref": "#/components/schemas/ComponentName",
+            "description": "Component rolled back"
+          },
+          "target_version": {
+            "type": "string",
+            "title": "Target Version",
+            "description": "Rollout target being reverted"
+          },
+          "previous_version": {
+            "type": "string",
+            "title": "Previous Version",
+            "description": "Desired version restored by the rollback"
+          },
+          "updated_bots": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated Bots",
+            "description": "Pins updated, if the driver reported a count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rollout_id",
+          "component",
+          "target_version",
+          "previous_version"
+        ],
+        "title": "RolloutRolledBackContent",
+        "description": "A successful rollback to the rollout's previous desired version."
       },
       "RolloutStatus": {
         "type": "string",
@@ -106191,7 +107381,7 @@
           "id": {
             "type": "string",
             "title": "Id",
-            "description": "r_<ulid>, assigned by the server and kept across edits."
+            "description": "Required r_<ulid>, unique across this document. Send a distinct temporary ID for each new rule. The server replaces unknown IDs; GET after PUT for authoritative IDs and revision. Keep known IDs on edits and reorders. Do not add and remove IDs in the same write (422)."
           },
           "when": {
             "items": {
@@ -106231,7 +107421,7 @@
           "id": {
             "type": "string",
             "title": "Id",
-            "description": "r_<ulid>, assigned by the server and kept across edits."
+            "description": "Required r_<ulid>, unique across this document. Send a distinct temporary ID for each new rule. The server replaces unknown IDs; GET after PUT for authoritative IDs and revision. Keep known IDs on edits and reorders. Do not add and remove IDs in the same write (422)."
           },
           "when": {
             "items": {
@@ -106265,6 +107455,16 @@
         ],
         "title": "Rule",
         "description": "Every condition holds (AND). Rules in one list are OR'ed."
+      },
+      "RuleKind": {
+        "type": "string",
+        "enum": [
+          "block",
+          "ask",
+          "allow"
+        ],
+        "title": "RuleKind",
+        "description": "Which list of a policy document a rule sits in; it decides what UNKNOWN does."
       },
       "RunAction": {
         "properties": {
@@ -119648,86 +120848,6 @@
         "title": "ToolPolicy",
         "description": "One bot's policy for one tool, as the evaluator needs it."
       },
-      "ToolPolicyDecision": {
-        "properties": {
-          "verdict": {
-            "$ref": "#/components/schemas/ToolPolicyVerdict",
-            "description": "Allow, block, or ask a human first."
-          },
-          "reason": {
-            "type": "string",
-            "title": "Reason",
-            "description": "Why, in one sentence a person can act on."
-          },
-          "subjects": {
-            "items": {
-              "$ref": "#/components/schemas/ToolPolicySubjectOutcome"
-            },
-            "type": "array",
-            "title": "Subjects",
-            "description": "Per-recipient or per-command detail."
-          },
-          "asked_by_rule": {
-            "type": "boolean",
-            "title": "Asked By Rule",
-            "description": "The call asks because of an ask rule (or because the ask rules could not rule it out). Approving it can only be once: an added allow rule would not stop the ask.",
-            "default": false
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "verdict",
-          "reason"
-        ],
-        "title": "ToolPolicyDecision",
-        "description": "The evaluator's answer for one call."
-      },
-      "ToolPolicyDraft": {
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "title": "Enabled",
-            "description": "False switches the policy off: every call is allowed."
-          },
-          "fallback": {
-            "$ref": "#/components/schemas/ToolPolicyFallback",
-            "description": "What a call no rule allows gets: blocked, a human is asked first, or allowed. `allow` is for a policy whose ask rules name the only calls to stop."
-          },
-          "rules": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/EmailRecipientPolicy"
-              },
-              {
-                "$ref": "#/components/schemas/SudoCommandPolicy"
-              },
-              {
-                "$ref": "#/components/schemas/ProcessStartPolicy"
-              }
-            ],
-            "title": "Rules",
-            "description": "The tool's rules. Their `tool` names the tool the policy limits. For `process_start`, naming a variable in `allowed_env_names` lets every allowed program read a value the bot controls; name only variables that are plain data to all of them, such as an API key.",
-            "discriminator": {
-              "propertyName": "tool",
-              "mapping": {
-                "process_start": "#/components/schemas/ProcessStartPolicy",
-                "send_email": "#/components/schemas/EmailRecipientPolicy",
-                "sudo_exec": "#/components/schemas/SudoCommandPolicy"
-              }
-            }
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "enabled",
-          "fallback",
-          "rules"
-        ],
-        "title": "ToolPolicyDraft",
-        "description": "A policy as a person writes it: what to store, or what to try out."
-      },
       "ToolPolicyFallback": {
         "type": "string",
         "enum": [
@@ -119777,11 +120897,20 @@
             "maxItems": 3,
             "title": "Builtin Policies",
             "description": "Per built-in tool (send_email, sudo_exec, process_start), the change approving makes to its policy, at the revision the bot asked against."
+          },
+          "removals": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyRemoval"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Removals",
+            "description": "The exact bot rules the person is asked to remove."
           }
         },
         "type": "object",
         "title": "ToolPolicyGrantApprovalDetails",
-        "description": "``tool_policy.grant`` \u2014 what approving adds to each tool's policy (PlatDev #6221, #7018)."
+        "description": "``tool_policy.grant`` \u2014 what approving changes in each tool's policy (PlatDev #6221, #7018)."
       },
       "ToolPolicyGrantApprovalPayload": {
         "properties": {
@@ -119816,12 +120945,21 @@
             "maxItems": 3,
             "title": "Builtin Policies",
             "description": "Built-in tools (send_email, sudo_exec, process_start): one change per tool, in tool order; a tool at most once."
+          },
+          "removals": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyRemoval"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Removals",
+            "description": "Bot rules to remove instead of adding access."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "ToolPolicyGrantApprovalPayload",
-        "description": "The payload of a ``tool_policy.grant`` approval: what approving adds, per tool.\n\nMCP server tools in ``policies``, built-in typed tools in\n``builtin_policies`` (PlatDev #7018); at least one entry and at most\n:data:`MAX_GRANT_POLICIES` in all."
+        "description": "The payload of a ``tool_policy.grant`` approval: what approving changes, per tool.\n\nMCP server tools in ``policies``, built-in typed tools in\n``builtin_policies`` (PlatDev #7018); at least one entry and at most\n:data:`MAX_GRANT_POLICIES` in all."
       },
       "ToolPolicyGrantCreate": {
         "properties": {
@@ -119921,8 +121059,8 @@
       "ToolPolicyReplayRequest": {
         "properties": {
           "policy": {
-            "$ref": "#/components/schemas/ToolPolicyDraft",
-            "description": "The draft to judge past calls against."
+            "$ref": "#/components/schemas/BuiltinPreview",
+            "description": "The typed draft to judge past calls against."
           },
           "days": {
             "type": "integer",
@@ -119939,7 +121077,7 @@
           "policy"
         ],
         "title": "ToolPolicyReplayRequest",
-        "description": "Judge the bot's own past calls of the draft's tool. Nothing is saved."
+        "description": "Judge the bot's own past calls of the draft's tool. Nothing is saved.\n\nExcessive combined evaluation work returns 422 tool_policy_preview_too_large\nrather than partial results. Try a shorter window or a simpler draft."
       },
       "ToolPolicyReplayResponse": {
         "properties": {
@@ -120010,8 +121148,9 @@
               }
             },
             "type": "array",
+            "maxItems": 500,
             "title": "Results",
-            "description": "Past calls, newest first."
+            "description": "One result per recorded call, newest first. Repeated calls are judged separately."
           }
         },
         "type": "object",
@@ -120132,39 +121271,10 @@
         "title": "ToolPolicySettingsUpdate",
         "description": "The bot's tool-policy settings, replaced whole."
       },
-      "ToolPolicySubjectOutcome": {
-        "properties": {
-          "subject": {
-            "type": "string",
-            "title": "Subject",
-            "description": "What was judged, e.g. an address or a command line."
-          },
-          "allowed": {
-            "type": "boolean",
-            "title": "Allowed",
-            "description": "Whether a rule allows it."
-          },
-          "reason": {
-            "type": "string",
-            "title": "Reason",
-            "description": "Why, in words a person can act on."
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "subject",
-          "allowed",
-          "reason"
-        ],
-        "title": "ToolPolicySubjectOutcome",
-        "description": "How one part of a call fared: a recipient, or the command."
-      },
       "ToolPolicyTryRequest": {
         "properties": {
           "policy": {
-            "$ref": "#/components/schemas/ToolPolicyDraft",
-            "description": "The draft to judge the calls against."
+            "$ref": "#/components/schemas/BuiltinPreview"
           },
           "calls": {
             "items": {
@@ -120192,7 +121302,13 @@
             "maxItems": 20,
             "minItems": 1,
             "title": "Calls",
-            "description": "Sample calls, each of the policy's tool. Judged in order."
+            "description": "Ordered samples for the draft's tool. Repetitions each yield a result. At most 50 recipients across To, Cc and Bcc per email. Each sample is limited to 64 KiB of compact JSON. Excessive combined work across samples and active levels returns 422 tool_policy_preview_too_large, never partial results."
+          },
+          "include_inherited": {
+            "type": "boolean",
+            "title": "Include Inherited",
+            "description": "Also judge the organization's current policy for this tool.",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -120201,8 +121317,7 @@
           "policy",
           "calls"
         ],
-        "title": "ToolPolicyTryRequest",
-        "description": "Judge sample calls against a draft policy. Nothing is saved."
+        "title": "ToolPolicyTryRequest"
       },
       "ToolPolicyTryResponse": {
         "properties": {
@@ -120211,54 +121326,31 @@
               "$ref": "#/components/schemas/ToolPolicyTryResult"
             },
             "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
             "title": "Results",
-            "description": "One result per sample call."
+            "description": "One answer per input occurrence in submission order, without echoing arguments."
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "results"
         ],
-        "title": "ToolPolicyTryResponse",
-        "description": "The draft's answers, one per sample call, in request order."
+        "title": "ToolPolicyTryResponse"
       },
       "ToolPolicyTryResult": {
         "properties": {
-          "call": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/SendEmailCall"
-              },
-              {
-                "$ref": "#/components/schemas/SudoExecCall"
-              },
-              {
-                "$ref": "#/components/schemas/ProcessStartCall"
-              }
-            ],
-            "title": "Call",
-            "description": "The sample call, as judged.",
-            "discriminator": {
-              "propertyName": "tool",
-              "mapping": {
-                "process_start": "#/components/schemas/ProcessStartCall",
-                "send_email": "#/components/schemas/SendEmailCall",
-                "sudo_exec": "#/components/schemas/SudoExecCall"
-              }
-            }
-          },
           "decision": {
-            "$ref": "#/components/schemas/ToolPolicyDecision",
-            "description": "Allow, block or ask, and why."
+            "$ref": "#/components/schemas/PreviewDecision"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
-          "call",
           "decision"
         ],
-        "title": "ToolPolicyTryResult",
-        "description": "The draft's answer for one sample call."
+        "title": "ToolPolicyTryResult"
       },
       "ToolPolicyVerdict": {
         "type": "string",
@@ -129636,6 +130728,833 @@
         ],
         "title": "VaultSecretField",
         "type": "object"
+      },
+      "EvalSuiteDefinitionV1AssistantText": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "text",
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 1000000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "AssistantText",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1AssistantTurn": {
+        "additionalProperties": false,
+        "description": "One completed turn of the subject: its text and tool calls, in order.",
+        "properties": {
+          "kind": {
+            "const": "assistant_turn",
+            "title": "Kind",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "text": "#/components/schemas/EvalSuiteDefinitionV1AssistantText",
+                  "tool_call": "#/components/schemas/EvalSuiteDefinitionV1ToolCall"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/EvalSuiteDefinitionV1AssistantText"
+                },
+                {
+                  "$ref": "#/components/schemas/EvalSuiteDefinitionV1ToolCall"
+                }
+              ]
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "steps"
+        ],
+        "title": "AssistantTurn",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1AtomRecall": {
+        "additionalProperties": false,
+        "description": "The atoms the last requested compaction's summary must still hold.\n\nScored with no model: the share of ``atoms`` found verbatim (a\ncase-sensitive substring) in the summary the platform recorded for the\ncase's last requested compaction. A summary-only retention metric, labelled\nas its own: not Compact-Bench's published E2 recall, which grades what the\nmodel can still answer, and not a parity number with it. Only a case that\nrequests compaction can carry it (:class:`Case`): with none there is no\nsummary of the case's own to read.",
+        "properties": {
+          "kind": {
+            "const": "atom_recall",
+            "title": "Kind",
+            "type": "string"
+          },
+          "atoms": {
+            "items": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Atoms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "atoms"
+        ],
+        "title": "AtomRecall",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1Attribution": {
+        "additionalProperties": false,
+        "description": "Where a converted dataset came from, for the methods sheet and its licence.",
+        "properties": {
+          "source": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "pattern": "^https://\\S{1,2000}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "Optional; defaults to null."
+          },
+          "license": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "License",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision",
+            "description": "Optional; defaults to null."
+          }
+        },
+        "required": [
+          "source",
+          "license"
+        ],
+        "title": "Attribution",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1BotSpeaker": {
+        "additionalProperties": false,
+        "description": "A peer bot that said a seeded message. Never an id: the platform mints those.",
+        "properties": {
+          "actor_type": {
+            "const": "bot",
+            "title": "Actor Type",
+            "type": "string"
+          },
+          "name": {
+            "description": "Display name, rendered into the identity block.",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "bot_slug": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The peer bot's slug, if it has one. Optional; defaults to null.",
+            "title": "Bot Slug"
+          }
+        },
+        "required": [
+          "actor_type",
+          "name"
+        ],
+        "title": "BotSpeaker",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1Case": {
+        "additionalProperties": false,
+        "description": "One sample: seed, compact as requested, then check.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/EvalSuiteDefinitionV1Segment"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Segments",
+            "type": "array"
+          },
+          "compaction": {
+            "discriminator": {
+              "mapping": {
+                "none": "#/components/schemas/EvalSuiteDefinitionV1CompactionNone",
+                "requested": "#/components/schemas/EvalSuiteDefinitionV1CompactionRequested"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EvalSuiteDefinitionV1CompactionNone"
+              },
+              {
+                "$ref": "#/components/schemas/EvalSuiteDefinitionV1CompactionRequested"
+              }
+            ],
+            "title": "Compaction"
+          },
+          "check": {
+            "discriminator": {
+              "mapping": {
+                "atom_recall": "#/components/schemas/EvalSuiteDefinitionV1AtomRecall",
+                "continuation": "#/components/schemas/EvalSuiteDefinitionV1Continuation",
+                "probes": "#/components/schemas/EvalSuiteDefinitionV1Probes"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EvalSuiteDefinitionV1Probes"
+              },
+              {
+                "$ref": "#/components/schemas/EvalSuiteDefinitionV1Continuation"
+              },
+              {
+                "$ref": "#/components/schemas/EvalSuiteDefinitionV1AtomRecall"
+              }
+            ],
+            "title": "Check"
+          }
+        },
+        "required": [
+          "id",
+          "segments",
+          "compaction",
+          "check"
+        ],
+        "title": "Case",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1CompactionNone": {
+        "additionalProperties": false,
+        "description": "No requested compaction: the probes read the seeded history as automatic compaction left it.",
+        "properties": {
+          "kind": {
+            "const": "none",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "CompactionNone",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1CompactionRequested": {
+        "additionalProperties": false,
+        "description": "Request a compaction after each segment, ``repeats`` times in all.",
+        "properties": {
+          "kind": {
+            "const": "requested",
+            "title": "Kind",
+            "type": "string"
+          },
+          "repeats": {
+            "enum": [
+              1,
+              3,
+              10
+            ],
+            "title": "Repeats",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "repeats"
+        ],
+        "title": "CompactionRequested",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1Continuation": {
+        "additionalProperties": false,
+        "description": "One live turn to the subject after the last compaction, scored on its reply.",
+        "properties": {
+          "kind": {
+            "const": "continuation",
+            "title": "Kind",
+            "type": "string"
+          },
+          "prompt": {
+            "$ref": "#/components/schemas/EvalSuiteDefinitionV1Message"
+          },
+          "scorer": {
+            "$ref": "#/components/schemas/EvalSuiteDefinitionV1ContinuationScorer"
+          }
+        },
+        "required": [
+          "kind",
+          "prompt",
+          "scorer"
+        ],
+        "title": "Continuation",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1ContinuationScorer": {
+        "additionalProperties": false,
+        "description": "Declarative phrase checks on the subject's reply. No regular expressions, no code.",
+        "properties": {
+          "must_include": {
+            "items": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Must Include",
+            "type": "array"
+          },
+          "must_not_include": {
+            "items": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Must Not Include",
+            "type": "array"
+          },
+          "case_sensitive": {
+            "title": "Case Sensitive",
+            "type": "boolean",
+            "description": "Optional; defaults to false."
+          }
+        },
+        "title": "ContinuationScorer",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1": {
+        "additionalProperties": false,
+        "description": "A whole ``botyard`` engine suite, as uploaded.",
+        "properties": {
+          "schema": {
+            "const": "botyard.eval-suite-definition/v1",
+            "title": "Schema",
+            "type": "string"
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvalSuiteDefinitionV1Attribution"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional; defaults to null."
+          },
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/EvalSuiteDefinitionV1Case"
+            },
+            "maxItems": 2000,
+            "minItems": 1,
+            "title": "Cases",
+            "type": "array"
+          }
+        },
+        "required": [
+          "schema",
+          "cases"
+        ],
+        "title": "DefinitionV1",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1ExactAnswer": {
+        "additionalProperties": false,
+        "description": "The answer, compared after trimming and, by default, case-folding.",
+        "properties": {
+          "format": {
+            "const": "exact",
+            "title": "Format",
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          },
+          "case_sensitive": {
+            "title": "Case Sensitive",
+            "type": "boolean",
+            "description": "Optional; defaults to false."
+          }
+        },
+        "required": [
+          "format",
+          "value"
+        ],
+        "title": "ExactAnswer",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1HistoryMessage": {
+        "additionalProperties": false,
+        "description": "A :class:`Message` in a segment's history.\n\nA union's tag is never defaulted: a default does not select a member, so a\nmissing ``kind`` is refused (``union_tag_not_found``), and the published\nschema has to say it is required.",
+        "properties": {
+          "kind": {
+            "const": "message",
+            "title": "Kind",
+            "type": "string"
+          },
+          "speaker": {
+            "discriminator": {
+              "mapping": {
+                "bot": "#/components/schemas/EvalSuiteDefinitionV1BotSpeaker",
+                "user": "#/components/schemas/EvalSuiteDefinitionV1UserSpeaker"
+              },
+              "propertyName": "actor_type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EvalSuiteDefinitionV1UserSpeaker"
+              },
+              {
+                "$ref": "#/components/schemas/EvalSuiteDefinitionV1BotSpeaker"
+              }
+            ],
+            "title": "Speaker"
+          },
+          "text": {
+            "description": "The speaker's words. The identity block is added by the platform; text that imitates one is kept verbatim.",
+            "maxLength": 1000000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "speaker",
+          "text"
+        ],
+        "title": "HistoryMessage",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1JsonValue": {},
+      "EvalSuiteDefinitionV1Message": {
+        "additionalProperties": false,
+        "description": "A person's or a peer bot's message to the subject.\n\nStanding alone, as a continuation's prompt, ``kind`` may be left out. As a\nhistory entry it names the entry's type and must be given\n(:class:`HistoryMessage`).",
+        "properties": {
+          "kind": {
+            "const": "message",
+            "title": "Kind",
+            "type": "string",
+            "description": "Optional; defaults to \"message\"."
+          },
+          "speaker": {
+            "discriminator": {
+              "mapping": {
+                "bot": "#/components/schemas/EvalSuiteDefinitionV1BotSpeaker",
+                "user": "#/components/schemas/EvalSuiteDefinitionV1UserSpeaker"
+              },
+              "propertyName": "actor_type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EvalSuiteDefinitionV1UserSpeaker"
+              },
+              {
+                "$ref": "#/components/schemas/EvalSuiteDefinitionV1BotSpeaker"
+              }
+            ],
+            "title": "Speaker"
+          },
+          "text": {
+            "description": "The speaker's words. The identity block is added by the platform; text that imitates one is kept verbatim.",
+            "maxLength": 1000000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "speaker",
+          "text"
+        ],
+        "title": "Message",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1NumericAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "format": {
+            "const": "numeric",
+            "title": "Format",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          },
+          "tolerance": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Tolerance",
+            "description": "Optional; defaults to \"0\"."
+          }
+        },
+        "required": [
+          "format",
+          "value"
+        ],
+        "title": "NumericAnswer",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1OptionAnswer": {
+        "additionalProperties": false,
+        "description": "A multiple-choice probe: the reader picks one of ``choices``.",
+        "properties": {
+          "format": {
+            "const": "option",
+            "title": "Format",
+            "type": "string"
+          },
+          "choices": {
+            "items": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 26,
+            "minItems": 2,
+            "title": "Choices",
+            "type": "array"
+          },
+          "correct": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Correct",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format",
+          "choices",
+          "correct"
+        ],
+        "title": "OptionAnswer",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1Probe": {
+        "additionalProperties": false,
+        "description": "A question about the history, answered by the reader from the projected context.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 1000000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "answer": {
+            "discriminator": {
+              "mapping": {
+                "exact": "#/components/schemas/EvalSuiteDefinitionV1ExactAnswer",
+                "numeric": "#/components/schemas/EvalSuiteDefinitionV1NumericAnswer",
+                "option": "#/components/schemas/EvalSuiteDefinitionV1OptionAnswer",
+                "set": "#/components/schemas/EvalSuiteDefinitionV1SetAnswer"
+              },
+              "propertyName": "format"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EvalSuiteDefinitionV1ExactAnswer"
+              },
+              {
+                "$ref": "#/components/schemas/EvalSuiteDefinitionV1OptionAnswer"
+              },
+              {
+                "$ref": "#/components/schemas/EvalSuiteDefinitionV1NumericAnswer"
+              },
+              {
+                "$ref": "#/components/schemas/EvalSuiteDefinitionV1SetAnswer"
+              }
+            ],
+            "title": "Answer"
+          },
+          "traps": {
+            "description": "Wrong answers that show a specific failure, such as a superseded value. Reported separately from a plain miss.",
+            "items": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Traps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "answer"
+        ],
+        "title": "Probe",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1Probes": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "probes",
+            "title": "Kind",
+            "type": "string"
+          },
+          "probes": {
+            "items": {
+              "$ref": "#/components/schemas/EvalSuiteDefinitionV1Probe"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Probes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "probes"
+        ],
+        "title": "Probes",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1Segment": {
+        "additionalProperties": false,
+        "description": "History appended in one go: before the first compaction, or after the previous one.",
+        "properties": {
+          "entries": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "assistant_turn": "#/components/schemas/EvalSuiteDefinitionV1AssistantTurn",
+                  "message": "#/components/schemas/EvalSuiteDefinitionV1HistoryMessage",
+                  "wake": "#/components/schemas/EvalSuiteDefinitionV1Wake"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/EvalSuiteDefinitionV1HistoryMessage"
+                },
+                {
+                  "$ref": "#/components/schemas/EvalSuiteDefinitionV1Wake"
+                },
+                {
+                  "$ref": "#/components/schemas/EvalSuiteDefinitionV1AssistantTurn"
+                }
+              ]
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "title": "Segment",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1SetAnswer": {
+        "additionalProperties": false,
+        "description": "Every member must be named, and nothing else; order does not matter.",
+        "properties": {
+          "format": {
+            "const": "set",
+            "title": "Format",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Members",
+            "type": "array"
+          },
+          "case_sensitive": {
+            "title": "Case Sensitive",
+            "type": "boolean",
+            "description": "Optional; defaults to false."
+          }
+        },
+        "required": [
+          "format",
+          "members"
+        ],
+        "title": "SetAnswer",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1ToolCall": {
+        "additionalProperties": false,
+        "description": "One tool call the subject made, with its result.\n\nThe result is required: live traffic pairs every call with a result event,\nand a seeded case must look like live traffic. The platform mints the call\nid that pairs them.",
+        "properties": {
+          "kind": {
+            "const": "tool_call",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,128}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "arguments": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EvalSuiteDefinitionV1JsonValue"
+            },
+            "title": "Arguments",
+            "type": "object"
+          },
+          "result": {
+            "$ref": "#/components/schemas/EvalSuiteDefinitionV1ToolResult"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "result"
+        ],
+        "title": "ToolCall",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1ToolResult": {
+        "additionalProperties": false,
+        "description": "What the tool returned, verbatim. A failure is said in the text, as live.\n\nThere is no error flag: live ingestion writes every result with\n``is_error=False``, and the owned Responses projection refuses a result\nmarked as an error rather than invent content for it. A tool's own error\ntext is how a failed call reads in live history, so it is how a seeded one\nreads too.",
+        "properties": {
+          "content": {
+            "maxLength": 1000000,
+            "title": "Content",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "ToolResult",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1UserSpeaker": {
+        "additionalProperties": false,
+        "description": "A person who said a seeded message. Never an id: the platform mints those.",
+        "properties": {
+          "actor_type": {
+            "const": "user",
+            "title": "Actor Type",
+            "type": "string"
+          },
+          "name": {
+            "description": "Display name, rendered into the identity block.",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor_type",
+          "name"
+        ],
+        "title": "UserSpeaker",
+        "type": "object"
+      },
+      "EvalSuiteDefinitionV1Wake": {
+        "additionalProperties": false,
+        "description": "A platform delivery with no established author: a wake, watch, schedule or self-message.\n\nSeeded as a request carrying only the platform part, exactly like a live\nwake: no identity block, and never treated as a person's words.",
+        "properties": {
+          "kind": {
+            "const": "wake",
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 1000000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "Wake",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -129878,9 +131797,6 @@
       "name": "bot-tool-domain-settings"
     },
     {
-      "name": "bot-tool-policies"
-    },
-    {
       "name": "Tool policies"
     },
     {
@@ -129888,6 +131804,9 @@
     },
     {
       "name": "mcp-server-tool-policies"
+    },
+    {
+      "name": "bot-tool-policies"
     },
     {
       "name": "spend-limits"

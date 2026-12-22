@@ -154,7 +154,6 @@ func TestPolicyUpgradeDiagnostics(t *testing.T) {
 		code, summary string
 	}{
 		{422, "tool_policy_needs_newer_editor", "Full policy document required"},
-		{422, "tool_policy_document_not_yet_accepted", "Policy content not yet accepted"},
 		{422, "tool_policy_stale", "Invalid tool policy"},
 		{409, "tool_policy_unreadable", "Unreadable policy"},
 		{409, "tool_policy_stale", "MCP policy changed outside Terraform"},
@@ -182,7 +181,7 @@ func TestPolicySetProjection(t *testing.T) {
 		t.Fatal(err)
 	}
 	same := append([]policyRule{}, doc.Allow...)
-	if matchRuleIDs(2, same, doc.Allow) != nil || same[1].ID != doc.Allow[1].ID {
+	if _, _, err := matchRules(2, same, doc.Allow); err != nil || same[1].ID != doc.Allow[1].ID {
 		t.Fatal("unchanged duplicate group lost identity")
 	}
 }

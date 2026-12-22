@@ -7,12 +7,10 @@ description: |-
 # Upgrading to v2
 
 This major version changes how `botyard_bot_tool_policy` and
-`botyard_bot_mcp_tool_policy` read and write policies. It requires the typed bot
-policy API introduced in Botyard 2.0.956. That cutover is not a certified
-minimum version for provider v2. Check the release notes for the tested API
-and rule identity contract before upgrading. The paths have not changed. The new
-provider cannot manage these resources on an older API and the v1 provider
-cannot manage them on the new API. There is no fallback to the old format.
+`botyard_bot_mcp_tool_policy` read and write policies. It requires Botyard
+2.0.1026 or later. The v2 provider cannot manage these resources on an older
+API, and the v1 provider cannot manage them on the current one. There is no
+fallback to the old format.
 `botyard_bot_tool_policy_settings` is separate and does not need migration.
 
 ## Before upgrading
@@ -93,20 +91,35 @@ resource "botyard_bot_tool_policy" "mail" {
 }
 ```
 
-MCP documents omit `controls`. For example, on an API that accepts nested
-conditions, a rule can use `path = [{ key = "filters" }, { index = 0 },
-{ key = "name" }]` and `test = { kind = "string_in", values = ["public"] }`.
+MCP documents omit `controls`. To test a nested value, a rule can use
+`path = [{ key = "filters" }, { index = 0 }, { key = "name" }]` and
+`test = { kind = "string_in", values = ["public"] }`.
 Each key is literal. Conditions in `when` are ANDed. Omit `quant` for the whole
 value. Allow uses `all` for lists and `required` or `optional` for presence;
 ask and block use `some` and `absent_fails` or `absent_holds`. Only exact
 `value_json` and enum `values_json` leaves use JSON text to preserve types.
-The server validates tool compatibility. An API that refuses newer content
-must be upgraded to accept it; the provider never rewrites it as weaker rules.
+The server validates tool compatibility. The provider never rewrites content
+the server refuses as weaker rules.
 
-Do not specify rule `id`. Terraform preserves identities it can match and
-proposes new IDs for new rules. The read after a save is authoritative: a
-server may renumber rules. If matching is ambiguous, separate edits or use
-distinct labels where supported.
+## Add and remove rules in separate applies
+
+Every rule has an `id` that Botyard assigns. It is read-only: do not set it.
+A rule keeps its ID when you edit it, reorder the list, move it between
+`allow`, `ask` and `block`, or add or delete other rules around it.
+
+Botyard refuses a save that both adds new rules and removes existing ones,
+anywhere in the same policy. This applies to the original inputs too, where
+each address, domain, command or parameter set is a rule. The provider stops
+before saving and nothing changes. **The error appears during apply, not in
+the plan.** v1 allowed these edits.
+
+- Replacing **one** rule in a list counts as an edit and works in one apply.
+- To replace **several** rules, first apply the configuration with the new
+  rules added, then remove the old ones and apply again. In between, both the
+  old and the new rules are in force. If the old rules must stop applying
+  first, remove them in the first apply and add the new ones in the second.
+- In `document`, a rule with a unique `label` is matched by that label, so you
+  can rewrite several labelled rules in one apply.
 
 ## Conflicts and recovery
 

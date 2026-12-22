@@ -268,22 +268,6 @@ func (k policyKey) save(ctx context.Context, data *providerData, intent policyIn
 			return row
 		}
 	}
-	// Legacy allow lists for recipients and processes are Terraform sets:
-	// removing an address/program and adding another has no edit identity.
-	// Retain exact matches, dropping removed members from the matching pool.
-	if intent.Legacy && oneOfStr(doc.Tool, toolPolicySendEmail, toolPolicyProcessStart) {
-		present := map[string]bool{}
-		for _, r := range doc.Allow {
-			present[r.signature(2)] = true
-		}
-		retained := []policyRule{}
-		for _, r := range old.Allow {
-			if present[r.signature(2)] {
-				retained = append(retained, r)
-			}
-		}
-		old.Allow = retained
-	}
 	if err := doc.assignIDs(old); err != nil {
 		d.AddError("Cannot preserve policy rule identities", err.Error())
 		return nil
