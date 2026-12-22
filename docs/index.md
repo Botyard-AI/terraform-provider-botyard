@@ -19,6 +19,8 @@ See [Manage Botyard with Terraform](https://docs.botyard.io/docs/terraform) in
 the Botyard docs for a walkthrough. The provider source is at
 [github.com/Botyard-AI/terraform-provider-botyard](https://github.com/Botyard-AI/terraform-provider-botyard).
 
+Managing bot tool policies with v1? Read the [v2 upgrade guide](https://registry.terraform.io/providers/Botyard-AI/botyard/latest/docs/guides/upgrading-to-v2) before upgrading.
+
 ## Supported resources
 
 The provider currently supports the following resources. Other Botyard

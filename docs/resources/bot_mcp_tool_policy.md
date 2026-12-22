@@ -3,16 +3,16 @@
 page_title: "botyard_bot_mcp_tool_policy Resource - Botyard"
 subcategory: ""
 description: |-
-  Manages one MCP server tool policy for one bot (Enterprise). A policy limits existing access; it does not grant the tool. A stale enabled policy blocks calls. Otherwise ask rules take precedence over allowed parameter sets, then the fallback decides. An allow fallback lets unmatched calls through.
-  Writes replace the parameter sets. Include any additions approved outside Terraform to keep them. A revision conflict requires refreshing and reviewing the plan. Destroy and identity replacement remove the entire policy without checking revision, including unmanaged asks and changes made after planning.
+  Manages one MCP server tool policy for one bot (Enterprise). A policy limits existing access; it does not grant the tool. A stale enabled policy blocks calls. Block rules take precedence, followed by ask rules, allowed parameter sets, then the fallback decides. An allow fallback lets unmatched calls through.
+  Writes replace the parameter sets. Include any additions approved outside Terraform to keep them. A revision conflict requires refreshing and reviewing the plan. Destroy and identity replacement check the planned revision and remove the entire policy including unmanaged asks. Use document instead of parameter_sets and ask_rules for the full policy.
   Botyard checks the tool listing and parameter compatibility when saving. Do not put credentials in matchers: policy values are stored in Terraform state.
 ---
 
 # botyard_bot_mcp_tool_policy (Resource)
 
-Manages one MCP server tool policy for one bot (Enterprise). A policy limits existing access; it does not grant the tool. A stale enabled policy blocks calls. Otherwise ask rules take precedence over allowed parameter sets, then the fallback decides. An allow fallback lets unmatched calls through.
+Manages one MCP server tool policy for one bot (Enterprise). A policy limits existing access; it does not grant the tool. A stale enabled policy blocks calls. Block rules take precedence, followed by ask rules, allowed parameter sets, then the fallback decides. An allow fallback lets unmatched calls through.
 
-Writes replace the parameter sets. Include any additions approved outside Terraform to keep them. A revision conflict requires refreshing and reviewing the plan. Destroy and identity replacement remove the entire policy without checking revision, including unmanaged asks and changes made after planning.
+Writes replace the parameter sets. Include any additions approved outside Terraform to keep them. A revision conflict requires refreshing and reviewing the plan. Destroy and identity replacement check the planned revision and remove the entire policy including unmanaged asks. Use `document` instead of `parameter_sets` and `ask_rules` for the full policy.
 
 Botyard checks the tool listing and parameter compatibility when saving. Do not put credentials in matchers: policy values are stored in Terraform state.
 
@@ -49,59 +49,21 @@ resource "botyard_bot_mcp_tool_policy" "search" {
 
 - `bot_slug` (String) Bot slug. Changing it replaces the resource.
 - `mcp_server_id` (String) The server instance UUID. Changing it replaces the policy.
-- `parameter_sets` (Attributes List) Allowed call shapes (up to 50). A call must match one whole set, with no extra arguments. Use `[]` for no allow rules. (see [below for nested schema](#nestedatt--parameter_sets))
 - `tool_name` (String) Tool name as listed by the server, without a bot-facing prefix. Changing it replaces the policy.
 
 ### Optional
 
 - `ask_rules` (Attributes List) Ask for approval if any rule matches (up to 50). Omit to read without managing; `[]` clears. (see [below for nested schema](#nestedatt--ask_rules))
+- `document` (Attributes) Full version 2 policy instead of legacy inputs. Specify all three ordered rule lists, including empty ones. No inherited rules. Values are stored in state. (see [below for nested schema](#nestedatt--document))
 - `enabled` (Boolean) Whether the policy applies. Defaults to true; false pauses it.
 - `fallback` (String) For unmatched calls: `block` (default), `ask` or `allow`.
+- `parameter_sets` (Attributes List) Allowed call shapes (up to 50). A call must match one whole set, with no extra arguments. Use `[]` for no allow rules. (see [below for nested schema](#nestedatt--parameter_sets))
 
 ### Read-Only
 
-- `fit` (String) Whether the policy fits the current tool listing: `fits`, `not_listed`, `tool_missing` or `schema_mismatch`.
+- `fit` (String, Deprecated) No longer returned by the typed policy API. This attribute is null after refresh. See the v2 upgrade guide: https://registry.terraform.io/providers/Botyard-AI/botyard/latest/docs/guides/upgrading-to-v2
 - `id` (String) `<bot_slug>/<mcp_server_id>/<tool_name>`.
-- `revision` (Number) Last stored revision, checked on update but not delete.
-
-<a id="nestedatt--parameter_sets"></a>
-### Nested Schema for `parameter_sets`
-
-Required:
-
-- `parameters` (Attributes List) Up to 50 distinct parameters. An empty set matches a call with no arguments. (see [below for nested schema](#nestedatt--parameter_sets--parameters))
-
-<a id="nestedatt--parameter_sets--parameters"></a>
-### Nested Schema for `parameter_sets.parameters`
-
-Required:
-
-- `match` (Attributes) Choose only fields for this kind, even for false flags. Decimal values must round-trip without precision loss through the API. Use JSON strings where types matter: `1`, `1.0`, `true` and `"1"` differ. (see [below for nested schema](#nestedatt--parameter_sets--parameters--match))
-- `name` (String) Parameter name in the tool's input schema.
-
-Optional:
-
-- `required` (Boolean) Defaults to true. If false, omission and null also match.
-
-<a id="nestedatt--parameter_sets--parameters--match"></a>
-### Nested Schema for `parameter_sets.parameters.match`
-
-Required:
-
-- `kind` (String) `any`, `int`, `exact`, `enum`, `string_allow_list` or `number_range`.
-
-Optional:
-
-- `ignore_case` (Boolean) For `string_allow_list`, ignore case and surrounding whitespace. Defaults to false.
-- `integer_only` (Boolean) For `number_range`, match only integers. Defaults to false.
-- `maximum` (Number) Inclusive upper bound for `number_range`. Set at least one bound.
-- `minimum` (Number) Inclusive lower bound for `number_range`. Set at least one bound.
-- `value_json` (String) For `exact`: one JSON value other than null (up to 4096 canonical JSON characters). Imports use compact JSON with sorted object keys. Use `jsonencode` for objects; use a literal JSON string to preserve a decimal like `1.0`.
-- `values` (List of String) For `string_allow_list`: 1 to 200 distinct strings.
-- `values_json` (List of String) For `enum`: 1 to 200 distinct JSON scalars, each encoded as JSON text.
-
-
-
+- `revision` (Number) Last stored revision, checked on update and delete.
 
 <a id="nestedatt--ask_rules"></a>
 ### Nested Schema for `ask_rules`
@@ -124,6 +86,292 @@ Optional:
 
 <a id="nestedatt--ask_rules--when--match"></a>
 ### Nested Schema for `ask_rules.when.match`
+
+Required:
+
+- `kind` (String) `any`, `int`, `exact`, `enum`, `string_allow_list` or `number_range`.
+
+Optional:
+
+- `ignore_case` (Boolean) For `string_allow_list`, ignore case and surrounding whitespace. Defaults to false.
+- `integer_only` (Boolean) For `number_range`, match only integers. Defaults to false.
+- `maximum` (Number) Inclusive upper bound for `number_range`. Set at least one bound.
+- `minimum` (Number) Inclusive lower bound for `number_range`. Set at least one bound.
+- `value_json` (String) For `exact`: one JSON value other than null (up to 4096 canonical JSON characters). Imports use compact JSON with sorted object keys. Use `jsonencode` for objects; use a literal JSON string to preserve a decimal like `1.0`.
+- `values` (List of String) For `string_allow_list`: 1 to 200 distinct strings.
+- `values_json` (List of String) For `enum`: 1 to 200 distinct JSON scalars, each encoded as JSON text.
+
+
+
+
+<a id="nestedatt--document"></a>
+### Nested Schema for `document`
+
+Required:
+
+- `allow` (Attributes List) (see [below for nested schema](#nestedatt--document--allow))
+- `ask` (Attributes List) (see [below for nested schema](#nestedatt--document--ask))
+- `block` (Attributes List) (see [below for nested schema](#nestedatt--document--block))
+
+<a id="nestedatt--document--allow"></a>
+### Nested Schema for `document.allow`
+
+Required:
+
+- `when` (Attributes List) Ordered AND conditions. Only MCP allow rules can have no conditions. (see [below for nested schema](#nestedatt--document--allow--when))
+
+Optional:
+
+- `label` (String)
+
+Read-Only:
+
+- `id` (String) Identity returned by the API. Can change after a write.
+
+<a id="nestedatt--document--allow--when"></a>
+### Nested Schema for `document.allow.when`
+
+Required:
+
+- `path` (Attributes List) 1–8 literal steps. Set exactly one of `key` or zero-based `index` per step. (see [below for nested schema](#nestedatt--document--allow--when--path))
+- `test` (Attributes) Choose the fields for one test kind: `any`, `int`, `exact`, `enum`, `string_in`, `range`, `email`, `args`, `program`, `cli_flag` or `glob`. (see [below for nested schema](#nestedatt--document--allow--when--test))
+
+Optional:
+
+- `presence` (String) Allow: `required` or `optional`; block/ask: `absent_fails` or `absent_holds`.
+- `quant` (String) Omit for the whole value. `all` for allow, `some` for block/ask.
+
+<a id="nestedatt--document--allow--when--path"></a>
+### Nested Schema for `document.allow.when.path`
+
+Optional:
+
+- `index` (Number)
+- `key` (String)
+
+
+<a id="nestedatt--document--allow--when--test"></a>
+### Nested Schema for `document.allow.when.test`
+
+Required:
+
+- `kind` (String)
+
+Optional:
+
+- `addresses` (List of String)
+- `args` (Attributes) Argument matcher: `any`, `none`, `exact` with `args`, or `subcommand` with `subcommands` and optional `then_glob`. (see [below for nested schema](#nestedatt--document--allow--when--test--args))
+- `domains` (List of String)
+- `domains_and_subdomains` (List of String)
+- `flags` (List of String)
+- `ignore_case` (Boolean)
+- `integer_only` (Boolean)
+- `maximum` (Number)
+- `minimum` (Number)
+- `names` (List of String)
+- `org_members` (Boolean)
+- `pattern` (String)
+- `value_json` (String) Exact non-null JSON leaf, including its type.
+- `values` (List of String)
+- `values_json` (List of String) Enum scalar leaves as JSON strings.
+
+<a id="nestedatt--document--allow--when--test--args"></a>
+### Nested Schema for `document.allow.when.test.args`
+
+Required:
+
+- `kind` (String)
+
+Optional:
+
+- `args` (List of String)
+- `subcommands` (List of String)
+- `then_glob` (String)
+
+
+
+
+
+<a id="nestedatt--document--ask"></a>
+### Nested Schema for `document.ask`
+
+Required:
+
+- `when` (Attributes List) Ordered AND conditions. Only MCP allow rules can have no conditions. (see [below for nested schema](#nestedatt--document--ask--when))
+
+Optional:
+
+- `label` (String)
+
+Read-Only:
+
+- `id` (String) Identity returned by the API. Can change after a write.
+
+<a id="nestedatt--document--ask--when"></a>
+### Nested Schema for `document.ask.when`
+
+Required:
+
+- `path` (Attributes List) 1–8 literal steps. Set exactly one of `key` or zero-based `index` per step. (see [below for nested schema](#nestedatt--document--ask--when--path))
+- `test` (Attributes) Choose the fields for one test kind: `any`, `int`, `exact`, `enum`, `string_in`, `range`, `email`, `args`, `program`, `cli_flag` or `glob`. (see [below for nested schema](#nestedatt--document--ask--when--test))
+
+Optional:
+
+- `presence` (String) Allow: `required` or `optional`; block/ask: `absent_fails` or `absent_holds`.
+- `quant` (String) Omit for the whole value. `all` for allow, `some` for block/ask.
+
+<a id="nestedatt--document--ask--when--path"></a>
+### Nested Schema for `document.ask.when.path`
+
+Optional:
+
+- `index` (Number)
+- `key` (String)
+
+
+<a id="nestedatt--document--ask--when--test"></a>
+### Nested Schema for `document.ask.when.test`
+
+Required:
+
+- `kind` (String)
+
+Optional:
+
+- `addresses` (List of String)
+- `args` (Attributes) Argument matcher: `any`, `none`, `exact` with `args`, or `subcommand` with `subcommands` and optional `then_glob`. (see [below for nested schema](#nestedatt--document--ask--when--test--args))
+- `domains` (List of String)
+- `domains_and_subdomains` (List of String)
+- `flags` (List of String)
+- `ignore_case` (Boolean)
+- `integer_only` (Boolean)
+- `maximum` (Number)
+- `minimum` (Number)
+- `names` (List of String)
+- `org_members` (Boolean)
+- `pattern` (String)
+- `value_json` (String) Exact non-null JSON leaf, including its type.
+- `values` (List of String)
+- `values_json` (List of String) Enum scalar leaves as JSON strings.
+
+<a id="nestedatt--document--ask--when--test--args"></a>
+### Nested Schema for `document.ask.when.test.args`
+
+Required:
+
+- `kind` (String)
+
+Optional:
+
+- `args` (List of String)
+- `subcommands` (List of String)
+- `then_glob` (String)
+
+
+
+
+
+<a id="nestedatt--document--block"></a>
+### Nested Schema for `document.block`
+
+Required:
+
+- `when` (Attributes List) Ordered AND conditions. Only MCP allow rules can have no conditions. (see [below for nested schema](#nestedatt--document--block--when))
+
+Optional:
+
+- `label` (String)
+
+Read-Only:
+
+- `id` (String) Identity returned by the API. Can change after a write.
+
+<a id="nestedatt--document--block--when"></a>
+### Nested Schema for `document.block.when`
+
+Required:
+
+- `path` (Attributes List) 1–8 literal steps. Set exactly one of `key` or zero-based `index` per step. (see [below for nested schema](#nestedatt--document--block--when--path))
+- `test` (Attributes) Choose the fields for one test kind: `any`, `int`, `exact`, `enum`, `string_in`, `range`, `email`, `args`, `program`, `cli_flag` or `glob`. (see [below for nested schema](#nestedatt--document--block--when--test))
+
+Optional:
+
+- `presence` (String) Allow: `required` or `optional`; block/ask: `absent_fails` or `absent_holds`.
+- `quant` (String) Omit for the whole value. `all` for allow, `some` for block/ask.
+
+<a id="nestedatt--document--block--when--path"></a>
+### Nested Schema for `document.block.when.path`
+
+Optional:
+
+- `index` (Number)
+- `key` (String)
+
+
+<a id="nestedatt--document--block--when--test"></a>
+### Nested Schema for `document.block.when.test`
+
+Required:
+
+- `kind` (String)
+
+Optional:
+
+- `addresses` (List of String)
+- `args` (Attributes) Argument matcher: `any`, `none`, `exact` with `args`, or `subcommand` with `subcommands` and optional `then_glob`. (see [below for nested schema](#nestedatt--document--block--when--test--args))
+- `domains` (List of String)
+- `domains_and_subdomains` (List of String)
+- `flags` (List of String)
+- `ignore_case` (Boolean)
+- `integer_only` (Boolean)
+- `maximum` (Number)
+- `minimum` (Number)
+- `names` (List of String)
+- `org_members` (Boolean)
+- `pattern` (String)
+- `value_json` (String) Exact non-null JSON leaf, including its type.
+- `values` (List of String)
+- `values_json` (List of String) Enum scalar leaves as JSON strings.
+
+<a id="nestedatt--document--block--when--test--args"></a>
+### Nested Schema for `document.block.when.test.args`
+
+Required:
+
+- `kind` (String)
+
+Optional:
+
+- `args` (List of String)
+- `subcommands` (List of String)
+- `then_glob` (String)
+
+
+
+
+
+
+<a id="nestedatt--parameter_sets"></a>
+### Nested Schema for `parameter_sets`
+
+Required:
+
+- `parameters` (Attributes List) Up to 50 distinct parameters. An empty set matches a call with no arguments. (see [below for nested schema](#nestedatt--parameter_sets--parameters))
+
+<a id="nestedatt--parameter_sets--parameters"></a>
+### Nested Schema for `parameter_sets.parameters`
+
+Required:
+
+- `match` (Attributes) Choose only fields for this kind, even for false flags. Decimal values must round-trip without precision loss through the API. Use JSON strings where types matter: `1`, `1.0`, `true` and `"1"` differ. (see [below for nested schema](#nestedatt--parameter_sets--parameters--match))
+- `name` (String) Parameter name in the tool's input schema.
+
+Optional:
+
+- `required` (Boolean) Defaults to true. If false, omission and null also match.
+
+<a id="nestedatt--parameter_sets--parameters--match"></a>
+### Nested Schema for `parameter_sets.parameters.match`
 
 Required:
 

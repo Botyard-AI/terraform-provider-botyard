@@ -43,6 +43,12 @@ Reference documentation is generated for the Terraform Registry and lives in
 configuration that creates a bot, a skill, the assignment between them and a
 Runtime Vault secret, and removes them again on `terraform destroy`.
 
+## Upgrading bot tool policies
+
+Read the [v2 upgrade guide](./docs/guides/upgrading-to-v2.md) before upgrading.
+The typed API no longer returns `status` or `fit`. Keep existing addresses and
+review the first plan with unchanged rule inputs.
+
 ## Usage
 
 ```hcl
@@ -215,6 +221,8 @@ Acceptance tests (`TF_ACC=1`) run real `terraform apply/plan/destroy` against a
 Botyard API. The recommended setup is a hermetic local API + Postgres stack (no
 Kubernetes required — bot records are created without a live provisioner). The
 full harness lands in a follow-up task.
+For the separately authorized bot-policy upgrade exercise, follow the
+[isolated acceptance checklist](testing/policy-upgrade.md).
 
 ## Releasing
 

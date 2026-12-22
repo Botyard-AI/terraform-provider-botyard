@@ -39,13 +39,12 @@ func policyBool(def bool, description string) schema.BoolAttribute {
 }
 
 func (r *botMCPToolPolicyResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = schema.Schema{MarkdownDescription: "Manages one MCP server tool policy for one bot (Enterprise). A policy limits existing access; it " +
-		"does not grant the tool. A stale enabled policy blocks calls. Otherwise ask rules take precedence " +
-		"over allowed parameter sets, then the fallback decides. An allow fallback lets unmatched calls " +
+	resp.Schema = schema.Schema{Version: 1, MarkdownDescription: "Manages one MCP server tool policy for one bot (Enterprise). A policy limits existing access; it " +
+		"does not grant the tool. A stale enabled policy blocks calls. Block rules take precedence, followed by ask rules, " +
+		"allowed parameter sets, then the fallback decides. An allow fallback lets unmatched calls " +
 		"through.\n\nWrites replace the parameter sets. Include any additions approved outside Terraform to " +
 		"keep them. A revision conflict requires refreshing and reviewing the plan. Destroy and identity " +
-		"replacement remove the entire policy without checking revision, including unmanaged asks and changes " +
-		"made after planning.\n\nBotyard checks the tool listing and parameter compatibility when saving. Do " +
+		"replacement check the planned revision and remove the entire policy including unmanaged asks. Use `document` instead of `parameter_sets` and `ask_rules` for the full policy.\n\nBotyard checks the tool listing and parameter compatibility when saving. Do " +
 		"not put credentials in matchers: policy values are stored in Terraform state.", Attributes: map[string]schema.Attribute{
 		"id":             schema.StringAttribute{Computed: true, MarkdownDescription: "`<bot_slug>/<mcp_server_id>/<tool_name>`."},
 		"bot_slug":       policyBotSlug(),
@@ -53,8 +52,9 @@ func (r *botMCPToolPolicyResource) Schema(_ context.Context, _ resource.SchemaRe
 		"tool_name":      policyIdentity("Tool name as listed by the server, without a bot-facing prefix. Changing it replaces the policy.", policyValueCheck{"a tool name", checkMCPToolName}),
 		"enabled":        policyBool(true, "Whether the policy applies. Defaults to true; false pauses it."),
 		"fallback":       schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("block"), Validators: []validator.String{stringvalidator.OneOf("allow", "ask", "block")}, MarkdownDescription: "For unmatched calls: `block` (default), `ask` or `allow`."},
-		"revision":       schema.Int64Attribute{Computed: true, MarkdownDescription: "Last stored revision, checked on update but not delete."},
-		"fit":            schema.StringAttribute{Computed: true, MarkdownDescription: "Whether the policy fits the current tool listing: `fits`, `not_listed`, `tool_missing` or `schema_mismatch`."},
+		"document":       policyDocumentSchema(false),
+		"revision":       schema.Int64Attribute{Computed: true, MarkdownDescription: "Last stored revision, checked on update and delete."},
+		"fit":            schema.StringAttribute{Computed: true, DeprecationMessage: policyDeprecation, MarkdownDescription: policyDeprecation},
 		"parameter_sets": mcpGroups(false),
 		"ask_rules":      mcpGroups(true),
 	}}
@@ -73,7 +73,7 @@ func mcpGroups(ask bool) schema.ListNestedAttribute {
 		innerDesc = "All conditions must hold. Use 1 to 50 distinct parameter names."
 		flagDesc = "Also match an absent or null value. Defaults to false."
 	}
-	return schema.ListNestedAttribute{Required: !ask, Optional: ask, Computed: ask, MarkdownDescription: desc,
+	return schema.ListNestedAttribute{Optional: true, Computed: ask, MarkdownDescription: desc,
 		Validators: []validator.List{listvalidator.SizeAtMost(50), listvalidator.NoNullValues()},
 		NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
 			inner: schema.ListNestedAttribute{Required: true, MarkdownDescription: innerDesc,
@@ -143,6 +143,20 @@ func (r *botMCPToolPolicyResource) ValidateConfig(ctx context.Context, req resou
 }
 
 func validateMCPGroups(ctx context.Context, m mcpToolPolicyModel, d *diag.Diagnostics) {
+	if m.Document.IsUnknown() {
+		return
+	}
+	if !m.Document.IsNull() {
+		validateConfiguredDocument(ctx, m.Document, "", d)
+		if !m.ParameterSets.IsNull() || !m.AskRules.IsNull() {
+			d.AddError("Conflicting MCP policy views", "Do not combine document with parameter_sets or ask_rules.")
+		}
+		return
+	}
+	if m.ParameterSets.IsNull() {
+		d.AddError("Missing MCP policy view", "Set document or parameter_sets.")
+		return
+	}
 	for _, g := range []struct {
 		key, inner string
 		list       types.List

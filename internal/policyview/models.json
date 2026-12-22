@@ -1,0 +1,1317 @@
+{
+  "components": {
+    "schemas": {
+      "AnyArgs": {
+        "additionalProperties": false,
+        "description": "Any arguments.",
+        "properties": {
+          "kind": {
+            "description": "Argument-matcher kind.",
+            "enum": [
+              "any"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "AnyArgs",
+        "type": "object"
+      },
+      "AnyMatch": {
+        "additionalProperties": false,
+        "description": "Any value at all: for a free-text parameter such as a subject or a body (PlatDev #7030).",
+        "properties": {
+          "kind": {
+            "description": "Matcher kind.",
+            "enum": [
+              "any"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "AnyMatch",
+        "type": "object"
+      },
+      "EmailAddressRule": {
+        "additionalProperties": false,
+        "description": "Allow one exact address. ``jane+x@acme.com`` is a different address.",
+        "properties": {
+          "address": {
+            "description": "The allowed address, lower-cased.",
+            "title": "Address",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Rule kind.",
+            "enum": [
+              "address"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "address"
+        ],
+        "title": "EmailAddressRule",
+        "type": "object"
+      },
+      "EmailDomainAndSubdomainsRule": {
+        "additionalProperties": false,
+        "description": "Allow every address at this domain or at any subdomain of it.",
+        "properties": {
+          "domain": {
+            "description": "The allowed parent domain, lower-cased, without '*.'.",
+            "title": "Domain",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Rule kind.",
+            "enum": [
+              "domain_and_subdomains"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "domain"
+        ],
+        "title": "EmailDomainAndSubdomainsRule",
+        "type": "object"
+      },
+      "EmailDomainRule": {
+        "additionalProperties": false,
+        "description": "Allow every address at exactly this domain; subdomains do not match.",
+        "properties": {
+          "domain": {
+            "description": "The allowed domain, lower-cased, without '@'.",
+            "title": "Domain",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Rule kind.",
+            "enum": [
+              "domain"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "domain"
+        ],
+        "title": "EmailDomainRule",
+        "type": "object"
+      },
+      "EmailHeader": {
+        "description": "A recipient header of ``send_email``.",
+        "enum": [
+          "to",
+          "cc",
+          "bcc"
+        ],
+        "title": "EmailHeader",
+        "type": "string"
+      },
+      "EmailOrgMembersRule": {
+        "additionalProperties": false,
+        "description": "Allow the address of any current member of the bot's org.",
+        "properties": {
+          "kind": {
+            "description": "Rule kind.",
+            "enum": [
+              "org_members"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "EmailOrgMembersRule",
+        "type": "object"
+      },
+      "EmailRecipientPolicy": {
+        "additionalProperties": false,
+        "description": "Limit who ``send_email`` may send to.\n\nA call is allowed when every recipient in a checked header matches at\nleast one rule and the call stays within ``max_recipients``. Recipients in\nunchecked headers are not judged.",
+        "properties": {
+          "ask_rules": {
+            "description": "Recipients that make the call ask a person first, even when an allow rule or the fallback would allow it. Judged in every header, checked or not. While any exist, a recipient that is not a single plain address also asks. Left out of a write, the stored ones are kept; send an empty list to clear them.",
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "address": "#/components/schemas/EmailAddressRule",
+                  "domain": "#/components/schemas/EmailDomainRule",
+                  "domain_and_subdomains": "#/components/schemas/EmailDomainAndSubdomainsRule",
+                  "org_members": "#/components/schemas/EmailOrgMembersRule"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/EmailAddressRule"
+                },
+                {
+                  "$ref": "#/components/schemas/EmailDomainRule"
+                },
+                {
+                  "$ref": "#/components/schemas/EmailDomainAndSubdomainsRule"
+                },
+                {
+                  "$ref": "#/components/schemas/EmailOrgMembersRule"
+                }
+              ]
+            },
+            "maxItems": 200,
+            "title": "Ask Rules",
+            "type": "array"
+          },
+          "checked_headers": {
+            "description": "Headers whose recipients must match a rule. Others are not judged.",
+            "items": {
+              "$ref": "#/components/schemas/EmailHeader"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Checked Headers",
+            "type": "array"
+          },
+          "max_recipients": {
+            "description": "Most recipients per email across To, CC and BCC; null for no extra cap.",
+            "maximum": 50,
+            "minimum": 1,
+            "nullable": true,
+            "title": "Max Recipients",
+            "type": "integer"
+          },
+          "rules": {
+            "description": "Recipients the bot may address.",
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "address": "#/components/schemas/EmailAddressRule",
+                  "domain": "#/components/schemas/EmailDomainRule",
+                  "domain_and_subdomains": "#/components/schemas/EmailDomainAndSubdomainsRule",
+                  "org_members": "#/components/schemas/EmailOrgMembersRule"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/EmailAddressRule"
+                },
+                {
+                  "$ref": "#/components/schemas/EmailDomainRule"
+                },
+                {
+                  "$ref": "#/components/schemas/EmailDomainAndSubdomainsRule"
+                },
+                {
+                  "$ref": "#/components/schemas/EmailOrgMembersRule"
+                }
+              ]
+            },
+            "maxItems": 200,
+            "title": "Rules",
+            "type": "array"
+          },
+          "tool": {
+            "description": "The policed tool.",
+            "enum": [
+              "send_email"
+            ],
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "rules",
+          "checked_headers"
+        ],
+        "title": "EmailRecipientPolicy",
+        "type": "object"
+      },
+      "EnumMatch": {
+        "additionalProperties": false,
+        "description": "One of these strings, numbers or booleans; the type must match too.",
+        "properties": {
+          "kind": {
+            "description": "Matcher kind.",
+            "enum": [
+              "enum"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "values": {
+            "description": "The allowed values.",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "values"
+        ],
+        "title": "EnumMatch",
+        "type": "object"
+      },
+      "ExactArgs": {
+        "additionalProperties": false,
+        "description": "Exactly these arguments, in this order.",
+        "properties": {
+          "args": {
+            "description": "The exact argument list. Use the 'none' kind for no arguments.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Args",
+            "type": "array"
+          },
+          "kind": {
+            "description": "Argument-matcher kind.",
+            "enum": [
+              "exact"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "args"
+        ],
+        "title": "ExactArgs",
+        "type": "object"
+      },
+      "ExactMatch-Input": {
+        "additionalProperties": false,
+        "description": "Exactly this JSON value. Types count: ``1``, ``1.0``, ``\"1\"`` and ``true`` differ.",
+        "properties": {
+          "kind": {
+            "description": "Matcher kind.",
+            "enum": [
+              "exact"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonValue-Input"
+          }
+        },
+        "required": [
+          "kind",
+          "value"
+        ],
+        "title": "ExactMatch",
+        "type": "object"
+      },
+      "ExactMatch-Output": {
+        "additionalProperties": false,
+        "description": "Exactly this JSON value. Types count: ``1``, ``1.0``, ``\"1\"`` and ``true`` differ.",
+        "properties": {
+          "kind": {
+            "description": "Matcher kind.",
+            "enum": [
+              "exact"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonValue-Output"
+          }
+        },
+        "required": [
+          "kind",
+          "value"
+        ],
+        "title": "ExactMatch",
+        "type": "object"
+      },
+      "IntMatch": {
+        "additionalProperties": false,
+        "description": "Any JSON integer (not a boolean, not ``1.0``).",
+        "properties": {
+          "kind": {
+            "description": "Matcher kind.",
+            "enum": [
+              "int"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "IntMatch",
+        "type": "object"
+      },
+      "JsonValue-Input": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "items": {
+              "$ref": "#/components/schemas/JsonValue-Input"
+            },
+            "type": "array"
+          },
+          {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue-Input"
+            },
+            "type": "object"
+          }
+        ],
+        "nullable": true
+      },
+      "JsonValue-Output": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "items": {
+              "$ref": "#/components/schemas/JsonValue-Output"
+            },
+            "type": "array"
+          },
+          {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue-Output"
+            },
+            "type": "object"
+          }
+        ],
+        "nullable": true
+      },
+      "McpAskCondition-Input": {
+        "additionalProperties": false,
+        "description": "One condition of an ask rule: this parameter's value matches (PlatDev #7030).",
+        "properties": {
+          "match": {
+            "description": "The values that make the condition hold.",
+            "discriminator": {
+              "mapping": {
+                "any": "#/components/schemas/AnyMatch",
+                "enum": "#/components/schemas/EnumMatch",
+                "exact": "#/components/schemas/ExactMatch-Input",
+                "int": "#/components/schemas/IntMatch",
+                "number_range": "#/components/schemas/NumberRangeMatch",
+                "string_allow_list": "#/components/schemas/StringAllowListMatch"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ExactMatch-Input"
+              },
+              {
+                "$ref": "#/components/schemas/IntMatch"
+              },
+              {
+                "$ref": "#/components/schemas/EnumMatch"
+              },
+              {
+                "$ref": "#/components/schemas/StringAllowListMatch"
+              },
+              {
+                "$ref": "#/components/schemas/NumberRangeMatch"
+              },
+              {
+                "$ref": "#/components/schemas/AnyMatch"
+              }
+            ],
+            "title": "Match"
+          },
+          "name": {
+            "description": "The parameter's name in the tool's input schema.",
+            "title": "Name",
+            "type": "string"
+          },
+          "when_absent": {
+            "default": false,
+            "description": "Also hold when the call omits the parameter or passes null, for a parameter whose default is the value to ask about: a Gmail send without from_email sends as the connected account.",
+            "title": "When Absent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "match"
+        ],
+        "title": "McpAskCondition",
+        "type": "object"
+      },
+      "McpAskCondition-Output": {
+        "additionalProperties": false,
+        "description": "One condition of an ask rule: this parameter's value matches (PlatDev #7030).",
+        "properties": {
+          "match": {
+            "description": "The values that make the condition hold.",
+            "discriminator": {
+              "mapping": {
+                "any": "#/components/schemas/AnyMatch",
+                "enum": "#/components/schemas/EnumMatch",
+                "exact": "#/components/schemas/ExactMatch-Output",
+                "int": "#/components/schemas/IntMatch",
+                "number_range": "#/components/schemas/NumberRangeMatch",
+                "string_allow_list": "#/components/schemas/StringAllowListMatch"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ExactMatch-Output"
+              },
+              {
+                "$ref": "#/components/schemas/IntMatch"
+              },
+              {
+                "$ref": "#/components/schemas/EnumMatch"
+              },
+              {
+                "$ref": "#/components/schemas/StringAllowListMatch"
+              },
+              {
+                "$ref": "#/components/schemas/NumberRangeMatch"
+              },
+              {
+                "$ref": "#/components/schemas/AnyMatch"
+              }
+            ],
+            "title": "Match"
+          },
+          "name": {
+            "description": "The parameter's name in the tool's input schema.",
+            "title": "Name",
+            "type": "string"
+          },
+          "when_absent": {
+            "default": false,
+            "description": "Also hold when the call omits the parameter or passes null, for a parameter whose default is the value to ask about: a Gmail send without from_email sends as the connected account.",
+            "title": "When Absent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "match"
+        ],
+        "title": "McpAskCondition",
+        "type": "object"
+      },
+      "McpAskRule-Input": {
+        "additionalProperties": false,
+        "description": "When a person must be asked first: every condition holds (PlatDev #7030).",
+        "properties": {
+          "when": {
+            "description": "Conditions that must all hold for the rule to ask.",
+            "items": {
+              "$ref": "#/components/schemas/McpAskCondition-Input"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "When",
+            "type": "array"
+          }
+        },
+        "required": [
+          "when"
+        ],
+        "title": "McpAskRule",
+        "type": "object"
+      },
+      "McpAskRule-Output": {
+        "additionalProperties": false,
+        "description": "When a person must be asked first: every condition holds (PlatDev #7030).",
+        "properties": {
+          "when": {
+            "description": "Conditions that must all hold for the rule to ask.",
+            "items": {
+              "$ref": "#/components/schemas/McpAskCondition-Output"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "When",
+            "type": "array"
+          }
+        },
+        "required": [
+          "when"
+        ],
+        "title": "McpAskRule",
+        "type": "object"
+      },
+      "McpParameterRule-Input": {
+        "additionalProperties": false,
+        "description": "One parameter a call may pass, and what its value may be.",
+        "properties": {
+          "match": {
+            "description": "What the value may be.",
+            "discriminator": {
+              "mapping": {
+                "any": "#/components/schemas/AnyMatch",
+                "enum": "#/components/schemas/EnumMatch",
+                "exact": "#/components/schemas/ExactMatch-Input",
+                "int": "#/components/schemas/IntMatch",
+                "number_range": "#/components/schemas/NumberRangeMatch",
+                "string_allow_list": "#/components/schemas/StringAllowListMatch"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ExactMatch-Input"
+              },
+              {
+                "$ref": "#/components/schemas/IntMatch"
+              },
+              {
+                "$ref": "#/components/schemas/EnumMatch"
+              },
+              {
+                "$ref": "#/components/schemas/StringAllowListMatch"
+              },
+              {
+                "$ref": "#/components/schemas/NumberRangeMatch"
+              },
+              {
+                "$ref": "#/components/schemas/AnyMatch"
+              }
+            ],
+            "title": "Match"
+          },
+          "name": {
+            "description": "The parameter's name in the tool's input schema.",
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "default": true,
+            "description": "Whether the call must pass it. An optional one may be omitted or null.",
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "match"
+        ],
+        "title": "McpParameterRule",
+        "type": "object"
+      },
+      "McpParameterRule-Output": {
+        "additionalProperties": false,
+        "description": "One parameter a call may pass, and what its value may be.",
+        "properties": {
+          "match": {
+            "description": "What the value may be.",
+            "discriminator": {
+              "mapping": {
+                "any": "#/components/schemas/AnyMatch",
+                "enum": "#/components/schemas/EnumMatch",
+                "exact": "#/components/schemas/ExactMatch-Output",
+                "int": "#/components/schemas/IntMatch",
+                "number_range": "#/components/schemas/NumberRangeMatch",
+                "string_allow_list": "#/components/schemas/StringAllowListMatch"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ExactMatch-Output"
+              },
+              {
+                "$ref": "#/components/schemas/IntMatch"
+              },
+              {
+                "$ref": "#/components/schemas/EnumMatch"
+              },
+              {
+                "$ref": "#/components/schemas/StringAllowListMatch"
+              },
+              {
+                "$ref": "#/components/schemas/NumberRangeMatch"
+              },
+              {
+                "$ref": "#/components/schemas/AnyMatch"
+              }
+            ],
+            "title": "Match"
+          },
+          "name": {
+            "description": "The parameter's name in the tool's input schema.",
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "default": true,
+            "description": "Whether the call must pass it. An optional one may be omitted or null.",
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "match"
+        ],
+        "title": "McpParameterRule",
+        "type": "object"
+      },
+      "McpParameterSet-Input": {
+        "additionalProperties": false,
+        "description": "One allowed shape of a call: every parameter it may pass, each with a matcher.",
+        "properties": {
+          "parameters": {
+            "description": "The parameters a call may pass. Any other argument fails the set.",
+            "items": {
+              "$ref": "#/components/schemas/McpParameterRule-Input"
+            },
+            "maxItems": 50,
+            "title": "Parameters",
+            "type": "array"
+          }
+        },
+        "required": [
+          "parameters"
+        ],
+        "title": "McpParameterSet",
+        "type": "object"
+      },
+      "McpParameterSet-Output": {
+        "additionalProperties": false,
+        "description": "One allowed shape of a call: every parameter it may pass, each with a matcher.",
+        "properties": {
+          "parameters": {
+            "description": "The parameters a call may pass. Any other argument fails the set.",
+            "items": {
+              "$ref": "#/components/schemas/McpParameterRule-Output"
+            },
+            "maxItems": 50,
+            "title": "Parameters",
+            "type": "array"
+          }
+        },
+        "required": [
+          "parameters"
+        ],
+        "title": "McpParameterSet",
+        "type": "object"
+      },
+      "McpToolParameterRules-Input": {
+        "additionalProperties": false,
+        "description": "The rules of a parameter-set policy: the shape of ``bot_mcp_tool_policies.rules``.",
+        "properties": {
+          "ask_rules": {
+            "description": "When a person must be asked first, even for a call a set allows. A call any rule holds for is asked (PlatDev #7030). Left out of a write, the stored ask rules are kept; send an empty list to clear them.",
+            "items": {
+              "$ref": "#/components/schemas/McpAskRule-Input"
+            },
+            "maxItems": 50,
+            "title": "Ask Rules",
+            "type": "array"
+          },
+          "parameter_sets": {
+            "description": "Allowed call shapes. A call matching any one of them is allowed.",
+            "items": {
+              "$ref": "#/components/schemas/McpParameterSet-Input"
+            },
+            "maxItems": 50,
+            "title": "Parameter Sets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "parameter_sets"
+        ],
+        "title": "McpToolParameterRules",
+        "type": "object"
+      },
+      "McpToolParameterRules-Output": {
+        "additionalProperties": false,
+        "description": "The rules of a parameter-set policy: the shape of ``bot_mcp_tool_policies.rules``.",
+        "properties": {
+          "ask_rules": {
+            "description": "When a person must be asked first, even for a call a set allows. A call any rule holds for is asked (PlatDev #7030). Left out of a write, the stored ask rules are kept; send an empty list to clear them.",
+            "items": {
+              "$ref": "#/components/schemas/McpAskRule-Output"
+            },
+            "maxItems": 50,
+            "title": "Ask Rules",
+            "type": "array"
+          },
+          "parameter_sets": {
+            "description": "Allowed call shapes. A call matching any one of them is allowed.",
+            "items": {
+              "$ref": "#/components/schemas/McpParameterSet-Output"
+            },
+            "maxItems": 50,
+            "title": "Parameter Sets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "parameter_sets"
+        ],
+        "title": "McpToolParameterRules",
+        "type": "object"
+      },
+      "McpToolPolicyFallback": {
+        "description": "What a call that matches no allowed parameter set gets.",
+        "enum": [
+          "allow",
+          "ask",
+          "block"
+        ],
+        "title": "McpToolPolicyFallback",
+        "type": "string"
+      },
+      "McpToolPolicyResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "description": "False pauses it: every call is allowed.",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "fallback": {
+            "$ref": "#/components/schemas/McpToolPolicyFallback"
+          },
+          "revision": {
+            "description": "Opaque version; send it back as expected_revision.",
+            "format": "int64",
+            "title": "Revision",
+            "type": "integer"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/McpToolParameterRules-Output"
+          }
+        },
+        "required": [
+          "enabled",
+          "fallback",
+          "rules",
+          "revision"
+        ],
+        "title": "McpToolPolicyResponse",
+        "type": "object"
+      },
+      "NoArgs": {
+        "additionalProperties": false,
+        "description": "No arguments at all.",
+        "properties": {
+          "kind": {
+            "description": "Argument-matcher kind.",
+            "enum": [
+              "none"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "NoArgs",
+        "type": "object"
+      },
+      "NumberRangeMatch": {
+        "additionalProperties": false,
+        "description": "A number between ``minimum`` and ``maximum``, both inclusive; at least one is set.",
+        "properties": {
+          "integer_only": {
+            "default": false,
+            "description": "Allow integers only.",
+            "title": "Integer Only",
+            "type": "boolean"
+          },
+          "kind": {
+            "description": "Matcher kind.",
+            "enum": [
+              "number_range"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "description": "Highest allowed value.",
+            "nullable": true,
+            "title": "Maximum"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "description": "Lowest allowed value.",
+            "nullable": true,
+            "title": "Minimum"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "NumberRangeMatch",
+        "type": "object"
+      },
+      "PolicedTool": {
+        "description": "A tool whose calls a bot's tool policy can limit.\n\nEach member has exactly one rules model (see :mod:`.models`), and its\nvalue is the ``tool`` discriminator stored in ``bot_tool_policies.rules``.",
+        "enum": [
+          "send_email",
+          "sudo_exec",
+          "process_start"
+        ],
+        "title": "PolicedTool",
+        "type": "string"
+      },
+      "ProcessStartPolicy": {
+        "additionalProperties": false,
+        "description": "Limit which programs native ``process_start`` may run.\n\nA ``shell`` script, a ``command`` whose program is a shell, and loading\nthe user's shell startup files all run arbitrary shell code, so each\ncounts as shell mode and is refused unless ``allow_shells`` is set. With\n``allow_shells`` set, shell mode is allowed outright: the program list\ncannot constrain a shell.\n\nAn environment variable can make an allowed program run other code\n(``LD_PRELOAD``, ``BASH_ENV``, ``GIT_SSH_COMMAND``...), and no list of\ndangerous names is complete. So every variable a call sets, whether through\n``env NAME=value`` or a secret lease (``secret_lease_env``), must be named\nin ``allowed_env_names``; any other is unmatched. Name only variables whose\nvalue is data to every allowed program, such as an API key.",
+        "properties": {
+          "allow_shells": {
+            "default": false,
+            "description": "Allow shell mode. Off by default (Jakob, 2026-11-17).",
+            "title": "Allow Shells",
+            "type": "boolean"
+          },
+          "allowed_env_names": {
+            "description": "Environment variables a call may set, by exact name, through env assignments or secret leases. Empty: a call may set none.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Allowed Env Names",
+            "type": "array"
+          },
+          "ask_programs": {
+            "description": "Programs that ask a person first, even when allowed: an absolute path matches exactly, a bare name matches that name in any directory. Every program an env chain starts is checked. While any exist, shell mode and an env call the policy cannot read also ask, since what they run cannot be ruled out. Left out of a write, the stored ones are kept; send an empty list to clear them.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Ask Programs",
+            "type": "array"
+          },
+          "programs": {
+            "description": "Absolute paths of the programs the bot may run, matched exactly.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Programs",
+            "type": "array"
+          },
+          "tool": {
+            "description": "The policed tool.",
+            "enum": [
+              "process_start"
+            ],
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "programs"
+        ],
+        "title": "ProcessStartPolicy",
+        "type": "object"
+      },
+      "StringAllowListMatch": {
+        "additionalProperties": false,
+        "description": "One of these strings, compared exactly unless ``ignore_case`` is set.",
+        "properties": {
+          "ignore_case": {
+            "default": false,
+            "description": "Compare without regard to case or surrounding whitespace, as email addresses are (PlatDev #7030). Off by default: values are compared exactly.",
+            "title": "Ignore Case",
+            "type": "boolean"
+          },
+          "kind": {
+            "description": "Matcher kind.",
+            "enum": [
+              "string_allow_list"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "values": {
+            "description": "The allowed strings.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "values"
+        ],
+        "title": "StringAllowListMatch",
+        "type": "object"
+      },
+      "SubcommandArgs": {
+        "additionalProperties": false,
+        "description": "The first argument is one of ``subcommands``.\n\nWith ``then_glob`` set, exactly one more argument must follow, matching\nthe glob (``*``, ``?`` and ``[...]``, case-sensitive; ``*`` also matches\n``/``). Without it, anything may follow.",
+        "properties": {
+          "kind": {
+            "description": "Argument-matcher kind.",
+            "enum": [
+              "subcommand"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "subcommands": {
+            "description": "Allowed first arguments, e.g. ['restart', 'status'].",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Subcommands",
+            "type": "array"
+          },
+          "then_glob": {
+            "description": "Glob the single argument after the subcommand must match; null for any.",
+            "nullable": true,
+            "title": "Then Glob",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "subcommands"
+        ],
+        "title": "SubcommandArgs",
+        "type": "object"
+      },
+      "SudoAskRule": {
+        "additionalProperties": false,
+        "description": "Ask a person before running one program as root with matching arguments.\n\n``program`` is an absolute path, matched exactly, or a bare name, matched\nagainst the last path segment of the called program wherever it lives\n(broader than an allow rule's bare name, which fails towards asking).\nArguments match as in :class:`SudoCommandRule`, so a ``subcommand``\nmatcher sees only the first argument: ``systemctl --now restart`` does not\nmatch ``restart``. Prefer ``any`` when the program itself warrants asking.",
+        "properties": {
+          "args": {
+            "description": "Which arguments ask.",
+            "discriminator": {
+              "mapping": {
+                "any": "#/components/schemas/AnyArgs",
+                "exact": "#/components/schemas/ExactArgs",
+                "none": "#/components/schemas/NoArgs",
+                "subcommand": "#/components/schemas/SubcommandArgs"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AnyArgs"
+              },
+              {
+                "$ref": "#/components/schemas/SubcommandArgs"
+              },
+              {
+                "$ref": "#/components/schemas/ExactArgs"
+              },
+              {
+                "$ref": "#/components/schemas/NoArgs"
+              }
+            ],
+            "title": "Args"
+          },
+          "program": {
+            "description": "Absolute path or bare name of the program.",
+            "title": "Program",
+            "type": "string"
+          }
+        },
+        "required": [
+          "program",
+          "args"
+        ],
+        "title": "SudoAskRule",
+        "type": "object"
+      },
+      "SudoCommandPolicy": {
+        "additionalProperties": false,
+        "description": "Limit which programs ``sudo_exec`` may run as root, and with which arguments.",
+        "properties": {
+          "ask_commands": {
+            "description": "Commands that ask a person first, even when a command rule or the fallback would allow them. A command rule's forbidden flags still block. Left out of a write, the stored ones are kept; send an empty list to clear them.",
+            "items": {
+              "$ref": "#/components/schemas/SudoAskRule"
+            },
+            "maxItems": 200,
+            "title": "Ask Commands",
+            "type": "array"
+          },
+          "commands": {
+            "description": "Commands the bot may run as root.",
+            "items": {
+              "$ref": "#/components/schemas/SudoCommandRule"
+            },
+            "maxItems": 200,
+            "title": "Commands",
+            "type": "array"
+          },
+          "tool": {
+            "description": "The policed tool.",
+            "enum": [
+              "sudo_exec"
+            ],
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "commands"
+        ],
+        "title": "SudoCommandPolicy",
+        "type": "object"
+      },
+      "SudoCommandRule": {
+        "additionalProperties": false,
+        "description": "Allow one program as root, with constrained arguments.\n\n``program`` is an absolute path, matched exactly, or a bare name. A bare\nname matches the same bare name in a call and that name under each\ndirectory of :data:`SUDO_SECURE_PATH`, where the runtime resolves bare\nnames. It does not match the name anywhere else.",
+        "properties": {
+          "args": {
+            "description": "What the arguments may be.",
+            "discriminator": {
+              "mapping": {
+                "any": "#/components/schemas/AnyArgs",
+                "exact": "#/components/schemas/ExactArgs",
+                "none": "#/components/schemas/NoArgs",
+                "subcommand": "#/components/schemas/SubcommandArgs"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AnyArgs"
+              },
+              {
+                "$ref": "#/components/schemas/SubcommandArgs"
+              },
+              {
+                "$ref": "#/components/schemas/ExactArgs"
+              },
+              {
+                "$ref": "#/components/schemas/NoArgs"
+              }
+            ],
+            "title": "Args"
+          },
+          "forbidden_flags": {
+            "description": "Flags this rule never allows, e.g. ['--force', '-f']. A long flag also catches '--flag=value' and abbreviations of it; a single-letter flag also catches clustered short flags such as '-rf'.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Forbidden Flags",
+            "type": "array"
+          },
+          "max_args": {
+            "description": "Most arguments this rule allows; null for no cap.",
+            "maximum": 10000,
+            "minimum": 0,
+            "nullable": true,
+            "title": "Max Args",
+            "type": "integer"
+          },
+          "program": {
+            "description": "Absolute path or bare name of the program.",
+            "title": "Program",
+            "type": "string"
+          }
+        },
+        "required": [
+          "program",
+          "args"
+        ],
+        "title": "SudoCommandRule",
+        "type": "object"
+      },
+      "ToolPolicyFallback": {
+        "description": "What a call that no rule allows gets.",
+        "enum": [
+          "block",
+          "ask",
+          "allow"
+        ],
+        "title": "ToolPolicyFallback",
+        "type": "string"
+      },
+      "ToolPolicyResponse": {
+        "properties": {
+          "enabled": {
+            "description": "False switches the policy off: every call is allowed.",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "fallback": {
+            "$ref": "#/components/schemas/ToolPolicyFallback"
+          },
+          "revision": {
+            "description": "Version of the policy, changed by every write and never reused. Send it back as `expected_revision` when you save.",
+            "format": "int64",
+            "title": "Revision",
+            "type": "integer"
+          },
+          "rules": {
+            "description": "The tool's rules.",
+            "discriminator": {
+              "mapping": {
+                "process_start": "#/components/schemas/ProcessStartPolicy",
+                "send_email": "#/components/schemas/EmailRecipientPolicy",
+                "sudo_exec": "#/components/schemas/SudoCommandPolicy"
+              },
+              "propertyName": "tool"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EmailRecipientPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/SudoCommandPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/ProcessStartPolicy"
+              }
+            ],
+            "title": "Rules"
+          },
+          "tool": {
+            "$ref": "#/components/schemas/PolicedTool"
+          }
+        },
+        "required": [
+          "tool",
+          "enabled",
+          "fallback",
+          "rules",
+          "revision"
+        ],
+        "title": "ToolPolicyResponse",
+        "type": "object"
+      },
+      "ToolPolicyUpsert": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "description": "False switches the policy off: every call is allowed.",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "fallback": {
+            "$ref": "#/components/schemas/ToolPolicyFallback"
+          },
+          "rules": {
+            "description": "The tool's rules. Their `tool` names the tool the policy limits. For `process_start`, naming a variable in `allowed_env_names` lets every allowed program read a value the bot controls; name only variables that are plain data to all of them, such as an API key.",
+            "discriminator": {
+              "mapping": {
+                "process_start": "#/components/schemas/ProcessStartPolicy",
+                "send_email": "#/components/schemas/EmailRecipientPolicy",
+                "sudo_exec": "#/components/schemas/SudoCommandPolicy"
+              },
+              "propertyName": "tool"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EmailRecipientPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/SudoCommandPolicy"
+              },
+              {
+                "$ref": "#/components/schemas/ProcessStartPolicy"
+              }
+            ],
+            "title": "Rules"
+          }
+        },
+        "required": [
+          "enabled",
+          "fallback",
+          "rules"
+        ],
+        "title": "ToolPolicyUpsert",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Frozen HCL conversion types (1.3.0)",
+    "version": "1.3.0"
+  },
+  "openapi": "3.0.3",
+  "paths": {}
+}

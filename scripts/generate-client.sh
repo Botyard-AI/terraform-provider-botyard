@@ -14,7 +14,7 @@ CLIENT_DIR="$ROOT/internal/client"
 SPEC="$CLIENT_DIR/openapi.json"
 
 # Tags the generated client covers. Widen as resources are added.
-KEEP_TAGS=(bots mcp-servers secret-policies skills bot-tools credentials tools bot-templates workforces suggestions packs schedules bot-files bot-tool-policies bot-devices bot-access bot-workload-identities)
+KEEP_TAGS=(bots mcp-servers secret-policies skills bot-tools credentials tools bot-templates workforces suggestions packs schedules bot-files "Tool policies" bot-tool-policies bot-devices bot-access bot-workload-identities)
 
 # Paths dropped even though their tag is kept:
 #   - The MCP catalog endpoints pull in McpCatalogFormField schemas whose inline
@@ -126,8 +126,18 @@ OMITEMPTY_FIELDS=("BotCreate.credentials" "BotCreate.resources")
 # platform-sized int (32 bits on the 386/arm builds this provider ships).
 #   - Tool policy revisions come from a BIGINT sequence and are echoed back as
 #     expected_revision on every save.
-INT64_FIELDS=("ToolPolicyResponse.revision" "ToolPolicyUpsert.expected_revision"
-  "McpToolPolicyResponse.revision" "McpToolPolicyUpsert.expected_revision")
+INT64_FIELDS=(
+  "BotBuiltinDelete.expected_revision"
+  "BotBuiltinDraft.expected_revision"
+  "BotBuiltinEntry.revision"
+  "BotMcpDelete.expected_revision"
+  "BotMcpDraft.expected_revision"
+  "BotMcpEntry.revision"
+  "BotMcpSaved.revision"
+  "McpServerToolPolicyResponse.revision"
+  "OrgToolPolicyResponse.revision"
+  "OrgToolPolicySaved.revision"
+)
 
 # String enums whose member list is emitted to enums.gen.go (scripts/enum_values.py),
 # for plan-time validators that must accept exactly the API's vocabulary.

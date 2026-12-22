@@ -26,6 +26,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
 	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
+	"github.com/Botyard-AI/terraform-provider-botyard/internal/policyview"
 )
 
 var (
@@ -43,9 +44,7 @@ var (
 // every save, guarded by an optimistic `expected_revision`. The resource keeps
 // the revision it last read in state and sends it back on create and update,
 // so a change made outside Terraform since the last refresh fails the apply
-// with 409 instead of being silently overwritten. Delete has no such guard:
-// the API's delete takes no revision, so destroy removes whatever policy is
-// stored when it runs.
+// with 409 instead of being silently overwritten. Deletes check the planned revision too.
 type BotToolPolicyResource struct {
 	data *providerData
 }
@@ -64,23 +63,19 @@ func emptyStringSetDefault() types.Set {
 }
 
 func (r *BotToolPolicyResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = schema.Schema{
+	resp.Schema = schema.Schema{Version: 1,
 		MarkdownDescription: "Manages a bot's **tool policy** for one tool: which calls of `send_email`, `sudo_exec` " +
 			"or `process_start` the bot may make, and what a call no rule allows gets (`fallback`). A policy limits " +
 			"a tool the bot has; it never grants one. Requires a plan with tool policies (Enterprise).\n\n" +
-			"Use one resource per bot and tool, and set exactly the block that matches `tool`. Omit the ask list to read it without managing it; set it to `[]` to clear it. Terraform manages the rest of the policy. Destroy or replacement deletes **all** rules, including omitted ask lists.\n\n" +
+			"Use one resource per bot and tool, and set either `document` or the legacy block that matches `tool`. Omit the ask list to read it without managing it; set it to `[]` to clear it. Terraform manages the rest of the policy. Destroy or replacement deletes **all** rules, including omitted ask lists.\n\n" +
 			"Explicit prohibitions take precedence, then ask rules, allow rules and finally the fallback. With `fallback = \"allow\"`, unmatched calls pass: ask rules are not a security boundary.\n\n" +
 			"**Changes made outside Terraform.** Choosing *Always allow* on an approval card adds a rule to the " +
 			"stored policy. The next plan shows it as drift and would remove it: add the rule to configuration to " +
 			"keep it. If the policy changes between plan and apply, creating or updating the resource fails with a " +
 			"conflict instead of overwriting the change; run `terraform apply` again to plan against the new " +
-			"version. Destroying or replacing the resource has no such check: it removes the bot's current policy " +
-			"for the tool, including changes made after the plan, and until a new policy is saved that tool's " +
-			"calls are no longer limited.\n\n" +
-			"**Who may change it.** Writes need someone who manages the bot: its owner, or the API key that " +
-			"created it. An API key cannot change the policies of bots created in the Botyard app or with another " +
-			"key, even if the key's organization role is owner. A bot can never change tool policies.\n\n" +
-			"`status` describes the saved configuration, never whether a runtime enforces it.",
+			"version. Destroy and identity replacement check the planned revision and remove the entire policy, including unmanaged asks.\n\n" +
+			"**Permissions.** The caller needs permission to update the bot and manage its policies. A bot cannot write its own policies.\n\n" +
+			"`status` is deprecated and null after refresh. See the [v2 upgrade guide](../guides/upgrading-to-v2).",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:            true,
@@ -115,17 +110,9 @@ func (r *BotToolPolicyResource) Schema(_ context.Context, _ resource.SchemaReque
 			"send_email":    sendEmailPolicySchema(),
 			"sudo_exec":     sudoExecPolicySchema(),
 			"process_start": processStartPolicySchema(),
-			"revision": schema.Int64Attribute{
-				Computed: true,
-				MarkdownDescription: "Version of the stored policy. Changes on every write. Create and update send " +
-					"it back, so a change made outside Terraform is not overwritten; destroy does not check it.",
-			},
-			"status": schema.StringAttribute{
-				Computed: true,
-				MarkdownDescription: "What the saved configuration says: `enabled`; `off` (`enabled = false`); or " +
-					"`paused` (enabled, but the bot does not have the tool, so the policy applies once it is " +
-					"assigned). It does not report whether a runtime enforces the policy.",
-			},
+			"document":      policyDocumentSchema(true),
+			"revision":      schema.Int64Attribute{Computed: true, MarkdownDescription: "Last stored revision, checked on update and deletion."},
+			"status":        schema.StringAttribute{Computed: true, DeprecationMessage: policyDeprecation, MarkdownDescription: policyDeprecation},
 		},
 	}
 }
@@ -415,6 +402,18 @@ func validateToolPolicyShape(ctx context.Context, m *BotToolPolicyResourceModel,
 		toolPolicySudoExec:     m.SudoExec,
 		toolPolicyProcessStart: m.ProcessStart,
 	}
+	if unresolved(path.Root("document"), m.Document) {
+		return
+	}
+	if !m.Document.IsNull() {
+		validateConfiguredDocument(ctx, m.Document, tool, diags)
+		for name, obj := range blocks {
+			if !unresolved(path.Root(name), obj) && !obj.IsNull() {
+				diags.AddError("Conflicting policy views", "Set document or one legacy tool block, not both.")
+			}
+		}
+		return
+	}
 	for _, name := range policedTools {
 		obj := blocks[name]
 		if unresolved(path.Root(name), obj) {
@@ -561,37 +560,64 @@ func (r *BotToolPolicyResource) Read(ctx context.Context, req resource.ReadReque
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	slug, tool := state.BotSlug.ValueString(), state.Tool.ValueString()
-	apiResp, err := r.data.client.ListToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesGetWithResponse(ctx, r.data.orgID, slug)
-	if err != nil {
-		resp.Diagnostics.AddError("Error reading bot tool policy", err.Error())
-		return
-	}
-	switch apiResp.StatusCode() {
-	case http.StatusOK:
-	case http.StatusNotFound:
-		resp.State.RemoveResource(ctx) // the bot is gone
-		return
-	default:
-		addToolPolicyAPIError(&resp.Diagnostics, "read", slug, tool, apiResp.StatusCode(), apiResp.Body, false)
-		return
-	}
-	if apiResp.JSON200 == nil {
-		resp.Diagnostics.AddError("Error reading bot tool policy",
-			fmt.Sprintf("Botyard returned HTTP 200 for the tool policies of bot %q without a policy list.", slug))
-		return
-	}
-	policy := findToolPolicy(apiResp.JSON200, tool)
-	if policy == nil {
-		resp.State.RemoveResource(ctx) // deleted outside Terraform
-		return
-	}
-	unknown := applyPolicyToModel(ctx, policy, &state, &resp.Diagnostics)
+	snapshot := state.key().read(ctx, r.data, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	warnUnmodeledRuleFields(&resp.Diagnostics, slug, tool, unknown)
-	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+	if snapshot.row == nil {
+		resp.State.RemoveResource(ctx)
+		return
+	}
+	state.refresh(ctx, snapshot.row, &resp.Diagnostics)
+	if !resp.Diagnostics.HasError() {
+		resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+	}
+}
+
+func (m BotToolPolicyResourceModel) key() policyKey {
+	return policyKey{slug: m.BotSlug.ValueString(), tool: m.Tool.ValueString()}
+}
+func (m *BotToolPolicyResourceModel) refresh(ctx context.Context, row *policyRow, d *diag.Diagnostics) {
+	raw, err := row.Document.legacyView()
+	if m.Document.IsNull() && err == nil {
+		prior := m.SudoExec
+		var p policyview.ToolPolicyResponse
+		p.Enabled = row.Enabled
+		p.Fallback = policyview.ToolPolicyFallback(row.Fallback)
+		p.Revision = row.Revision
+		p.Tool = policyview.PolicedTool(m.Tool.ValueString())
+		if json.Unmarshal(raw, &p.Rules) != nil || len(applyPolicyToModel(ctx, &p, m, d)) != 0 {
+			invalidPolicyResponse(d)
+			return
+		}
+		if row.Document.tool() == toolPolicySudoExec && !prior.IsNull() && !prior.IsUnknown() {
+			// The engine merges forbidden flags by program. Keep an equivalent
+			// per-command split in HCL, but never substitute the prior ask rules.
+			attrs := m.SudoExec.Attributes()
+			attrs["commands"] = prior.Attributes()["commands"]
+			candidate := *m
+			var probe diag.Diagnostics
+			candidate.SudoExec, probe = types.ObjectValue(sudoExecAttrTypes(), attrs)
+			rules := rulesFromModel(ctx, &candidate, &probe)
+			if doc, err := fromPolicyView(policyToken(rules)); !probe.HasError() && err == nil && doc.equivalent(row.Document) {
+				m.SudoExec = candidate.SudoExec
+			}
+		}
+		return
+	}
+	m.Document, err = row.Document.object(ctx, m.Document)
+	if err != nil {
+		d.AddError("Cannot decode typed policy", err.Error())
+		return
+	}
+	m.SendEmail = types.ObjectNull(sendEmailAttrTypes())
+	m.SudoExec = types.ObjectNull(sudoExecAttrTypes())
+	m.ProcessStart = types.ObjectNull(processStartAttrTypes())
+	m.ID = types.StringValue(m.BotSlug.ValueString() + "/" + m.Tool.ValueString())
+	m.Revision = types.Int64Value(row.Revision)
+	m.Status = types.StringNull()
+	m.Fallback = types.StringValue(row.Fallback)
+	m.Enabled = types.BoolValue(row.Enabled)
 }
 
 func (r *BotToolPolicyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -601,11 +627,11 @@ func (r *BotToolPolicyResource) Update(ctx context.Context, req resource.UpdateR
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	var expected *int64
-	if !state.Revision.IsNull() && !state.Revision.IsUnknown() {
-		v := state.Revision.ValueInt64()
-		expected = &v
+	if state.Revision.ValueInt64() <= 0 {
+		resp.Diagnostics.AddError("Missing policy revision", "Refresh before updating the policy.")
+		return
 	}
+	expected := state.Revision.ValueInt64Pointer()
 	r.upsert(ctx, req.Config, &plan, expected, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
@@ -616,27 +642,11 @@ func (r *BotToolPolicyResource) Update(ctx context.Context, req resource.UpdateR
 func (r *BotToolPolicyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var state BotToolPolicyResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	slug, tool := state.BotSlug.ValueString(), state.Tool.ValueString()
-	// The API's delete takes no revision: this removes whatever policy is
-	// stored now, including a change made after the plan.
-	apiResp, err := r.data.client.DeleteToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesDeleteWithResponse(
-		ctx, r.data.orgID, slug, client.ToolPolicyDeleteRequest{Tools: []client.PolicedTool{client.PolicedTool(tool)}})
-	if err != nil {
-		resp.Diagnostics.AddError("Error deleting bot tool policy", err.Error())
-		return
-	}
-	switch apiResp.StatusCode() {
-	case http.StatusOK, http.StatusNotFound:
-		// Deleted; a missing policy is ignored by the API, and a missing bot has none.
-	default:
-		addToolPolicyAPIError(&resp.Diagnostics, "delete", slug, tool, apiResp.StatusCode(), apiResp.Body, false)
+	if !resp.Diagnostics.HasError() {
+		state.key().remove(ctx, r.data, state.Revision.ValueInt64(), &resp.Diagnostics)
 	}
 }
 
-// ImportState imports `<bot_slug>/<tool>`.
 func (r *BotToolPolicyResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	slug, tool, ok := strings.Cut(req.ID, "/")
 	if !ok || slug == "" || !oneOfStr(tool, policedTools...) {
@@ -666,34 +676,33 @@ func (r *BotToolPolicyResource) upsert(ctx context.Context, config tfsdk.Config,
 	if diags.HasError() {
 		return
 	}
-	slug, tool := plan.BotSlug.ValueString(), plan.Tool.ValueString()
-	rules := rulesFromModel(ctx, plan, diags)
-	if diags.HasError() {
-		return
+	intent := policyIntent{Enabled: plan.Enabled.ValueBool(), Fallback: plan.Fallback.ValueString(), Expected: expected, Legacy: plan.Document.IsNull()}
+	var err error
+	if intent.Legacy {
+		rules := rulesFromModel(ctx, plan, diags)
+		if diags.HasError() {
+			return
+		}
+		intent.Document, err = fromPolicyView(policyToken(rules))
+		switch plan.Tool.ValueString() {
+		case toolPolicySendEmail:
+			intent.KeepAsk = plan.SendEmail.Attributes()["ask_rules"].IsNull()
+		case toolPolicySudoExec:
+			intent.KeepAsk = plan.SudoExec.Attributes()["ask_commands"].IsNull()
+		case toolPolicyProcessStart:
+			intent.KeepAsk = plan.ProcessStart.Attributes()["ask_programs"].IsNull()
+		}
+	} else {
+		intent.Document, err = configuredDocument(plan.Document, plan.Tool.ValueString())
 	}
-	apiResp, err := r.data.client.UpsertToolPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPutWithResponse(
-		ctx, r.data.orgID, slug, client.ToolPolicyUpsertRequest{Policies: []client.ToolPolicyUpsert{{
-			Enabled:          plan.Enabled.ValueBool(),
-			Fallback:         client.ToolPolicyFallback(plan.Fallback.ValueString()),
-			Rules:            rules,
-			ExpectedRevision: expected,
-		}}})
 	if err != nil {
-		diags.AddError("Error saving bot tool policy", err.Error())
+		diags.AddError("Invalid policy document", err.Error())
 		return
 	}
-	if apiResp.StatusCode() != http.StatusOK {
-		addToolPolicyAPIError(diags, "save", slug, tool, apiResp.StatusCode(), apiResp.Body, expected == nil)
-		return
+	row := plan.key().save(ctx, r.data, intent, diags)
+	if !diags.HasError() {
+		plan.refresh(ctx, row, diags)
 	}
-	policy := findToolPolicy(apiResp.JSON200, tool)
-	if policy == nil {
-		diags.AddError("Bot tool policy missing after save",
-			fmt.Sprintf("Botyard accepted the %s policy for bot %q but did not return it.", tool, slug))
-		return
-	}
-	unknown := applyPolicyToModel(ctx, policy, plan, diags)
-	warnUnmodeledRuleFields(diags, slug, tool, unknown)
 }
 
 // addToolPolicyAPIError turns a refused tool-policy call into a diagnostic
@@ -701,8 +710,17 @@ func (r *BotToolPolicyResource) upsert(ctx context.Context, config tfsdk.Config,
 func addToolPolicyAPIError(diags *diag.Diagnostics, action, slug, tool string, status int, body []byte, creating bool) {
 	var pd client.ProblemDetails
 	_ = json.Unmarshal(body, &pd)
-	detail := describeAPIError(body)
+	detail := "request refused"
+	key := slug + "/" + tool
 	switch {
+	case status == 422 && pd.ErrorCode == "tool_policy_needs_newer_editor":
+		diags.AddError("Full policy document required", key+": Botyard refused this change because it would discard policy data. Upgrade to a v2-capable provider, refresh, describe the full policy in document, then plan again. Do not destroy and recreate.")
+	case status == 422:
+		diags.AddError("Invalid tool policy", key+": Botyard refused the policy (HTTP 422). Check the document and tool schema.")
+	case status == 409 && pd.ErrorCode == "tool_policy_unreadable":
+		diags.AddError("Unreadable policy", key+": Upgrade the API and provider before editing. Keep the existing state.")
+	case status == 409 && pd.ErrorCode == toolPolicyErrorCodeStale && !creating && strings.Contains(tool, "/"):
+		diags.AddError("MCP policy changed outside Terraform", key+": Refresh and review the plan before retrying.")
 	case status == http.StatusForbidden && pd.ErrorCode == toolPolicyErrorCodeUpgrade:
 		diags.AddError("Tool policies are not on this organization's plan",
 			fmt.Sprintf("Botyard refused to %s the %s policy of bot %q (HTTP 403: %s).\n\n"+
@@ -713,7 +731,7 @@ func addToolPolicyAPIError(diags *diag.Diagnostics, action, slug, tool string, s
 			fmt.Sprintf("Botyard refused to %s the %s policy of bot %q (HTTP 403: %s).\n\n"+
 				"Only someone who manages the bot can change its tool policies: its owner, or the API key that "+
 				"created it. An API key cannot change bots created in the Botyard app or with another key, even "+
-				"if the key's organization role is owner. A bot can never change tool policies.",
+				"if the key's organization role is owner. A bot cannot write its own policies.",
 				action, tool, slug, detail))
 	case status == http.StatusConflict && pd.ErrorCode == toolPolicyErrorCodeStale && creating:
 		diags.AddError("Bot tool policy already exists",
@@ -728,19 +746,9 @@ func addToolPolicyAPIError(diags *diag.Diagnostics, action, slug, tool string, s
 				"will overwrite unless you add it there.", tool, slug, detail))
 	case status == http.StatusNotFound:
 		diags.AddError("Bot not found",
-			fmt.Sprintf("Botyard has no bot %q that this API key can see (HTTP 404: %s).", slug, detail))
+			fmt.Sprintf("Check that the API supports provider v2 and the key can see bot %q (HTTP 404: %s). State was not removed.", slug, detail))
 	default:
 		diags.AddError("Unexpected response from the tool policies API",
 			fmt.Sprintf("Botyard returned HTTP %d to %s the %s policy of bot %q: %s", status, action, tool, slug, detail))
 	}
-}
-
-func warnUnmodeledRuleFields(diags *diag.Diagnostics, slug, tool string, unknown []string) {
-	if len(unknown) == 0 {
-		return
-	}
-	diags.AddWarning("Tool policy has fields this provider does not manage",
-		fmt.Sprintf("The %s policy of bot %q has rule fields this provider version does not know: %s. "+
-			"The next change to this resource replaces the whole policy without them, which resets them to "+
-			"Botyard's defaults. Upgrade the provider to manage them.", tool, slug, strings.Join(unknown, ", ")))
 }

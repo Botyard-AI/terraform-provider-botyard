@@ -13,7 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
+	"github.com/Botyard-AI/terraform-provider-botyard/internal/policyview"
 )
 
 // mcpMatchFields is the flat Terraform layout only. The API boundary uses
@@ -173,20 +173,20 @@ func preserveJSON(raw json.Marshaler, prior types.String) (types.String, error) 
 }
 
 type mcpMatchEncoder interface {
-	FromAnyMatch(client.AnyMatch) error
-	FromIntMatch(client.IntMatch) error
-	FromExactMatchInput(client.ExactMatchInput) error
-	FromEnumMatch(client.EnumMatch) error
-	FromNumberRangeMatch(client.NumberRangeMatch) error
-	FromStringAllowListMatch(client.StringAllowListMatch) error
+	FromAnyMatch(policyview.AnyMatch) error
+	FromIntMatch(policyview.IntMatch) error
+	FromExactMatchInput(policyview.ExactMatchInput) error
+	FromEnumMatch(policyview.EnumMatch) error
+	FromNumberRangeMatch(policyview.NumberRangeMatch) error
+	FromStringAllowListMatch(policyview.StringAllowListMatch) error
 }
 
 type mcpMatchDecoder interface {
 	Discriminator() (string, error)
-	AsExactMatchOutput() (client.ExactMatchOutput, error)
-	AsEnumMatch() (client.EnumMatch, error)
-	AsNumberRangeMatch() (client.NumberRangeMatch, error)
-	AsStringAllowListMatch() (client.StringAllowListMatch, error)
+	AsExactMatchOutput() (policyview.ExactMatchOutput, error)
+	AsEnumMatch() (policyview.EnumMatch, error)
+	AsNumberRangeMatch() (policyview.NumberRangeMatch, error)
+	AsStringAllowListMatch() (policyview.StringAllowListMatch, error)
 }
 
 // A prepared matcher closes over exactly one concrete, validated variant.
@@ -199,19 +199,19 @@ func (m mcpMatchFields) prepare(ctx context.Context, d *diag.Diagnostics) (prepa
 	}
 	switch m.Kind.ValueString() {
 	case "any":
-		return func(dst mcpMatchEncoder) error { return dst.FromAnyMatch(client.AnyMatch{}) }, nil
+		return func(dst mcpMatchEncoder) error { return dst.FromAnyMatch(policyview.AnyMatch{}) }, nil
 	case "int":
-		return func(dst mcpMatchEncoder) error { return dst.FromIntMatch(client.IntMatch{}) }, nil
+		return func(dst mcpMatchEncoder) error { return dst.FromIntMatch(policyview.IntMatch{}) }, nil
 	case "exact":
 		text := m.ValueJSON.ValueString()
 		if msg := checkMatchJSON(text, false); msg != "" {
 			return nil, fmt.Errorf("exact value %s", msg)
 		}
-		var value client.JsonValueInput
+		var value policyview.JsonValueInput
 		if err := json.Unmarshal([]byte(text), &value); err != nil {
 			return nil, err
 		}
-		variant := client.ExactMatchInput{Value: &value}
+		variant := policyview.ExactMatchInput{Value: &value}
 		return func(dst mcpMatchEncoder) error { return dst.FromExactMatchInput(variant) }, nil
 	case "enum":
 		var values []string
@@ -219,7 +219,7 @@ func (m mcpMatchFields) prepare(ctx context.Context, d *diag.Diagnostics) (prepa
 		if len(values) == 0 || d.HasError() {
 			return nil, fmt.Errorf("expected one or more enum values")
 		}
-		variant := client.EnumMatch{Values: make([]client.EnumMatch_Values_Item, len(values))}
+		variant := policyview.EnumMatch{Values: make([]policyview.EnumMatch_Values_Item, len(values))}
 		for i, v := range values {
 			if msg := checkMatchJSON(v, true); msg != "" {
 				return nil, fmt.Errorf("enum value %s", msg)
@@ -236,7 +236,7 @@ func (m mcpMatchFields) prepare(ctx context.Context, d *diag.Diagnostics) (prepa
 			return nil, fmt.Errorf("expected one or more allowed strings")
 		}
 		ignore := m.IgnoreCase.ValueBool()
-		variant := client.StringAllowListMatch{Values: values, IgnoreCase: &ignore}
+		variant := policyview.StringAllowListMatch{Values: values, IgnoreCase: &ignore}
 		return func(dst mcpMatchEncoder) error { return dst.FromStringAllowListMatch(variant) }, nil
 	case "number_range":
 		variant, err := rangeVariant(m.Minimum, m.Maximum, m.IntegerOnly.ValueBool())
@@ -281,8 +281,8 @@ func boundText(bound types.Number) ([]byte, error) {
 	return []byte(text), nil
 }
 
-func rangeVariant(minimum, maximum types.Number, integerOnly bool) (client.NumberRangeMatch, error) {
-	variant := client.NumberRangeMatch{IntegerOnly: &integerOnly}
+func rangeVariant(minimum, maximum types.Number, integerOnly bool) (policyview.NumberRangeMatch, error) {
+	variant := policyview.NumberRangeMatch{IntegerOnly: &integerOnly}
 	if minimum.IsNull() && maximum.IsNull() {
 		return variant, fmt.Errorf("number_range needs a minimum or maximum")
 	}
