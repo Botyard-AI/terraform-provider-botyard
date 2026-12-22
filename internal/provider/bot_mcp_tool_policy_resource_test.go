@@ -490,9 +490,9 @@ func TestBotMCPToolPolicy_UpgradeFromV130(t *testing.T) {
 	const revision = "1099511627776"
 	const rules = `{"parameter_sets":[{"parameters":[{"name":"count","required":true,"match":{"kind":"int"}}]}],"ask_rules":[{"when":[{"name":"query","when_absent":true,"match":{"kind":"exact","value":"urgent"}}]}]}`
 	doc := emptyPolicy()
-	urgent := testCondition(t, (*client.ConditionInput_Test).UnmarshalJSON, []byte(`{"kind":"exact","value":"urgent"}`), "query")
+	urgent := testCondition(t, (*client.ConditionInput_Test).UnmarshalJSON, []byte(`{"kind":"exact","value":"urgent"}`), pathKey(t, "query"))
 	urgent.Presence = new(client.PresenceAbsentHolds)
-	count := testCondition(t, (*client.ConditionInput_Test).FromIntTest, client.IntTest{}, "count")
+	count := testCondition(t, (*client.ConditionInput_Test).FromIntTest, client.IntTest{}, pathKey(t, "count"))
 	count.Presence = new(client.PresenceRequired)
 	doc.Ask = []client.RuleInput{{Id: ruleOne, When: []client.ConditionInput{urgent}}}
 	doc.Allow = []client.RuleInput{{Id: ruleTwo, When: []client.ConditionInput{count}}}

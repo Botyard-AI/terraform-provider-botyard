@@ -250,7 +250,7 @@ func (k policyKey) save(ctx context.Context, data *providerData, intent policyIn
 		if intent.KeepAsk {
 			doc.Ask = slices.Clone(old.Ask)
 		}
-		if intent.Legacy && oneOfStr(doc.Tool, toolPolicySendEmail, toolPolicyProcessStart) {
+		if intent.Legacy && oneOfStr(doc.tool(), toolPolicySendEmail, toolPolicyProcessStart) {
 			doc.Allow = preserveSetOrder(doc.Allow, old.Allow)
 		}
 		if row.Enabled == intent.Enabled && row.Fallback == intent.Fallback && doc.equivalent(old) {
@@ -261,7 +261,7 @@ func (k policyKey) save(ctx context.Context, data *providerData, intent policyIn
 		d.AddError("Cannot preserve policy rule identities", err.Error())
 		return nil
 	}
-	if err := doc.validate(true); err != nil || doc.Tool != k.builtin() {
+	if err := doc.validate(true); err != nil || doc.tool() != k.builtin() {
 		d.AddError("Invalid policy", errInvalidDocument.Error())
 		return nil
 	}

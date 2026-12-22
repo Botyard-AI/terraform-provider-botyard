@@ -25,10 +25,11 @@ func fromPolicyView(raw json.RawMessage) (policyDocument, error) {
 	if json.Unmarshal(raw, &view) != nil {
 		return policyDocument{}, errInvalidDocument
 	}
-	doc := policyDocument{Tool: policyString(view["tool"]), Block: []client.RuleInput{}, Ask: []client.RuleInput{}, Allow: []client.RuleInput{}}
+	tool := policyString(view["tool"])
+	doc := policyDocument{Block: []client.RuleInput{}, Ask: []client.RuleInput{}, Allow: []client.RuleInput{}}
 	allowKey, askKey := "parameter_sets", "ask_rules"
 	var controls json.RawMessage
-	switch doc.Tool {
+	switch tool {
 	case toolPolicySendEmail:
 		allowKey = "rules"
 		fields := policyFields{"checked_headers": view["checked_headers"]}
@@ -68,7 +69,8 @@ func fromPolicyView(raw json.RawMessage) (policyDocument, error) {
 		}
 		controls = policyToken(policyFields{"shells": policyToken(shells), "env_names": view["allowed_env_names"]})
 	}
-	if err := doc.setControls(controls); err != nil {
+	var err error
+	if doc.Controls, err = decodeControls(tool, controls); err != nil {
 		return doc, err
 	}
 	for _, g := range []struct {
@@ -84,7 +86,7 @@ func fromPolicyView(raw json.RawMessage) (policyDocument, error) {
 			return doc, errInvalidDocument
 		}
 		for _, item := range items {
-			when, err := legacyConditions(doc.Tool, item, g.ask)
+			when, err := legacyConditions(tool, item, g.ask)
 			if err != nil {
 				return doc, err
 			}
@@ -230,41 +232,42 @@ func (doc policyDocument) legacyView() (json.RawMessage, error) {
 	if !doc.validControls() || len(doc.Block) > 0 {
 		return nil, errFullPolicy
 	}
-	if oneOfStr(doc.Tool, toolPolicySendEmail, toolPolicyProcessStart) && len(preserveSetOrder(doc.Allow, nil)) != len(doc.Allow) {
+	tool := doc.tool()
+	if oneOfStr(tool, toolPolicySendEmail, toolPolicyProcessStart) && len(preserveSetOrder(doc.Allow, nil)) != len(doc.Allow) {
 		return nil, errFullPolicy
 	}
 	view := policyFields{}
 	allowKey, askKey := "parameter_sets", "ask_rules"
-	if doc.Tool != "" {
-		view["tool"] = policyToken(doc.Tool)
+	if tool != "" {
+		view["tool"] = policyToken(tool)
 	}
 	flags := map[string][]string{}
-	switch doc.Tool {
-	case "":
+	switch c := doc.Controls.(type) {
+	case mcpControls:
 		if len(doc.Ask) > 50 || len(doc.Allow) > 50 {
 			return nil, errFullPolicy
 		}
-	case toolPolicySendEmail:
-		if !distinct(doc.SendEmail.CheckedHeaders) {
+	case sendEmailControls:
+		if !distinct(c.CheckedHeaders) {
 			return nil, errFullPolicy
 		}
 		allowKey = "rules"
-		view["checked_headers"] = policyToken(doc.SendEmail.CheckedHeaders)
-		if doc.SendEmail.MaxRecipients != nil {
-			view["max_recipients"] = policyToken(doc.SendEmail.MaxRecipients)
+		view["checked_headers"] = policyToken(c.CheckedHeaders)
+		if c.MaxRecipients != nil {
+			view["max_recipients"] = policyToken(c.MaxRecipients)
 		}
-	case toolPolicySudoExec:
+	case sudoExecControls:
 		allowKey, askKey = "commands", "ask_commands"
-		for _, f := range doc.SudoExec.ForbiddenFlags {
+		for _, f := range c.ForbiddenFlags {
 			flags[f.Program] = f.Flags
 		}
-	case toolPolicyProcessStart:
-		if !distinct(doc.ProcessStart.EnvNames) {
+	case processStartControls:
+		if !distinct(c.EnvNames) {
 			return nil, errFullPolicy
 		}
 		allowKey, askKey = "programs", "ask_programs"
-		view["allow_shells"] = policyToken(doc.ProcessStart.Shells == client.ShellsControlAllow)
-		view["allowed_env_names"] = policyToken(doc.ProcessStart.EnvNames)
+		view["allow_shells"] = policyToken(c.Shells == client.ShellsControlAllow)
+		view["allowed_env_names"] = policyToken(c.EnvNames)
 	}
 	for _, g := range []struct {
 		key   string
@@ -273,7 +276,7 @@ func (doc policyDocument) legacyView() (json.RawMessage, error) {
 	}{{allowKey, doc.Allow, false}, {askKey, doc.Ask, true}} {
 		items := make([]json.RawMessage, len(g.rules))
 		for i, rule := range g.rules {
-			item, err := legacyRule(doc.Tool, rule, flags, g.ask)
+			item, err := legacyRule(tool, rule, flags, g.ask)
 			if err != nil {
 				return nil, err
 			}

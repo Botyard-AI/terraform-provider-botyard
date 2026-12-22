@@ -93,7 +93,7 @@ func TestPolicyCollectionPages(t *testing.T) {
 
 func TestPolicyIgnoresInherited(t *testing.T) {
 	doc := emptyPolicy()
-	doc.Tool, doc.SendEmail = toolPolicySendEmail, &client.SendEmailControls{CheckedHeaders: []client.EmailHeader{client.EmailHeaderTo}}
+	doc.Controls = sendEmailControls{client.SendEmailControls{CheckedHeaders: []client.EmailHeader{client.EmailHeaderTo}}}
 	owned := builtinEntry(t, true, "ask", 1, doc)
 	policy := client.OrgToolPolicyResponse{OrgToolPolicyId: "policy-2", Tool: owned.Tool, Revision: 1, Enabled: true, Fallback: owned.Fallback, CreatedAt: policySavedAt, UpdatedAt: policySavedAt}
 	page := client.BotBuiltinPage{BotId: "b", Policies: []client.BotBuiltinEntry{}, Inherited: make([]client.BotBuiltinPage_Inherited_Item, 1), InheritedNextCursor: new("unrelated")}
@@ -186,9 +186,9 @@ func TestPolicyUpgradeDiagnostics(t *testing.T) {
 }
 
 func TestPolicySetProjection(t *testing.T) {
-	git := []client.ConditionInput{testCondition(t, (*client.ConditionInput_Test).FromProgramTest, client.ProgramTest{Names: []string{"git"}}, "program")}
+	git := []client.ConditionInput{testCondition(t, (*client.ConditionInput_Test).FromProgramTest, client.ProgramTest{Names: []string{"git"}}, pathKey(t, "program"))}
 	doc := emptyPolicy()
-	doc.Tool, doc.ProcessStart = toolPolicyProcessStart, &client.ProcessStartControls{Shells: client.ShellsControlBlock, EnvNames: []string{}}
+	doc.Controls = processStartControls{client.ProcessStartControls{Shells: client.ShellsControlBlock, EnvNames: []string{}}}
 	doc.Allow = []client.RuleInput{{Id: ruleOne, When: git}, {Id: ruleTwo, When: git}}
 	if doc.validate(true) != nil {
 		t.Fatal("bad fixture")

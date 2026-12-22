@@ -302,12 +302,12 @@ func configFromObject(value types.Object) (configDocument, error) {
 }
 
 func configuredDocument(value types.Object, tool string) (policyDocument, error) {
-	doc := policyDocument{Tool: tool}
+	var doc policyDocument
 	config, err := configFromObject(value)
 	if err != nil {
 		return doc, err
 	}
-	if err := doc.setControls(config.Controls); err != nil {
+	if doc.Controls, err = decodeControls(tool, config.Controls); err != nil {
 		return doc, err
 	}
 	for group, list := range []*[]client.RuleInput{&doc.Block, &doc.Ask, &doc.Allow} {
@@ -335,13 +335,8 @@ func configuredDocument(value types.Object, tool string) (policyDocument, error)
 // config lays a document out for Terraform, with every default spelled out.
 func (doc policyDocument) config() (configDocument, error) {
 	var out configDocument
-	switch doc.Tool {
-	case toolPolicySendEmail:
-		out.Controls = policyToken(doc.SendEmail)
-	case toolPolicySudoExec:
-		out.Controls = policyToken(doc.SudoExec)
-	case toolPolicyProcessStart:
-		out.Controls = policyToken(doc.ProcessStart)
+	if doc.tool() != "" {
+		out.Controls = policyToken(doc.Controls)
 	}
 	for group, list := range []*[]configRule{&out.Block, &out.Ask, &out.Allow} {
 		rules := doc.groups()[group]
@@ -365,7 +360,7 @@ func (doc policyDocument) config() (configDocument, error) {
 func (doc policyDocument) object(ctx context.Context, prior types.Object) (types.Object, error) {
 	var out types.Object
 	var config configDocument
-	previous, err := configuredDocument(prior, doc.Tool)
+	previous, err := configuredDocument(prior, doc.tool())
 	if err == nil && previous.equivalent(doc) {
 		config, err = configFromObject(prior)
 	} else {
@@ -379,7 +374,7 @@ func (doc policyDocument) object(ctx context.Context, prior types.Object) (types
 			rules[i].ID = doc.groups()[group][i].Id
 		}
 	}
-	typ := policyDocumentSchema(doc.Tool != "").GetType()
+	typ := policyDocumentSchema(doc.tool() != "").GetType()
 	raw, err := (tfprotov6.RawState{JSON: policyToken(config)}).Unmarshal(typ.TerraformType(ctx))
 	if err != nil {
 		return out, errInvalidDocument
@@ -389,7 +384,7 @@ func (doc policyDocument) object(ctx context.Context, prior types.Object) (types
 		return out, errInvalidDocument
 	}
 	out = v.(types.Object)
-	check, err := configuredDocument(out, doc.Tool)
+	check, err := configuredDocument(out, doc.tool())
 	if err != nil || !check.equivalent(doc) {
 		return out, errors.New("cannot represent the stored document losslessly in this provider version")
 	}

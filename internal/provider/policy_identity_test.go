@@ -71,38 +71,42 @@ func (s *liveRuleIDs) serve(doc policyDocument) {
 
 const ruleOne, ruleTwo = "r_00000000000000000000000001", "r_00000000000000000000000002"
 
-func testCondition[T any](t *testing.T, emit func(*client.ConditionInput_Test, T) error, test T, path ...any) client.ConditionInput {
+func pathKey(t *testing.T, key string) client.ConditionInput_Path_Item {
 	t.Helper()
-	c := client.ConditionInput{Path: make([]client.ConditionInput_Path_Item, len(path))}
-	err := emit(&c.Test, test)
-	for i, step := range path {
-		if err != nil {
-			break
-		}
-		switch step := step.(type) {
-		case string:
-			err = c.Path[i].FromConditionInputPath0(step)
-		case int:
-			err = c.Path[i].FromConditionInputPath1(step)
-		default:
-			t.Fatalf("path step %v", step)
-		}
+	var step client.ConditionInput_Path_Item
+	if err := step.FromConditionInputPath0(key); err != nil {
+		t.Fatal(err)
 	}
-	if err != nil {
+	return step
+}
+
+func pathIndex(t *testing.T, index int) client.ConditionInput_Path_Item {
+	t.Helper()
+	var step client.ConditionInput_Path_Item
+	if err := step.FromConditionInputPath1(index); err != nil {
+		t.Fatal(err)
+	}
+	return step
+}
+
+func testCondition[T any](t *testing.T, emit func(*client.ConditionInput_Test, T) error, test T, path ...client.ConditionInput_Path_Item) client.ConditionInput {
+	t.Helper()
+	c := client.ConditionInput{Path: path}
+	if err := emit(&c.Test, test); err != nil {
 		t.Fatal(err)
 	}
 	return c
 }
 
 func emptyPolicy() policyDocument {
-	return policyDocument{Block: []client.RuleInput{}, Ask: []client.RuleInput{}, Allow: []client.RuleInput{}}
+	return policyDocument{Controls: mcpControls{}, Block: []client.RuleInput{}, Ask: []client.RuleInput{}, Allow: []client.RuleInput{}}
 }
 
 // labeledPolicy cannot be expressed by the legacy attributes.
 func labeledPolicy(t *testing.T) policyDocument {
 	doc := emptyPolicy()
 	doc.Block = []client.RuleInput{{Id: ruleOne, Label: new("match nested"), When: []client.ConditionInput{
-		testCondition(t, (*client.ConditionInput_Test).FromIntTest, client.IntTest{}, "filter", 0, "key")}}}
+		testCondition(t, (*client.ConditionInput_Test).FromIntTest, client.IntTest{}, pathKey(t, "filter"), pathIndex(t, 0), pathKey(t, "key"))}}}
 	return doc
 }
 
@@ -156,20 +160,20 @@ func mcpDeleted(t *testing.T, bot string) string {
 func builtinEntry(t *testing.T, enabled bool, fallback string, revision int64, doc policyDocument) client.BotBuiltinEntry {
 	t.Helper()
 	entry := client.BotBuiltinEntry{
-		BotToolPolicyId: "policy-1", Tool: client.PolicedTool(doc.Tool), Revision: revision, Enabled: enabled, Fallback: client.ToolPolicyFallback(fallback),
+		BotToolPolicyId: "policy-1", Tool: client.PolicedTool(doc.tool()), Revision: revision, Enabled: enabled, Fallback: client.ToolPolicyFallback(fallback),
 		CreatedAt: policySavedAt, UpdatedAt: policySavedAt, LastChangedBy: &client.PolicyChangedBy{ActorId: "key-1", ActorType: client.ActorTypeApiKey},
 	}
 	block, ask, allow := ruleOutputs(t, doc.Block), ruleOutputs(t, doc.Ask), ruleOutputs(t, doc.Allow)
 	var err error
-	switch doc.Tool {
-	case toolPolicySendEmail:
-		err = entry.Document.FromSendEmailPolicyDocumentOutput(client.SendEmailPolicyDocumentOutput{V: client.SendEmailPolicyDocumentOutputVN2, Controls: *doc.SendEmail, Block: block, Ask: ask, Allow: allow})
-	case toolPolicySudoExec:
-		err = entry.Document.FromSudoExecPolicyDocumentOutput(client.SudoExecPolicyDocumentOutput{V: client.SudoExecPolicyDocumentOutputVN2, Controls: *doc.SudoExec, Block: block, Ask: ask, Allow: allow})
-	case toolPolicyProcessStart:
-		err = entry.Document.FromProcessStartPolicyDocumentOutput(client.ProcessStartPolicyDocumentOutput{V: client.ProcessStartPolicyDocumentOutputVN2, Controls: *doc.ProcessStart, Block: block, Ask: ask, Allow: allow})
+	switch c := doc.Controls.(type) {
+	case sendEmailControls:
+		err = entry.Document.FromSendEmailPolicyDocumentOutput(client.SendEmailPolicyDocumentOutput{V: client.SendEmailPolicyDocumentOutputVN2, Controls: c.SendEmailControls, Block: block, Ask: ask, Allow: allow})
+	case sudoExecControls:
+		err = entry.Document.FromSudoExecPolicyDocumentOutput(client.SudoExecPolicyDocumentOutput{V: client.SudoExecPolicyDocumentOutputVN2, Controls: c.SudoExecControls, Block: block, Ask: ask, Allow: allow})
+	case processStartControls:
+		err = entry.Document.FromProcessStartPolicyDocumentOutput(client.ProcessStartPolicyDocumentOutput{V: client.ProcessStartPolicyDocumentOutputVN2, Controls: c.ProcessStartControls, Block: block, Ask: ask, Allow: allow})
 	default:
-		t.Fatalf("no built-in document for %q", doc.Tool)
+		t.Fatalf("no built-in document for %T", c)
 	}
 	if err != nil {
 		t.Fatal(err)

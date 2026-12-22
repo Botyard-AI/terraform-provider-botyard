@@ -16,14 +16,63 @@ import (
 )
 
 // policyDocument is a version 2 policy built from the generated request types.
-// Tool selects its only non-nil controls; an MCP policy has neither. Rules read
-// from the API use the request types too, so both sides compare directly.
+// Rules read from the API use the request types too, so both sides compare
+// directly.
 type policyDocument struct {
-	Tool              string
-	SendEmail         *client.SendEmailControls
-	SudoExec          *client.SudoExecControls
-	ProcessStart      *client.ProcessStartControls
+	Controls          policyControls
 	Block, Ask, Allow []client.RuleInput
+}
+
+// policyControls is the part of a document that depends on its tool. Exactly
+// one of the types below implements it for each kind of policy, so a document
+// cannot carry the controls of another tool. A document without any is invalid.
+type policyControls interface {
+	// tool names the built-in tool. It is empty for an MCP policy.
+	tool() string
+	valid() bool
+}
+type (
+	mcpControls          struct{}
+	sendEmailControls    struct{ client.SendEmailControls }
+	sudoExecControls     struct{ client.SudoExecControls }
+	processStartControls struct{ client.ProcessStartControls }
+)
+
+func (mcpControls) tool() string          { return "" }
+func (sendEmailControls) tool() string    { return toolPolicySendEmail }
+func (sudoExecControls) tool() string     { return toolPolicySudoExec }
+func (processStartControls) tool() string { return toolPolicyProcessStart }
+
+func (mcpControls) valid() bool         { return true }
+func (c sendEmailControls) valid() bool { return len(c.CheckedHeaders) > 0 }
+func (c sudoExecControls) valid() bool {
+	return c.ForbiddenFlags != nil && !slices.ContainsFunc(c.ForbiddenFlags, func(f client.ForbiddenFlags) bool {
+		return f.Program == "" || len(f.Flags) == 0
+	})
+}
+func (c processStartControls) valid() bool {
+	return c.EnvNames != nil && (c.Shells == client.ShellsControlAllow || c.Shells == client.ShellsControlBlock)
+}
+
+// decodeControls reads our own input for the given tool.
+func decodeControls(tool string, raw json.RawMessage) (policyControls, error) {
+	switch tool {
+	case "":
+		if len(raw) > 0 {
+			return nil, errInvalidDocument
+		}
+		return mcpControls{}, nil
+	case toolPolicySendEmail:
+		c, err := decodePolicy[client.SendEmailControls](raw, false)
+		return sendEmailControls{c}, err
+	case toolPolicySudoExec:
+		c, err := decodePolicy[client.SudoExecControls](raw, false)
+		return sudoExecControls{c}, err
+	case toolPolicyProcessStart:
+		c, err := decodePolicy[client.ProcessStartControls](raw, false)
+		return processStartControls{c}, err
+	}
+	return nil, errInvalidDocument
 }
 
 var (
@@ -127,7 +176,7 @@ func policyShape(raw json.RawMessage, typ reflect.Type, stored bool) bool {
 // storedDocument decodes a document in the API's wire form. An empty tool means
 // an MCP policy, which has a single document type.
 func storedDocument(tool string, raw json.RawMessage) (policyDocument, error) {
-	doc := policyDocument{Tool: tool}
+	var doc policyDocument
 	var rules [3][]client.RuleOutput
 	var version int
 	if tool == "" {
@@ -135,6 +184,7 @@ func storedDocument(tool string, raw json.RawMessage) (policyDocument, error) {
 		if err != nil {
 			return doc, err
 		}
+		doc.Controls = mcpControls{}
 		version, rules = int(d.V), [3][]client.RuleOutput{d.Block, d.Ask, d.Allow}
 	} else {
 		var union client.BotBuiltinEntry_Document
@@ -150,21 +200,21 @@ func storedDocument(tool string, raw json.RawMessage) (policyDocument, error) {
 			if err != nil {
 				return doc, err
 			}
-			doc.SendEmail = &d.Controls
+			doc.Controls = sendEmailControls{d.Controls}
 			version, rules = int(d.V), [3][]client.RuleOutput{d.Block, d.Ask, d.Allow}
 		case toolPolicySudoExec:
 			d, err := decodePolicy[client.SudoExecPolicyDocumentOutput](raw, true)
 			if err != nil {
 				return doc, err
 			}
-			doc.SudoExec = &d.Controls
+			doc.Controls = sudoExecControls{d.Controls}
 			version, rules = int(d.V), [3][]client.RuleOutput{d.Block, d.Ask, d.Allow}
 		case toolPolicyProcessStart:
 			d, err := decodePolicy[client.ProcessStartPolicyDocumentOutput](raw, true)
 			if err != nil {
 				return doc, err
 			}
-			doc.ProcessStart = &d.Controls
+			doc.Controls = processStartControls{d.Controls}
 			version, rules = int(d.V), [3][]client.RuleOutput{d.Block, d.Ask, d.Allow}
 		default:
 			return doc, errInvalidDocument
@@ -183,41 +233,19 @@ func storedDocument(tool string, raw json.RawMessage) (policyDocument, error) {
 	return doc, doc.validate(true)
 }
 
-// setControls decodes the controls that belong to the document's tool.
-func (doc *policyDocument) setControls(raw json.RawMessage) error {
-	var err error
-	switch doc.Tool {
-	case toolPolicySendEmail:
-		doc.SendEmail, err = policyControls[client.SendEmailControls](raw)
-	case toolPolicySudoExec:
-		doc.SudoExec, err = policyControls[client.SudoExecControls](raw)
-	case toolPolicyProcessStart:
-		doc.ProcessStart, err = policyControls[client.ProcessStartControls](raw)
-	default:
-		if doc.Tool != "" || len(raw) > 0 {
-			err = errInvalidDocument
-		}
-	}
-	return err
-}
-func policyControls[T any](raw json.RawMessage) (*T, error) {
-	controls, err := decodePolicy[T](raw, false)
-	return &controls, err
-}
-
 func (doc policyDocument) mcpDraft() client.McpPolicyDocumentInput {
 	return client.McpPolicyDocumentInput{V: client.McpPolicyDocumentInputVN2, Block: doc.Block, Ask: doc.Ask, Allow: doc.Allow}
 }
 func (doc policyDocument) builtinDraft() (client.BotBuiltinDraft_Document, error) {
 	var out client.BotBuiltinDraft_Document
 	err := errInvalidDocument
-	switch doc.Tool {
-	case toolPolicySendEmail:
-		err = out.FromSendEmailPolicyDocumentInput(client.SendEmailPolicyDocumentInput{V: client.SendEmailPolicyDocumentInputVN2, Controls: *doc.SendEmail, Block: doc.Block, Ask: doc.Ask, Allow: doc.Allow})
-	case toolPolicySudoExec:
-		err = out.FromSudoExecPolicyDocumentInput(client.SudoExecPolicyDocumentInput{V: client.SudoExecPolicyDocumentInputVN2, Controls: *doc.SudoExec, Block: doc.Block, Ask: doc.Ask, Allow: doc.Allow})
-	case toolPolicyProcessStart:
-		err = out.FromProcessStartPolicyDocumentInput(client.ProcessStartPolicyDocumentInput{V: client.ProcessStartPolicyDocumentInputVN2, Controls: *doc.ProcessStart, Block: doc.Block, Ask: doc.Ask, Allow: doc.Allow})
+	switch c := doc.Controls.(type) {
+	case sendEmailControls:
+		err = out.FromSendEmailPolicyDocumentInput(client.SendEmailPolicyDocumentInput{V: client.SendEmailPolicyDocumentInputVN2, Controls: c.SendEmailControls, Block: doc.Block, Ask: doc.Ask, Allow: doc.Allow})
+	case sudoExecControls:
+		err = out.FromSudoExecPolicyDocumentInput(client.SudoExecPolicyDocumentInput{V: client.SudoExecPolicyDocumentInputVN2, Controls: c.SudoExecControls, Block: doc.Block, Ask: doc.Ask, Allow: doc.Allow})
+	case processStartControls:
+		err = out.FromProcessStartPolicyDocumentInput(client.ProcessStartPolicyDocumentInput{V: client.ProcessStartPolicyDocumentInputVN2, Controls: c.ProcessStartControls, Block: doc.Block, Ask: doc.Ask, Allow: doc.Allow})
 	}
 	return out, err
 }
@@ -226,21 +254,15 @@ func (doc policyDocument) groups() [3][]client.RuleInput {
 	return [3][]client.RuleInput{doc.Block, doc.Ask, doc.Allow}
 }
 
-func (doc policyDocument) validControls() bool {
-	switch doc.Tool {
-	case "":
-		return true
-	case toolPolicySendEmail:
-		return doc.SendEmail != nil && len(doc.SendEmail.CheckedHeaders) > 0
-	case toolPolicySudoExec:
-		return doc.SudoExec != nil && doc.SudoExec.ForbiddenFlags != nil && !slices.ContainsFunc(doc.SudoExec.ForbiddenFlags, func(f client.ForbiddenFlags) bool {
-			return f.Program == "" || len(f.Flags) == 0
-		})
-	case toolPolicyProcessStart:
-		c := doc.ProcessStart
-		return c != nil && c.EnvNames != nil && (c.Shells == client.ShellsControlAllow || c.Shells == client.ShellsControlBlock)
+func (doc policyDocument) validControls() bool { return doc.Controls != nil && doc.Controls.valid() }
+
+// tool is the document's built-in tool. It is empty for an MCP policy, and for
+// a document without controls, which validControls refuses.
+func (doc policyDocument) tool() string {
+	if doc.Controls == nil {
+		return ""
 	}
-	return false
+	return doc.Controls.tool()
 }
 
 // validate checks a complete document and puts every test in one canonical
@@ -259,7 +281,7 @@ func (doc policyDocument) validate(stored bool) error {
 				return errInvalidDocument
 			}
 			ids[rule.Id] = true
-			if rule.When == nil || len(rule.When) > 50 || len(rule.When) == 0 && (doc.Tool != "" || group != 2) {
+			if rule.When == nil || len(rule.When) > 50 || len(rule.When) == 0 && (doc.tool() != "" || group != 2) {
 				return errInvalidDocument
 			}
 			for i, c := range rule.When {
@@ -452,7 +474,7 @@ func ruleSignature(r client.RuleInput, group int) string {
 	return key
 }
 func (doc policyDocument) equivalent(other policyDocument) bool {
-	if doc.Tool != other.Tool || !reflect.DeepEqual(doc.SendEmail, other.SendEmail) || !reflect.DeepEqual(doc.SudoExec, other.SudoExec) || !reflect.DeepEqual(doc.ProcessStart, other.ProcessStart) {
+	if !reflect.DeepEqual(doc.Controls, other.Controls) {
 		return false
 	}
 	for group, rules := range doc.groups() {

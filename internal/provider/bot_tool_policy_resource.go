@@ -590,7 +590,7 @@ func (m *BotToolPolicyResourceModel) refresh(ctx context.Context, row *policyRow
 			invalidPolicyResponse(d)
 			return
 		}
-		if row.Document.Tool == toolPolicySudoExec && !prior.IsNull() && !prior.IsUnknown() {
+		if row.Document.tool() == toolPolicySudoExec && !prior.IsNull() && !prior.IsUnknown() {
 			// The engine merges forbidden flags by program. Keep an equivalent
 			// per-command split in HCL, but never substitute the prior ask rules.
 			attrs := m.SudoExec.Attributes()

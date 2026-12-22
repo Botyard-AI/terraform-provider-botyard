@@ -136,7 +136,7 @@ resource "botyard_bot_mcp_tool_policy" "example" {
 
 func TestToolPolicyRuleIdentity(t *testing.T) {
 	rule := func(name string) client.RuleInput {
-		return client.RuleInput{Id: newPolicyRuleID(), When: []client.ConditionInput{testCondition(t, (*client.ConditionInput_Test).FromIntTest, client.IntTest{}, name)}}
+		return client.RuleInput{Id: newPolicyRuleID(), When: []client.ConditionInput{testCondition(t, (*client.ConditionInput_Test).FromIntTest, client.IntTest{}, pathKey(t, name))}}
 	}
 	labeled := func(name, label string) client.RuleInput {
 		r := rule(name)
@@ -147,7 +147,7 @@ func TestToolPolicyRuleIdentity(t *testing.T) {
 	type lists struct{ block, ask, allow []client.RuleInput }
 	doc := func(l lists) policyDocument {
 		copied := func(rules []client.RuleInput) []client.RuleInput { return append([]client.RuleInput{}, rules...) }
-		return policyDocument{Block: copied(l.block), Ask: copied(l.ask), Allow: copied(l.allow)}
+		return policyDocument{Controls: mcpControls{}, Block: copied(l.block), Ask: copied(l.ask), Allow: copied(l.allow)}
 	}
 	prior := lists{ask: []client.RuleInput{d}, allow: []client.RuleInput{a, b, c}}
 	const fresh = "new"
@@ -300,6 +300,42 @@ func TestToolPolicyTypedDocumentRoundTrip(t *testing.T) {
 		again, err := configuredDocument(obj, "")
 		if err != nil || !doc.equivalent(again) || again.Block[0].Id != doc.Block[0].Id {
 			t.Errorf("lost typed content: %s", value)
+		}
+	}
+}
+
+// Each kind of policy accepts only its own controls, and a document without
+// any must not pass for an MCP policy, which has none to set.
+func TestToolPolicyControls(t *testing.T) {
+	raws := map[string]json.RawMessage{
+		"":                     nil,
+		toolPolicySendEmail:    json.RawMessage(`{"checked_headers":["to"]}`),
+		toolPolicySudoExec:     json.RawMessage(`{"forbidden_flags":[]}`),
+		toolPolicyProcessStart: json.RawMessage(`{"shells":"block","env_names":[]}`),
+	}
+	for tool := range raws {
+		doc := emptyPolicy()
+		for source, raw := range raws {
+			controls, err := decodeControls(tool, raw)
+			if (err == nil) != (source == tool) {
+				t.Errorf("%q policy with %q controls: %v", tool, source, err)
+			}
+			if source == tool {
+				doc.Controls = controls
+			}
+		}
+		if doc.tool() != tool || doc.validate(true) != nil {
+			t.Errorf("%q policy is invalid", tool)
+		}
+		if _, err := doc.builtinDraft(); (err == nil) != (tool != "") {
+			t.Errorf("%q built-in draft: %v", tool, err)
+		}
+		if mcp := emptyPolicy(); doc.equivalent(mcp) != (tool == "") {
+			t.Errorf("%q policy compared with an MCP policy", tool)
+		}
+		doc.Controls = nil
+		if doc.validate(true) == nil {
+			t.Error("accepted a document without controls")
 		}
 	}
 }
