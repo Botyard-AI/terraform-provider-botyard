@@ -101,9 +101,10 @@ func (a *fakeToolPolicyAPI) handle(t *testing.T) func(http.ResponseWriter, *http
 				return
 			}
 			entry := req.Policies[0]
+			var doc policyDocument
 			if !a.legacy {
-				var doc policyDocument
-				if entry["rules"] != nil || json.Unmarshal(entry["document"], &doc) != nil || doc.validate(doc.Tool, true) != nil {
+				var err error
+				if doc, err = sentBuiltin(entry["document"]); err != nil || entry["rules"] != nil {
 					t.Error("expected a typed policy")
 					w.WriteHeader(422)
 					return
@@ -142,12 +143,7 @@ func (a *fakeToolPolicyAPI) handle(t *testing.T) func(http.ResponseWriter, *http
 				return
 			}
 			if !a.legacy {
-				var doc policyDocument
-				if json.Unmarshal(entry["document"], &doc) != nil || !a.ids[tool].put(doc, cur == nil) {
-					t.Error("the API refuses a write that adds and removes rule IDs")
-					writeJSON(w, 422, problem(422, "validation_error", "Ambiguous rule identity"))
-					return
-				}
+				a.ids[tool].put(doc, cur == nil)
 			}
 			// Mirror keep_unsent_ask_rules, including a stored empty list on create.
 			key := map[string]string{"send_email": "ask_rules", "sudo_exec": "ask_commands", "process_start": "ask_programs"}[tool]
@@ -162,7 +158,7 @@ func (a *fakeToolPolicyAPI) handle(t *testing.T) func(http.ResponseWriter, *http
 				enabled: p.Enabled, fallback: p.Fallback, rules: canonicalRules(p.Rules), revision: a.rev,
 			}
 			if !a.legacy {
-				writeJSON(w, 200, fmt.Sprintf(`{"bot_id":"bot-id","policies":[{"tool":%q,"outcome":"saved","revision":%d}]}`, tool, a.rev))
+				writeJSON(w, 200, string(policyToken(client.BotBuiltinSaveReceipt{BotId: "bot-id", Policies: []client.OrgToolPolicySaved{{Tool: client.PolicedTool(tool), Outcome: client.OrgToolPolicySavedOutcomeSaved, Revision: a.rev}}})))
 				return
 			}
 		case http.MethodDelete:
@@ -181,14 +177,14 @@ func (a *fakeToolPolicyAPI) handle(t *testing.T) func(http.ResponseWriter, *http
 			}
 			a.deletes = append(a.deletes, []string{tool})
 			delete(a.policies, tool)
-			writeJSON(w, 200, fmt.Sprintf(`{"bot_id":"bot-id","policies":[{"tool":%q,"outcome":"deleted"}]}`, tool))
+			writeJSON(w, 200, string(policyToken(client.BotBuiltinDeleteReceipt{BotId: "bot-id", Policies: []client.OrgToolPolicyDeleteResult{{Tool: item.Tool, Outcome: client.OrgToolPolicyDeleteResultOutcomeDeleted}}})))
 			return
 		default:
 			t.Errorf("unexpected method %s", r.Method)
 			w.WriteHeader(http.StatusMethodNotAllowed)
 			return
 		}
-		writeJSON(w, http.StatusOK, a.listBody())
+		writeJSON(w, http.StatusOK, a.listBody(t))
 	}
 }
 
@@ -217,12 +213,13 @@ func canonicalRules(rules map[string]any) map[string]any {
 	return rules
 }
 
-func (a *fakeToolPolicyAPI) listBody() string {
+func (a *fakeToolPolicyAPI) listBody(t *testing.T) string {
 	tools := make([]string, 0, len(a.policies))
 	for tool := range a.policies {
 		tools = append(tools, tool)
 	}
 	sort.Strings(tools)
+	typed := client.BotBuiltinPage{BotId: "bot-id", Policies: []client.BotBuiltinEntry{}, Inherited: []client.BotBuiltinPage_Inherited_Item{}}
 	policies := []map[string]any{}
 	for _, tool := range tools {
 		p := a.policies[tool]
@@ -240,7 +237,7 @@ func (a *fakeToolPolicyAPI) listBody() string {
 				panic(err)
 			}
 			a.ids[tool].serve(doc)
-			policies = append(policies, map[string]any{"tool": tool, "enabled": p.enabled, "fallback": p.fallback, "document": doc, "revision": p.revision})
+			typed.Policies = append(typed.Policies, builtinEntry(t, p.enabled, p.fallback, p.revision, doc))
 			continue
 		}
 		policies = append(policies, map[string]any{
@@ -250,7 +247,7 @@ func (a *fakeToolPolicyAPI) listBody() string {
 		})
 	}
 	if !a.legacy {
-		return string(policyToken(map[string]any{"bot_id": "bot-id", "policies": policies, "inherited": []any{}, "inherited_next_cursor": nil}))
+		return string(policyToken(typed))
 	}
 	states := []map[string]any{}
 	for _, tool := range policedTools {
@@ -295,9 +292,9 @@ func (a *fakeToolPolicyAPI) wantLastPut(n int, expectedRevision, rules string) r
 			return fmt.Errorf("expected_revision = %s, want %s", got, expectedRevision)
 		}
 		if rules != "" {
-			var actual policyDocument
 			expected, err := fromPolicyView(json.RawMessage(rules))
-			if err != nil || json.Unmarshal(last["document"], &actual) != nil || actual.validate(actual.Tool, true) != nil || !actual.equivalent(expected) {
+			actual, sentErr := sentBuiltin(last["document"])
+			if err != nil || sentErr != nil || !actual.equivalent(expected) {
 				return fmt.Errorf("rules =\n  %s\nwant\n  %s", last["document"], rules)
 			}
 		}
@@ -400,30 +397,7 @@ func TestBotToolPolicy_SendEmailLifecycle(t *testing.T) {
 				),
 			},
 			{
-				// The API refuses to add and remove rules in one write. Refuse
-				// it first, then accept the same change as two applies.
-				Config: toolPolicyConfig(srv.URL, `
-  tool     = "send_email"
-  fallback = "ask"
-  send_email = {
-    allow_org_members              = true
-    allowed_domains_and_subdomains = ["acme.com"]
-  }`),
-				ExpectError: regexp.MustCompile(`Cannot preserve policy rule identities`),
-			},
-			{
-				Config: toolPolicyConfig(srv.URL, `
-  tool     = "send_email"
-  fallback = "ask"
-  send_email = {
-    allowed_addresses              = ["zed@partner.io", "jane@acme.com"]
-    allowed_domains                = ["acme.com"]
-    allow_org_members              = true
-    allowed_domains_and_subdomains = ["acme.com"]
-  }`),
-				Check: api.wantLastPut(3, "3", ""),
-			},
-			{
+				// Replace every rule in one apply.
 				Config: toolPolicyConfig(srv.URL, `
   tool     = "send_email"
   fallback = "block"
@@ -438,7 +412,7 @@ func TestBotToolPolicy_SendEmailLifecycle(t *testing.T) {
 					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.max_recipients", "5"),
 					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.allow_org_members", "true"),
 					resource.TestCheckResourceAttr(toolPolicyAddr, "send_email.allowed_addresses.#", "0"),
-					api.wantLastPut(4, "4", `{"tool":"send_email","rules":[{"kind":"org_members"},`+
+					api.wantLastPut(3, "3", `{"tool":"send_email","rules":[{"kind":"org_members"},`+
 						`{"kind":"domain_and_subdomains","domain":"acme.com"}],"checked_headers":["to"],"max_recipients":5}`),
 				),
 			},

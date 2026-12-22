@@ -101,25 +101,25 @@ ask and block use `some` and `absent_fails` or `absent_holds`. Only exact
 The server validates tool compatibility. The provider never rewrites content
 the server refuses as weaker rules.
 
-## Add and remove rules in separate applies
+## Rule IDs
 
 Every rule has an `id` that Botyard assigns. It is read-only: do not set it.
 A rule keeps its ID when you edit it, reorder the list, move it between
-`allow`, `ask` and `block`, or add or delete other rules around it.
+`allow`, `ask` and `block`, or add or delete other rules around it. One apply
+can add, remove, edit and reorder rules together.
 
-Botyard refuses a save that both adds new rules and removes existing ones,
-anywhere in the same policy. This applies to the original inputs too, where
-each address, domain, command or parameter set is a rule. The provider stops
-before saving and nothing changes. **The error appears during apply, not in
-the plan.** v1 allowed these edits.
+- Changing **one** rule in a list counts as an edit, so it keeps its ID.
+- Changing **several** rules in one list replaces them: Botyard removes the old
+  rules and gives the new ones new IDs. Activity recorded for an old ID does not
+  carry over.
+- In `document`, a rule with a unique `label` is matched by that label, so
+  labelled rules keep their IDs when you rewrite several at once.
 
-- Replacing **one** rule in a list counts as an edit and works in one apply.
-- To replace **several** rules, first apply the configuration with the new
-  rules added, then remove the old ones and apply again. In between, both the
-  old and the new rules are in force. If the old rules must stop applying
-  first, remove them in the first apply and add the new ones in the second.
-- In `document`, a rule with a unique `label` is matched by that label, so you
-  can rewrite several labelled rules in one apply.
+If rules have the same tests or the same label, the provider may be unable to
+tell which stored rule each one is. It then stops before saving and nothing
+changes. **This error appears during apply, not in the plan.** Remove those
+rules in one apply and add the ones you want in the next. In `document`, give
+such rules distinct labels when you add them, to keep them apart later.
 
 ## Conflicts and recovery
 

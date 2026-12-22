@@ -13,10 +13,11 @@ bodies, credentials, plans, configuration values or state.
 
 The contract under test:
 
-- Botyard assigns every rule ID. It replaces unknown IDs and keeps known ones
-  through edits, reorders and moves between lists.
-- A write that both adds and removes IDs anywhere in the document gets HTTP 422.
-  The provider refuses it before writing.
+- Botyard assigns every rule ID. A known ID keeps its identity through edits,
+  reorders and moves between lists. An unknown ID is a new rule and gets a new
+  ID. A missing ID is a removed rule. One write can do all three.
+- Duplicate IDs in a document are refused. When the provider cannot tell which
+  stored rule is which, it refuses before writing.
 - A stale revision gets HTTP 409. Deletes check the revision too.
 
 1. On an API **before the typed collection cutover** (before Botyard 2.0.1026),
@@ -63,8 +64,9 @@ The contract under test:
    After **each** authorized apply, compare the state IDs and order with an
    authorized GET. Verify that every surviving or edited rule keeps its ID, that
    only new rules get new IDs, and that a second plan exits 0. Then replace two
-   rules at once: the apply must fail without a write or a state change, and
-   the same change must succeed as two applies.
+   rules at once, and add a rule in one list while removing one from another.
+   Each must succeed in one apply, followed by an empty plan. Finally duplicate
+   an existing rule: the apply must fail without a write or a state change.
 5. Check that a label plus a nested condition round-trips. With an unmanaged
    ask, introduce content outside Terraform that the original inputs cannot
    express. An edit through those inputs must fail before writing. Adopt the

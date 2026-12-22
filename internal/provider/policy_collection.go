@@ -32,10 +32,10 @@ func (k policyKey) builtin() string {
 }
 
 type policyRow struct {
-	Enabled  *bool          `json:"enabled"`
-	Fallback string         `json:"fallback"`
-	Revision int64          `json:"revision"`
-	Document policyDocument `json:"document"`
+	Enabled  bool
+	Fallback string
+	Revision int64
+	Document policyDocument
 }
 type policySnapshot struct {
 	bot string
@@ -99,61 +99,61 @@ func uniquePolicyJSON(dec *json.Decoder, depth int) bool {
 	return err == nil
 }
 
-func policyEnvelope(body []byte, keys ...string) (policyFields, bool) {
+// decodePolicyBody decodes a complete response into its generated type.
+func decodePolicyBody[T any](body []byte) (T, error) {
 	dec := json.NewDecoder(bytes.NewReader(body))
 	dec.UseNumber()
-	var fields policyFields
-	if !uniquePolicyJSON(dec, 0) || json.Unmarshal(body, &fields) != nil || len(fields) != len(keys) {
-		return nil, false
+	if !uniquePolicyJSON(dec, 0) {
+		var none T
+		return none, errInvalidDocument
 	}
-	for _, key := range keys {
-		if fields[key] == nil {
-			return nil, false
+	return decodePolicy[T](body, true)
+}
+
+// policyEntry is one owned row of either collection. The document stays raw
+// until the row turns out to be the managed one.
+type policyEntry struct {
+	server, tool string
+	row          policyRow
+	document     json.RawMessage
+}
+
+func (k policyKey) page(body []byte) (bot string, entries []policyEntry, next *string, err error) {
+	if k.server == "" {
+		page, err := decodePolicyBody[client.BotBuiltinPage](body)
+		if err != nil {
+			return "", nil, nil, err
 		}
+		for _, p := range page.Policies {
+			document, err := p.Document.MarshalJSON()
+			if err != nil || !oneOfStr(string(p.Tool), policedTools...) {
+				return "", nil, nil, errInvalidDocument
+			}
+			entries = append(entries, policyEntry{tool: string(p.Tool), row: policyRow{Enabled: p.Enabled, Fallback: string(p.Fallback), Revision: p.Revision}, document: document})
+		}
+		return page.BotId, entries, nil, nil
 	}
-	return fields, true
-}
-
-func (k policyKey) page(body []byte) (string, []policyFields, json.RawMessage, bool) {
-	keys := []string{"bot_id", "policies"}
-	if k.server != "" {
-		keys = append(keys, "next_cursor")
-	} else {
-		keys = append(keys, "inherited", "inherited_next_cursor")
+	page, err := decodePolicyBody[client.BotMcpPage](body)
+	if err != nil {
+		return "", nil, nil, err
 	}
-	page, ok := policyEnvelope(body, keys...)
-	var policies []policyFields
-	var inherited []json.RawMessage
-	bot := policyString(page["bot_id"])
-	if !ok || bot == "" || json.Unmarshal(page["policies"], &policies) != nil || policies == nil {
-		return "", nil, nil, false
+	// The generated MCP document is a plain struct, which would silently drop
+	// a field this provider does not know. Keep its text for the strict check.
+	var raw struct {
+		Policies []struct {
+			Document json.RawMessage `json:"document"`
+		} `json:"policies"`
 	}
-	if k.server == "" && (json.Unmarshal(page["inherited"], &inherited) != nil || inherited == nil) {
-		return "", nil, nil, false
+	if err := json.Unmarshal(body, &raw); err != nil {
+		return "", nil, nil, err
 	}
-	return bot, policies, page["next_cursor"], true
-}
-
-func (k policyKey) decodeRow(fields policyFields) (*policyRow, bool) {
-	required := []string{"enabled", "fallback", "revision", "document"}
-	if k.server != "" {
-		required = append(required, "mcp_server_id", "tool_name")
-	} else {
-		required = append(required, "tool")
+	for i, p := range page.Policies {
+		if checkMCPToolName(p.ToolName) != "" {
+			return "", nil, nil, errInvalidDocument
+		}
+		entries = append(entries, policyEntry{server: p.McpServerId.String(), tool: p.ToolName, row: policyRow{Enabled: p.Enabled, Fallback: string(p.Fallback), Revision: p.Revision}, document: raw.Policies[i].Document})
 	}
-	if !fields.matchKeys(required, "last_changed_by", "created_at", "updated_at", "bot_tool_policy_id", "bot_mcp_tool_policy_id") {
-		return nil, false
-	}
-	var row policyRow
-	decoder := json.NewDecoder(bytes.NewReader(fields["document"]))
-	decoder.DisallowUnknownFields()
-	if json.Unmarshal(fields["enabled"], &row.Enabled) != nil || row.Enabled == nil ||
-		json.Unmarshal(fields["revision"], &row.Revision) != nil || row.Revision <= 0 ||
-		json.Unmarshal(fields["fallback"], &row.Fallback) != nil || !oneOfStr(row.Fallback, "allow", "ask", "block") ||
-		decoder.Decode(&row.Document) != nil || row.Document.validate(k.builtin(), true) != nil {
-		return nil, false
-	}
-	return &row, true
+	return page.BotId, entries, page.NextCursor, nil
 }
 
 func (k policyKey) read(ctx context.Context, data *providerData, d *diag.Diagnostics) policySnapshot {
@@ -176,50 +176,39 @@ func (k policyKey) read(ctx context.Context, data *providerData, d *diag.Diagnos
 		if d.HasError() {
 			return policySnapshot{}
 		}
-		bot, policies, nextRaw, ok := k.page(body)
-		if !ok || snapshot.bot != "" && snapshot.bot != bot {
+		bot, entries, next, err := k.page(body)
+		if err != nil || bot == "" || snapshot.bot != "" && snapshot.bot != bot {
 			invalidPolicyResponse(d)
 			return policySnapshot{}
 		}
 		snapshot.bot = bot
-		for _, fields := range policies {
-			server, name := policyString(fields["mcp_server_id"]), policyString(fields["tool"])
-			if k.server != "" {
-				name = policyString(fields["tool_name"])
-				if checkServerID(server) != "" || checkMCPToolName(name) != "" {
-					invalidPolicyResponse(d)
-					return policySnapshot{}
-				}
-			} else if server != "" || !oneOfStr(name, policedTools...) {
-				invalidPolicyResponse(d)
-				return policySnapshot{}
-			}
-			key := server + "/" + name
-			if seen[key] || fields["document"] == nil {
+		for _, entry := range entries {
+			key := entry.server + "/" + entry.tool
+			if seen[key] {
 				invalidPolicyResponse(d)
 				return policySnapshot{}
 			}
 			seen[key] = true
-			if server != k.server || name != k.tool {
+			if entry.server != k.server || entry.tool != k.tool {
 				continue
 			}
-			row, ok := k.decodeRow(fields)
-			if !ok {
+			row := entry.row
+			row.Document, err = storedDocument(k.builtin(), entry.document)
+			if err != nil || row.Revision <= 0 || !oneOfStr(row.Fallback, "allow", "ask", "block") {
 				invalidPolicyResponse(d)
 				return policySnapshot{}
 			}
-			snapshot.row = row
+			snapshot.row = &row
 		}
-		if k.server == "" || string(nextRaw) == "null" {
+		if next == nil {
 			return snapshot
 		}
-		next := policyString(nextRaw)
-		if next == "" || len(next) > 3072 || visited[next] || len(policies) == 0 {
+		if *next == "" || len(*next) > 3072 || visited[*next] || len(entries) == 0 {
 			invalidPolicyResponse(d)
 			return policySnapshot{}
 		}
-		visited[next] = true
-		cursor = &next
+		visited[*next] = true
+		cursor = next
 	}
 }
 
@@ -264,7 +253,7 @@ func (k policyKey) save(ctx context.Context, data *providerData, intent policyIn
 		if intent.Legacy && oneOfStr(doc.Tool, toolPolicySendEmail, toolPolicyProcessStart) {
 			doc.Allow = preserveSetOrder(doc.Allow, old.Allow)
 		}
-		if *row.Enabled == intent.Enabled && row.Fallback == intent.Fallback && doc.equivalent(old) {
+		if row.Enabled == intent.Enabled && row.Fallback == intent.Fallback && doc.equivalent(old) {
 			return row
 		}
 	}
@@ -272,41 +261,36 @@ func (k policyKey) save(ctx context.Context, data *providerData, intent policyIn
 		d.AddError("Cannot preserve policy rule identities", err.Error())
 		return nil
 	}
-	if err := doc.validate(k.builtin(), true); err != nil {
-		d.AddError("Invalid policy", err.Error())
+	if err := doc.validate(true); err != nil || doc.Tool != k.builtin() {
+		d.AddError("Invalid policy", errInvalidDocument.Error())
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
 	var res *http.Response
 	var err error
-	// Unmarshal the checked document into the generated union without first
-	// converting its polymorphic numeric leaves to floating point.
 	if k.server == "" {
-		entry := client.BotBuiltinDraft{Enabled: intent.Enabled, Fallback: client.ToolPolicyFallback(intent.Fallback), ExpectedRevision: intent.Expected}
-		if json.Unmarshal(policyToken(doc), &entry.Document) != nil {
-			invalidPolicyResponse(d)
+		document, draftErr := doc.builtinDraft()
+		if draftErr != nil {
+			d.AddError("Invalid policy", errInvalidDocument.Error())
 			return nil
 		}
+		entry := client.BotBuiltinDraft{Document: document, Enabled: intent.Enabled, Fallback: client.ToolPolicyFallback(intent.Fallback), ExpectedRevision: intent.Expected}
 		res, err = data.client.PutBotBuiltinPoliciesV1OrgsOrgIdBotsBotSlugToolPoliciesPut(ctx, data.orgID, k.slug, client.BotBuiltinPutRequest{Policies: []client.BotBuiltinDraft{entry}})
 	} else {
 		server, parseErr := parseUUID(k.server)
 		if parseErr != nil {
-			invalidPolicyResponse(d)
+			d.AddError("Invalid policy", parseErr.Error())
 			return nil
 		}
-		entry := client.BotMcpDraft{McpServerId: server, ToolName: k.tool, Enabled: intent.Enabled, Fallback: client.McpToolPolicyFallback(intent.Fallback), ExpectedRevision: intent.Expected}
-		if json.Unmarshal(policyToken(doc), &entry.Document) != nil {
-			invalidPolicyResponse(d)
-			return nil
-		}
+		entry := client.BotMcpDraft{McpServerId: server, ToolName: k.tool, Document: doc.mcpDraft(), Enabled: intent.Enabled, Fallback: client.McpToolPolicyFallback(intent.Fallback), ExpectedRevision: intent.Expected}
 		res, err = data.client.PutBotMcpPoliciesV1OrgsOrgIdBotsBotSlugMcpToolPoliciesPut(ctx, data.orgID, k.slug, client.BotMcpPutRequest{Policies: []client.BotMcpDraft{entry}})
 	}
 	body := k.response(res, err, "save", intent.Expected == nil, d)
 	if d.HasError() {
 		return nil
 	}
-	revision, ok := k.receipt(body, before.bot, false)
+	revision, ok := k.saved(body, before.bot)
 	if !ok || row != nil && revision <= row.Revision {
 		invalidPolicyResponse(d)
 		return nil
@@ -315,41 +299,47 @@ func (k policyKey) save(ctx context.Context, data *providerData, intent policyIn
 	if d.HasError() {
 		return nil
 	}
-	if after.bot != before.bot || after.row == nil || after.row.Revision != revision || *after.row.Enabled != intent.Enabled || after.row.Fallback != intent.Fallback || !doc.equivalent(after.row.Document) {
+	if after.bot != before.bot || after.row == nil || after.row.Revision != revision || after.row.Enabled != intent.Enabled || after.row.Fallback != intent.Fallback || !doc.equivalent(after.row.Document) {
 		d.AddError("Cannot confirm saved policy", fmt.Sprintf("The authorized read for %s does not match the saved receipt and policy. Refresh before retrying.", k.name()))
 		return nil
 	}
 	return after.row
 }
-func (k policyKey) receipt(body []byte, bot string, deleting bool) (int64, bool) {
-	receipt, ok := policyEnvelope(body, "bot_id", "policies")
-	var policies []policyFields
-	if !ok || policyString(receipt["bot_id"]) != bot || json.Unmarshal(receipt["policies"], &policies) != nil || len(policies) != 1 {
+
+// saved returns the new revision if the receipt covers exactly this policy.
+func (k policyKey) saved(body []byte, bot string) (int64, bool) {
+	if k.server == "" {
+		receipt, err := decodePolicyBody[client.BotBuiltinSaveReceipt](body)
+		if err != nil || receipt.BotId != bot || len(receipt.Policies) != 1 {
+			return 0, false
+		}
+		p := receipt.Policies[0]
+		return p.Revision, string(p.Tool) == k.tool && p.Outcome == client.OrgToolPolicySavedOutcomeSaved && p.Revision > 0
+	}
+	receipt, err := decodePolicyBody[client.BotMcpSaveReceipt](body)
+	if err != nil || receipt.BotId != bot || len(receipt.Policies) != 1 {
 		return 0, false
 	}
-	f := policies[0]
-	required := []string{"outcome"}
-	if !deleting {
-		required = append(required, "revision")
+	p := receipt.Policies[0]
+	return p.Revision, p.McpServerId.String() == k.server && p.ToolName == k.tool && p.Outcome == client.BotMcpSavedOutcomeSaved && p.Revision > 0
+}
+
+// deleted reports whether the receipt covers exactly this policy.
+func (k policyKey) deleted(body []byte, bot string) bool {
+	if k.server == "" {
+		receipt, err := decodePolicyBody[client.BotBuiltinDeleteReceipt](body)
+		if err != nil || receipt.BotId != bot || len(receipt.Policies) != 1 {
+			return false
+		}
+		p := receipt.Policies[0]
+		return string(p.Tool) == k.tool && (p.Outcome == client.OrgToolPolicyDeleteResultOutcomeDeleted || p.Outcome == client.OrgToolPolicyDeleteResultOutcomeNotFound)
 	}
-	if k.server != "" {
-		required = append(required, "mcp_server_id")
+	receipt, err := decodePolicyBody[client.BotMcpDeleteReceipt](body)
+	if err != nil || receipt.BotId != bot || len(receipt.Policies) != 1 {
+		return false
 	}
-	key := "tool"
-	if k.server != "" {
-		key = "tool_name"
-	}
-	if !f.matchKeys(append(required, key)) || policyString(f[key]) != k.tool || policyString(f["mcp_server_id"]) != k.server {
-		return 0, false
-	}
-	if deleting {
-		return 0, oneOfStr(policyString(f["outcome"]), "deleted", "not_found")
-	}
-	var revision int64
-	if policyString(f["outcome"]) != "saved" || json.Unmarshal(f["revision"], &revision) != nil || revision <= 0 {
-		return 0, false
-	}
-	return revision, true
+	p := receipt.Policies[0]
+	return p.McpServerId.String() == k.server && p.ToolName == k.tool && (p.Outcome == client.BotMcpDeletedOutcomeDeleted || p.Outcome == client.BotMcpDeletedOutcomeNotFound)
 }
 func (k policyKey) remove(ctx context.Context, data *providerData, revision int64, d *diag.Diagnostics) {
 	if revision <= 0 {
@@ -374,7 +364,7 @@ func (k policyKey) remove(ctx context.Context, data *providerData, revision int6
 	} else {
 		server, parseErr := parseUUID(k.server)
 		if parseErr != nil {
-			invalidPolicyResponse(d)
+			d.AddError("Invalid policy", parseErr.Error())
 			return
 		}
 		entry := client.BotMcpDelete{McpServerId: server, ToolName: k.tool, ExpectedRevision: revision}
@@ -384,7 +374,7 @@ func (k policyKey) remove(ctx context.Context, data *providerData, revision int6
 	if d.HasError() {
 		return
 	}
-	if _, ok := k.receipt(body, before.bot, true); !ok {
+	if !k.deleted(body, before.bot) {
 		invalidPolicyResponse(d)
 	}
 }

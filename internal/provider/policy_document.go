@@ -6,40 +6,30 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
 )
 
-// Keep heterogeneous JSON leaves as tokens. The generated unions model the
-// variants, but decoding an unknown variant into a known struct drops fields.
-// Validate the full shape before projecting to either Terraform view.
+// policyDocument is a version 2 policy built from the generated request types.
+// Tool selects its only non-nil controls; an MCP policy has neither. Rules read
+// from the API use the request types too, so both sides compare directly.
 type policyDocument struct {
-	Version  int          `json:"v"`
-	Tool     string       `json:"tool,omitempty"`
-	Controls policyFields `json:"controls,omitempty"`
-	Block    []policyRule `json:"block"`
-	Ask      []policyRule `json:"ask"`
-	Allow    []policyRule `json:"allow"`
+	Tool              string
+	SendEmail         *client.SendEmailControls
+	SudoExec          *client.SudoExecControls
+	ProcessStart      *client.ProcessStartControls
+	Block, Ask, Allow []client.RuleInput
 }
-type policyRule struct {
-	ID    string            `json:"id"`
-	Label *string           `json:"label,omitempty"`
-	When  []policyCondition `json:"when"`
-}
-type policyCondition struct {
-	Path     []json.RawMessage `json:"path"`
-	Test     policyFields      `json:"test"`
-	Quant    string            `json:"quant,omitempty"`
-	Presence string            `json:"presence,omitempty"`
-}
-type policyFields map[string]json.RawMessage
 
 var (
 	ruleIDPattern      = regexp.MustCompile(`^r_[0-7][0-9A-HJKMNP-TV-Z]{25}$`)
 	errInvalidDocument = errors.New("unsupported or malformed policy document; check the policy and upgrade the provider if needed")
-	errAmbiguousRule   = errors.New("this change adds and removes rules at the same time, or changes rules that cannot be told apart, so existing rules cannot keep their identities. Nothing was saved. Apply the additions and the removals separately, change one rule per list at a time, or, in document, give rules distinct labels before editing them")
+	errAmbiguousRule   = errors.New("this change affects rules that have the same tests or the same label, so Terraform cannot tell which stored rule each one is. Nothing was saved. Remove those rules in one apply and add the ones you want in the next. In document, distinct labels keep rules apart")
 )
 
 // Each new rule needs a distinct temporary ID. The API always replaces it, so
@@ -70,80 +60,193 @@ func policyToken[T any](v T) json.RawMessage {
 	}
 	return b
 }
-func (f policyFields) kind() string { return policyString(f["kind"]) }
-func (f policyFields) defaults(key string, value json.RawMessage) {
-	if _, ok := f[key]; !ok {
-		f[key] = value
+
+// decodePolicy reads JSON into a generated type and refuses whatever plain
+// decoding would drop or invent: unknown or misspelled keys, missing required
+// fields and null. The API always sends nullable fields. Our own input
+// (stored = false) may leave them out.
+func decodePolicy[T any](raw []byte, stored bool) (T, error) {
+	var value T
+	if !policyShape(raw, reflect.TypeFor[T](), stored) || json.Unmarshal(raw, &value) != nil {
+		return value, errInvalidDocument
 	}
+	return value, nil
 }
-func (f policyFields) matchKeys(required []string, optional ...string) bool {
-	for _, k := range required {
-		if len(f[k]) == 0 || string(f[k]) == "null" {
-			return false
-		}
+
+func policyShape(raw json.RawMessage, typ reflect.Type, stored bool) bool {
+	if string(raw) == "null" {
+		return false
 	}
-	for k := range f {
-		if !oneOfStr(k, required...) && !oneOfStr(k, optional...) {
+	if typ.Kind() == reflect.Pointer {
+		typ = typ.Elem()
+	}
+	// A generated union keeps its raw text. The code that picks the variant
+	// checks it against that variant's own type.
+	if reflect.PointerTo(typ).Implements(reflect.TypeFor[json.Unmarshaler]()) {
+		return true
+	}
+	switch typ.Kind() {
+	case reflect.Struct:
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(raw, &fields) != nil {
 			return false
 		}
+		for i := range typ.NumField() {
+			field := typ.Field(i)
+			name, option, _ := strings.Cut(field.Tag.Get("json"), ",")
+			value, present := fields[name]
+			delete(fields, name)
+			// The generator marks an optional field omitempty, and a
+			// required nullable one as a pointer without it.
+			optional := option == "omitempty"
+			nullable := field.Type.Kind() == reflect.Pointer && !optional
+			switch {
+			case !present:
+				if !optional && (stored || !nullable) {
+					return false
+				}
+			case nullable && string(value) == "null":
+			case name == "document" && string(value) != "null":
+				// storedDocument checks the managed row. A newer document
+				// in another row must not block this one.
+			case !policyShape(value, field.Type, stored):
+				return false
+			}
+		}
+		return len(fields) == 0
+	case reflect.Slice:
+		var items []json.RawMessage
+		if json.Unmarshal(raw, &items) != nil {
+			return false
+		}
+		return !slices.ContainsFunc(items, func(item json.RawMessage) bool { return !policyShape(item, typ.Elem(), stored) })
 	}
 	return true
 }
 
-// encoding/json accepts null for scalar targets. Decode pointers instead so
-// malformed controls cannot turn into zero values on a read-modify-write.
-func policyScalar[T any](raw json.RawMessage) bool {
-	var value *T
-	return json.Unmarshal(raw, &value) == nil && value != nil
-}
-
-func policyStrings(raw json.RawMessage, allowEmpty bool) bool {
-	var items []*string
-	if json.Unmarshal(raw, &items) != nil || items == nil || (!allowEmpty && len(items) == 0) {
-		return false
-	}
-	return !slices.Contains(items, nil)
-}
-
-func (doc policyDocument) groups() [3][]policyRule {
-	return [3][]policyRule{doc.Block, doc.Ask, doc.Allow}
-}
-func (doc policyDocument) validate(tool string, stored bool) error {
-	if doc.Tool != tool || doc.Version != 2 {
-		return errInvalidDocument
-	}
-	switch tool {
-	case "":
-		if doc.Controls != nil {
-			return errInvalidDocument
+// storedDocument decodes a document in the API's wire form. An empty tool means
+// an MCP policy, which has a single document type.
+func storedDocument(tool string, raw json.RawMessage) (policyDocument, error) {
+	doc := policyDocument{Tool: tool}
+	var rules [3][]client.RuleOutput
+	var version int
+	if tool == "" {
+		d, err := decodePolicy[client.McpPolicyDocumentOutput](raw, true)
+		if err != nil {
+			return doc, err
 		}
-	case toolPolicySendEmail:
-		if !doc.Controls.matchKeys([]string{"checked_headers"}, "max_recipients") || !policyStrings(doc.Controls["checked_headers"], false) {
-			return errInvalidDocument
+		version, rules = int(d.V), [3][]client.RuleOutput{d.Block, d.Ask, d.Allow}
+	} else {
+		var union client.BotBuiltinEntry_Document
+		if union.UnmarshalJSON(raw) != nil {
+			return doc, errInvalidDocument
 		}
-		recipientLimit := doc.Controls["max_recipients"]
-		if stored && recipientLimit == nil || recipientLimit != nil && string(recipientLimit) != "null" && !policyScalar[int64](recipientLimit) {
-			return errInvalidDocument
+		if variant, err := union.Discriminator(); err != nil || variant != tool {
+			return doc, errInvalidDocument
 		}
-		doc.Controls.defaults("max_recipients", json.RawMessage("null"))
-	case toolPolicyProcessStart:
-		if !doc.Controls.matchKeys([]string{"shells", "env_names"}) || !policyStrings(doc.Controls["env_names"], true) || !oneOfStr(policyString(doc.Controls["shells"]), "allow", "block") {
-			return errInvalidDocument
-		}
-	case toolPolicySudoExec:
-		if !doc.Controls.matchKeys([]string{"forbidden_flags"}) {
-			return errInvalidDocument
-		}
-		var controls []policyFields
-		if json.Unmarshal(doc.Controls["forbidden_flags"], &controls) != nil {
-			return errInvalidDocument
-		}
-		for _, control := range controls {
-			if !control.matchKeys([]string{"program", "flags"}) || policyString(control["program"]) == "" || !policyStrings(control["flags"], false) {
-				return errInvalidDocument
+		switch tool {
+		case toolPolicySendEmail:
+			d, err := decodePolicy[client.SendEmailPolicyDocumentOutput](raw, true)
+			if err != nil {
+				return doc, err
 			}
+			doc.SendEmail = &d.Controls
+			version, rules = int(d.V), [3][]client.RuleOutput{d.Block, d.Ask, d.Allow}
+		case toolPolicySudoExec:
+			d, err := decodePolicy[client.SudoExecPolicyDocumentOutput](raw, true)
+			if err != nil {
+				return doc, err
+			}
+			doc.SudoExec = &d.Controls
+			version, rules = int(d.V), [3][]client.RuleOutput{d.Block, d.Ask, d.Allow}
+		case toolPolicyProcessStart:
+			d, err := decodePolicy[client.ProcessStartPolicyDocumentOutput](raw, true)
+			if err != nil {
+				return doc, err
+			}
+			doc.ProcessStart = &d.Controls
+			version, rules = int(d.V), [3][]client.RuleOutput{d.Block, d.Ask, d.Allow}
+		default:
+			return doc, errInvalidDocument
 		}
+	}
+	if version != 2 {
+		return doc, errInvalidDocument
+	}
+	// The API types a rule separately in requests and responses, with one wire
+	// form. The unions hold raw text, so no number is rewritten here.
+	for i, list := range []*[]client.RuleInput{&doc.Block, &doc.Ask, &doc.Allow} {
+		if json.Unmarshal(policyToken(rules[i]), list) != nil {
+			return doc, errInvalidDocument
+		}
+	}
+	return doc, doc.validate(true)
+}
+
+// setControls decodes the controls that belong to the document's tool.
+func (doc *policyDocument) setControls(raw json.RawMessage) error {
+	var err error
+	switch doc.Tool {
+	case toolPolicySendEmail:
+		doc.SendEmail, err = policyControls[client.SendEmailControls](raw)
+	case toolPolicySudoExec:
+		doc.SudoExec, err = policyControls[client.SudoExecControls](raw)
+	case toolPolicyProcessStart:
+		doc.ProcessStart, err = policyControls[client.ProcessStartControls](raw)
 	default:
+		if doc.Tool != "" || len(raw) > 0 {
+			err = errInvalidDocument
+		}
+	}
+	return err
+}
+func policyControls[T any](raw json.RawMessage) (*T, error) {
+	controls, err := decodePolicy[T](raw, false)
+	return &controls, err
+}
+
+func (doc policyDocument) mcpDraft() client.McpPolicyDocumentInput {
+	return client.McpPolicyDocumentInput{V: client.McpPolicyDocumentInputVN2, Block: doc.Block, Ask: doc.Ask, Allow: doc.Allow}
+}
+func (doc policyDocument) builtinDraft() (client.BotBuiltinDraft_Document, error) {
+	var out client.BotBuiltinDraft_Document
+	err := errInvalidDocument
+	switch doc.Tool {
+	case toolPolicySendEmail:
+		err = out.FromSendEmailPolicyDocumentInput(client.SendEmailPolicyDocumentInput{V: client.SendEmailPolicyDocumentInputVN2, Controls: *doc.SendEmail, Block: doc.Block, Ask: doc.Ask, Allow: doc.Allow})
+	case toolPolicySudoExec:
+		err = out.FromSudoExecPolicyDocumentInput(client.SudoExecPolicyDocumentInput{V: client.SudoExecPolicyDocumentInputVN2, Controls: *doc.SudoExec, Block: doc.Block, Ask: doc.Ask, Allow: doc.Allow})
+	case toolPolicyProcessStart:
+		err = out.FromProcessStartPolicyDocumentInput(client.ProcessStartPolicyDocumentInput{V: client.ProcessStartPolicyDocumentInputVN2, Controls: *doc.ProcessStart, Block: doc.Block, Ask: doc.Ask, Allow: doc.Allow})
+	}
+	return out, err
+}
+
+func (doc policyDocument) groups() [3][]client.RuleInput {
+	return [3][]client.RuleInput{doc.Block, doc.Ask, doc.Allow}
+}
+
+func (doc policyDocument) validControls() bool {
+	switch doc.Tool {
+	case "":
+		return true
+	case toolPolicySendEmail:
+		return doc.SendEmail != nil && len(doc.SendEmail.CheckedHeaders) > 0
+	case toolPolicySudoExec:
+		return doc.SudoExec != nil && doc.SudoExec.ForbiddenFlags != nil && !slices.ContainsFunc(doc.SudoExec.ForbiddenFlags, func(f client.ForbiddenFlags) bool {
+			return f.Program == "" || len(f.Flags) == 0
+		})
+	case toolPolicyProcessStart:
+		c := doc.ProcessStart
+		return c != nil && c.EnvNames != nil && (c.Shells == client.ShellsControlAllow || c.Shells == client.ShellsControlBlock)
+	}
+	return false
+}
+
+// validate checks a complete document and puts every test in one canonical
+// form, so documents compare by content whichever side wrote them.
+func (doc policyDocument) validate(stored bool) error {
+	if !doc.validControls() {
 		return errInvalidDocument
 	}
 	ids := map[string]bool{}
@@ -152,127 +255,194 @@ func (doc policyDocument) validate(tool string, stored bool) error {
 			return errInvalidDocument
 		}
 		for _, rule := range rules {
-			if stored && (!ruleIDPattern.MatchString(rule.ID) || ids[rule.ID]) {
+			if stored && (!ruleIDPattern.MatchString(rule.Id) || ids[rule.Id]) {
 				return errInvalidDocument
 			}
-			ids[rule.ID] = true
-			if rule.When == nil || len(rule.When) > 50 || len(rule.When) == 0 && (tool != "" || group != 2) {
+			ids[rule.Id] = true
+			if rule.When == nil || len(rule.When) > 50 || len(rule.When) == 0 && (doc.Tool != "" || group != 2) {
 				return errInvalidDocument
 			}
-			for _, c := range rule.When {
-				if len(c.Path) < 1 || len(c.Path) > 8 {
+			for i, c := range rule.When {
+				if len(c.Path) < 1 || len(c.Path) > 8 || slices.ContainsFunc(c.Path, invalidPolicyStep) {
 					return errInvalidDocument
 				}
-				for _, step := range c.Path {
-					var index int
-					if policyString(step) == "" && (string(step) == "null" || json.Unmarshal(step, &index) != nil || index < 0 || index > 10000) {
-						return errInvalidDocument
-					}
-				}
+				presence, quant := []client.Presence{client.PresenceAbsentFails, client.PresenceAbsentHolds}, client.QuantSome
 				if group == 2 {
-					if !oneOfStr(c.Presence, "", "required", "optional") || !oneOfStr(c.Quant, "", "all") {
-						return errInvalidDocument
-					}
-				} else if !oneOfStr(c.Presence, "", "absent_holds", "absent_fails") || !oneOfStr(c.Quant, "", "some") {
+					presence, quant = []client.Presence{client.PresenceRequired, client.PresenceOptional}, client.QuantAll
+				}
+				if c.Presence != nil && !slices.Contains(presence, *c.Presence) || c.Quant != nil && *c.Quant != quant {
 					return errInvalidDocument
 				}
-				if !validPolicyTest(c.Test) {
+				test, err := canonicalTest(c.Test, stored)
+				if err != nil {
 					return errInvalidDocument
 				}
+				rule.When[i].Test = test
 			}
 		}
 	}
 	return nil
 }
-func validPolicyTest(t policyFields) bool {
-	switch t.kind() {
-	case "int", "any":
-		return t.matchKeys([]string{"kind"})
-	case "exact":
-		return t.matchKeys([]string{"kind", "value"}) && checkMatchJSON(string(t["value"]), false) == ""
-	case "enum":
-		var values []json.RawMessage
-		if !t.matchKeys([]string{"kind", "values"}) || json.Unmarshal(t["values"], &values) != nil || len(values) == 0 {
-			return false
+
+// policyStep returns an object key, or an index when the key is empty.
+func policyStep(step client.ConditionInput_Path_Item) (string, int, error) {
+	if key, err := step.AsConditionInputPath0(); err == nil {
+		if key == "" {
+			return "", 0, errInvalidDocument
 		}
-		for _, v := range values {
-			if checkMatchJSON(string(v), true) != "" {
-				return false
-			}
-		}
-		return true
-	case "string_in":
-		t.defaults("ignore_case", policyToken(false))
-		return t.matchKeys([]string{"kind", "values", "ignore_case"}) && policyStrings(t["values"], false) && policyScalar[bool](t["ignore_case"])
-	case "range":
-		t.defaults("integer_only", policyToken(false))
-		for _, field := range []string{"minimum", "maximum"} {
-			if string(t[field]) == "null" {
-				delete(t, field)
-			} else if t[field] != nil {
-				if !policyScalar[float64](t[field]) {
-					return false
-				}
-				// Terraform Number does not distinguish an integral decimal from
-				// its integer spelling. Range bounds compare numerically, unlike
-				// exact and enum values; never normalize those typed leaves.
-				text := string(t[field])
-				if strings.ContainsAny(text, ".eE") {
-					decimal, err := apiDecimal(text)
-					if err != nil {
-						return false
-					}
-					if n, ok := new(big.Rat).SetString(decimal); ok && n.IsInt() {
-						t[field] = json.RawMessage(n.Num().String())
-					}
-				}
-			}
-		}
-		return policyScalar[bool](t["integer_only"]) && (t["minimum"] != nil || t["maximum"] != nil) && t.matchKeys([]string{"kind", "integer_only"}, "minimum", "maximum")
-	case "program":
-		return t.matchKeys([]string{"kind", "names"}) && policyStrings(t["names"], false)
-	case "cli_flag":
-		return t.matchKeys([]string{"kind", "flags"}) && policyStrings(t["flags"], false)
-	case "glob":
-		return t.matchKeys([]string{"kind", "pattern"}) && policyString(t["pattern"]) != ""
-	case "email":
-		for _, k := range []string{"addresses", "domains", "domains_and_subdomains"} {
-			t.defaults(k, policyToken([]string{}))
-			if !policyStrings(t[k], true) {
-				return false
-			}
-		}
-		t.defaults("org_members", policyToken(false))
-		return policyScalar[bool](t["org_members"]) && t.matchKeys([]string{"kind", "addresses", "domains", "domains_and_subdomains", "org_members"})
-	case "args":
-		var args policyFields
-		if !t.matchKeys([]string{"kind", "args"}) || json.Unmarshal(t["args"], &args) != nil {
-			return false
-		}
-		switch args.kind() {
-		case "any", "none":
-			return args.matchKeys([]string{"kind"})
-		case "exact":
-			return args.matchKeys([]string{"kind", "args"}) && policyStrings(args["args"], true)
-		case "subcommand":
-			if string(args["then_glob"]) == "null" {
-				delete(args, "then_glob")
-				t["args"] = policyToken(args)
-			}
-			return args.matchKeys([]string{"kind", "subcommands"}, "then_glob") && policyStrings(args["subcommands"], false) && (args["then_glob"] == nil || policyScalar[string](args["then_glob"]))
-		}
+		return key, 0, nil
 	}
-	return false
+	index, err := step.AsConditionInputPath1()
+	return "", index, err
+}
+func invalidPolicyStep(step client.ConditionInput_Path_Item) bool {
+	_, index, err := policyStep(step)
+	return err != nil || index < 0 || index > 10000
 }
 
-// Compare exact, ordered inputs, including labels, explicit conditions and
-// typed JSON leaves, without treating server normalization as operator intent.
-func (r policyRule) signature(group int) string {
-	r.ID = ""
-	r.When = append([]policyCondition{}, r.When...)
+// policyVariant decodes the variant its discriminator names, checks and
+// normalizes it, then stores it back in the union through emit.
+func policyVariant[T any](raw []byte, stored bool, check func(*T) bool, emit func(T) error) error {
+	value, err := decodePolicy[T](raw, stored)
+	if err != nil {
+		return err
+	}
+	if check != nil && !check(&value) {
+		return errInvalidDocument
+	}
+	return emit(value)
+}
+func setDefault[T any](field **T, value T) {
+	if *field == nil {
+		*field = &value
+	}
+}
+
+func canonicalTest(test client.ConditionInput_Test, stored bool) (client.ConditionInput_Test, error) {
+	var out client.ConditionInput_Test
+	raw, err := test.MarshalJSON()
+	if err != nil {
+		return out, err
+	}
+	kind, err := test.Discriminator()
+	if err != nil {
+		return out, err
+	}
+	switch kind {
+	case "any":
+		err = policyVariant(raw, stored, nil, out.FromAnyTest)
+	case "int":
+		err = policyVariant(raw, stored, nil, out.FromIntTest)
+	case "exact":
+		err = policyVariant(raw, stored, func(t *client.ExactTestInput) bool {
+			return t.Value != nil && checkMatchJSON(string(policyToken(t.Value)), false) == ""
+		}, out.FromExactTestInput)
+	case "enum":
+		err = policyVariant(raw, stored, func(t *client.EnumTest) bool {
+			return len(t.Values) > 0 && !slices.ContainsFunc(t.Values, func(v client.EnumTest_Values_Item) bool {
+				return checkMatchJSON(string(policyToken(v)), true) != ""
+			})
+		}, out.FromEnumTest)
+	case "string_in":
+		err = policyVariant(raw, stored, func(t *client.StringInTest) bool {
+			setDefault(&t.IgnoreCase, false)
+			return len(t.Values) > 0
+		}, out.FromStringInTest)
+	case "range":
+		err = policyVariant(raw, stored, func(t *client.RangeTest) bool {
+			setDefault(&t.IntegerOnly, false)
+			return (t.Minimum != nil || t.Maximum != nil) && (t.Minimum == nil || canonicalBound(t.Minimum)) && (t.Maximum == nil || canonicalBound(t.Maximum))
+		}, out.FromRangeTest)
+	case "program":
+		err = policyVariant(raw, stored, func(t *client.ProgramTest) bool { return len(t.Names) > 0 }, out.FromProgramTest)
+	case "cli_flag":
+		err = policyVariant(raw, stored, func(t *client.CliFlagTest) bool { return len(t.Flags) > 0 }, out.FromCliFlagTest)
+	case "glob":
+		err = policyVariant(raw, stored, func(t *client.GlobTest) bool { return t.Pattern != "" }, out.FromGlobTest)
+	case "email":
+		err = policyVariant(raw, stored, func(t *client.EmailTest) bool {
+			setDefault(&t.Addresses, []string{})
+			setDefault(&t.Domains, []string{})
+			setDefault(&t.DomainsAndSubdomains, []string{})
+			setDefault(&t.OrgMembers, false)
+			return true
+		}, out.FromEmailTest)
+	case "args":
+		err = policyVariant(raw, stored, func(t *client.ArgsTest) bool {
+			args, err := canonicalArgs(t.Args, stored)
+			t.Args = args
+			return err == nil
+		}, out.FromArgsTest)
+	default:
+		err = errInvalidDocument
+	}
+	return out, err
+}
+
+func canonicalArgs(args client.ArgsTest_Args, stored bool) (client.ArgsTest_Args, error) {
+	var out client.ArgsTest_Args
+	raw, err := args.MarshalJSON()
+	if err != nil {
+		return out, err
+	}
+	kind, err := args.Discriminator()
+	if err != nil {
+		return out, err
+	}
+	switch kind {
+	case "any":
+		err = policyVariant(raw, stored, nil, out.FromAnyArgs)
+	case "none":
+		err = policyVariant(raw, stored, nil, out.FromNoArgs)
+	case "exact":
+		err = policyVariant(raw, stored, nil, out.FromExactArgs)
+	case "subcommand":
+		err = policyVariant(raw, stored, func(a *client.SubcommandArgs) bool { return len(a.Subcommands) > 0 }, out.FromSubcommandArgs)
+	default:
+		err = errInvalidDocument
+	}
+	return out, err
+}
+
+// Terraform Number does not distinguish an integral decimal from its integer
+// spelling. Range bounds compare numerically, unlike exact and enum values;
+// never normalize those typed leaves.
+func canonicalBound(bound interface {
+	json.Marshaler
+	json.Unmarshaler
+}) bool {
+	raw, err := bound.MarshalJSON()
+	var number float64
+	if err != nil || json.Unmarshal(raw, &number) != nil {
+		return false
+	}
+	text := string(raw)
+	if !strings.ContainsAny(text, ".eE") {
+		return true
+	}
+	decimal, err := apiDecimal(text)
+	if err != nil {
+		return false
+	}
+	if n, ok := new(big.Rat).SetString(decimal); ok && n.IsInt() {
+		return bound.UnmarshalJSON([]byte(n.Num().String())) == nil
+	}
+	return true
+}
+
+// ruleSignature compares exact, ordered inputs, including labels, explicit
+// conditions and typed JSON leaves, without treating server normalization as
+// operator intent.
+func ruleSignature(r client.RuleInput, group int) string {
+	r.Id = ""
+	r.When = slices.Clone(r.When)
+	unset := client.PresenceAbsentFails
+	if group == 2 {
+		unset = client.PresenceRequired
+	}
 	for i, c := range r.When {
-		if group == 2 && c.Presence == "required" || group != 2 && c.Presence == "absent_fails" {
-			r.When[i].Presence = ""
+		if c.Presence != nil && *c.Presence == unset {
+			r.When[i].Presence = nil
 		}
 	}
 	key, err := policyJSONKey(string(policyToken(r)))
@@ -282,27 +452,15 @@ func (r policyRule) signature(group int) string {
 	return key
 }
 func (doc policyDocument) equivalent(other policyDocument) bool {
-	if doc.Tool != other.Tool || doc.Version != other.Version {
-		return false
-	}
-	a, err := policyJSONKey(string(policyToken(doc.Controls)))
-	if err != nil {
-		return false
-	}
-	b, err := policyJSONKey(string(policyToken(other.Controls)))
-	if err != nil || a != b {
+	if doc.Tool != other.Tool || !reflect.DeepEqual(doc.SendEmail, other.SendEmail) || !reflect.DeepEqual(doc.SudoExec, other.SudoExec) || !reflect.DeepEqual(doc.ProcessStart, other.ProcessStart) {
 		return false
 	}
 	for group, rules := range doc.groups() {
-		old := other.groups()[group]
-		if len(old) != len(rules) {
+		if !slices.EqualFunc(rules, other.groups()[group], func(a, b client.RuleInput) bool {
+			key := ruleSignature(a, group)
+			return key != "" && key == ruleSignature(b, group)
+		}) {
 			return false
-		}
-		for i, r := range rules {
-			key := r.signature(group)
-			if key == "" || key != old[i].signature(group) {
-				return false
-			}
 		}
 	}
 	return true
@@ -311,32 +469,31 @@ func (doc policyDocument) equivalent(other policyDocument) bool {
 // ruleRef locates a rule that has no counterpart yet.
 type ruleRef struct {
 	group int
-	rule  *policyRule
+	rule  *client.RuleInput
 }
 
 // assignIDs carries the stored rule IDs over to the desired document. The API
 // judges identity across the whole document: it keeps every ID it knows, even
-// when the rule moves to another list, replaces the others, and refuses a
-// write that both adds and removes IDs. Match the whole document on the
-// strongest evidence first, so a rule that merely has the same tests can never
-// take the ID of one that moved with its content or label. One leftover
-// old/new pair in the same list is an edit. Refuse what remains if it both adds
-// and removes rules: never guess which rule became which, and never send a
-// write the API must reject.
+// when the rule moves to another list, and replaces the others. Match the whole
+// document on the strongest evidence first, so a rule that merely has the same
+// tests can never take the ID of one that moved with its content or label. One
+// leftover old/new pair in the same list is an edit. Whatever remains was
+// removed or is new. Refuse rules that cannot be told apart: never guess which
+// rule became which.
 func (doc policyDocument) assignIDs(prior policyDocument) error {
 	var added, removed []ruleRef
 	for group, rules := range doc.groups() {
 		old := prior.groups()[group]
 		// An unchanged list has no identity edits, even if two rules are
 		// identical. Keep positions only in this case, not across edits.
-		if slices.EqualFunc(rules, old, func(a, b policyRule) bool { return a.signature(group) == b.signature(group) }) {
+		if slices.EqualFunc(rules, old, func(a, b client.RuleInput) bool { return ruleSignature(a, group) == ruleSignature(b, group) }) {
 			for i := range rules {
-				rules[i].ID = old[i].ID
+				rules[i].Id = old[i].Id
 			}
 			continue
 		}
 		for i := range rules {
-			rules[i].ID = ""
+			rules[i].Id = ""
 			added = append(added, ruleRef{group, &rules[i]})
 		}
 		for i := range old {
@@ -346,12 +503,12 @@ func (doc policyDocument) assignIDs(prior policyDocument) error {
 	for _, key := range []func(ruleRef) string{
 		// Unchanged content that stayed in its list, then content that moved.
 		func(r ruleRef) string {
-			if key := r.rule.signature(r.group); key != "" {
+			if key := ruleSignature(*r.rule, r.group); key != "" {
 				return fmt.Sprint(r.group, key)
 			}
 			return ""
 		},
-		func(r ruleRef) string { return r.rule.signature(r.group) },
+		func(r ruleRef) string { return ruleSignature(*r.rule, r.group) },
 		func(r ruleRef) string {
 			if r.rule.Label == nil {
 				return ""
@@ -361,11 +518,11 @@ func (doc policyDocument) assignIDs(prior policyDocument) error {
 		// Each list has its own quantifier and presence defaults, so a rule
 		// often changes only those when it moves.
 		func(r ruleRef) string {
-			plain := policyRule{When: make([]policyCondition, len(r.rule.When))}
+			plain := client.RuleInput{When: make([]client.ConditionInput, len(r.rule.When))}
 			for i, c := range r.rule.When {
-				plain.When[i] = policyCondition{Path: c.Path, Test: c.Test}
+				plain.When[i] = client.ConditionInput{Path: c.Path, Test: c.Test}
 			}
-			return plain.signature(r.group)
+			return ruleSignature(plain, r.group)
 		},
 	} {
 		var err error
@@ -379,14 +536,11 @@ func (doc policyDocument) assignIDs(prior policyDocument) error {
 		if i < 0 || j < 0 || slices.ContainsFunc(added[i+1:], inGroup) || slices.ContainsFunc(removed[j+1:], inGroup) {
 			continue
 		}
-		added[i].rule.ID = removed[j].rule.ID
-		added, removed = slices.Delete(added, i, i+1), slices.Delete(removed, j, j+1)
-	}
-	if len(added) > 0 && len(removed) > 0 {
-		return errAmbiguousRule
+		added[i].rule.Id = removed[j].rule.Id
+		added = slices.Delete(added, i, i+1)
 	}
 	for _, r := range added {
-		r.rule.ID = newPolicyRuleID()
+		r.rule.Id = newPolicyRuleID()
 	}
 	return nil
 }
@@ -406,7 +560,7 @@ func pairRules(added, removed []ruleRef, key func(ruleRef) string) ([]ruleRef, [
 		}
 		return byKey
 	}
-	was, matched := index(removed), map[*policyRule]bool{}
+	was, matched := index(removed), map[*client.RuleInput]bool{}
 	for k, rules := range index(added) {
 		old := was[k]
 		if len(old) == 0 {
@@ -420,7 +574,7 @@ func pairRules(added, removed []ruleRef, key func(ruleRef) string) ([]ruleRef, [
 			if len(rules) > 1 && (r.group != old[i].group || i > 0 && r.group == rules[i-1].group) {
 				return nil, nil, errAmbiguousRule
 			}
-			r.rule.ID = old[i].rule.ID
+			r.rule.Id = old[i].rule.Id
 			matched[r.rule], matched[old[i].rule] = true, true
 		}
 	}

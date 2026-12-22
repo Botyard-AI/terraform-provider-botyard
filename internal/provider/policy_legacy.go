@@ -4,11 +4,20 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+
+	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
 )
 
 var errFullPolicy = errors.New("the stored policy cannot be represented by the legacy attributes without losing data; adopt its full document in place and plan again, do not destroy it")
 
-// The conversion mirrors engine/legacy.py. These values never cross the HTTP
+// policyFields holds JSON whose layout is this provider's own: the 1.x rule
+// view and the flat test object in Terraform configuration. API documents
+// always use the generated types.
+type policyFields map[string]json.RawMessage
+
+func (f policyFields) kind() string { return policyString(f["kind"]) }
+
+// The conversion mirrors engine/legacy.py. The view never crosses the HTTP
 // boundary. Only accept the inverse when converting it back reproduces every
 // condition, control, label, order and kind (apart from server IDs/defaults).
 func fromPolicyView(raw json.RawMessage) (policyDocument, error) {
@@ -16,15 +25,17 @@ func fromPolicyView(raw json.RawMessage) (policyDocument, error) {
 	if json.Unmarshal(raw, &view) != nil {
 		return policyDocument{}, errInvalidDocument
 	}
-	doc := policyDocument{Version: 2, Tool: policyString(view["tool"]), Block: []policyRule{}, Ask: []policyRule{}, Allow: []policyRule{}}
+	doc := policyDocument{Tool: policyString(view["tool"]), Block: []client.RuleInput{}, Ask: []client.RuleInput{}, Allow: []client.RuleInput{}}
 	allowKey, askKey := "parameter_sets", "ask_rules"
+	var controls json.RawMessage
 	switch doc.Tool {
 	case toolPolicySendEmail:
 		allowKey = "rules"
-		doc.Controls = policyFields{"checked_headers": view["checked_headers"]}
+		fields := policyFields{"checked_headers": view["checked_headers"]}
 		if view["max_recipients"] != nil {
-			doc.Controls["max_recipients"] = view["max_recipients"]
+			fields["max_recipients"] = view["max_recipients"]
 		}
+		controls = policyToken(fields)
 	case toolPolicySudoExec:
 		allowKey, askKey = "commands", "ask_commands"
 		var commands []struct {
@@ -34,34 +45,35 @@ func fromPolicyView(raw json.RawMessage) (policyDocument, error) {
 		if json.Unmarshal(view[allowKey], &commands) != nil {
 			return doc, errInvalidDocument
 		}
-		order := []string{}
-		flags := map[string][]string{}
+		// The engine keeps one list of forbidden flags per program.
+		merged := client.SudoExecControls{ForbiddenFlags: []client.ForbiddenFlags{}}
 		for _, c := range commands {
 			for _, flag := range c.Flags {
-				if flags[c.Program] == nil {
-					order = append(order, c.Program)
+				i := slices.IndexFunc(merged.ForbiddenFlags, func(f client.ForbiddenFlags) bool { return f.Program == c.Program })
+				if i < 0 {
+					i = len(merged.ForbiddenFlags)
+					merged.ForbiddenFlags = append(merged.ForbiddenFlags, client.ForbiddenFlags{Program: c.Program})
 				}
-				if !slices.Contains(flags[c.Program], flag) {
-					flags[c.Program] = append(flags[c.Program], flag)
+				if !slices.Contains(merged.ForbiddenFlags[i].Flags, flag) {
+					merged.ForbiddenFlags[i].Flags = append(merged.ForbiddenFlags[i].Flags, flag)
 				}
 			}
 		}
-		controls := []policyFields{}
-		for _, p := range order {
-			controls = append(controls, policyFields{"program": policyToken(p), "flags": policyToken(flags[p])})
-		}
-		doc.Controls = policyFields{"forbidden_flags": policyToken(controls)}
+		controls = policyToken(merged)
 	case toolPolicyProcessStart:
 		allowKey, askKey = "programs", "ask_programs"
-		shells := "block"
+		shells := client.ShellsControlBlock
 		if string(view["allow_shells"]) == "true" {
-			shells = "allow"
+			shells = client.ShellsControlAllow
 		}
-		doc.Controls = policyFields{"shells": policyToken(shells), "env_names": view["allowed_env_names"]}
+		controls = policyToken(policyFields{"shells": policyToken(shells), "env_names": view["allowed_env_names"]})
+	}
+	if err := doc.setControls(controls); err != nil {
+		return doc, err
 	}
 	for _, g := range []struct {
 		key   string
-		rules *[]policyRule
+		rules *[]client.RuleInput
 		ask   bool
 	}{{allowKey, &doc.Allow, false}, {askKey, &doc.Ask, true}} {
 		if g.ask && view[g.key] == nil {
@@ -76,22 +88,26 @@ func fromPolicyView(raw json.RawMessage) (policyDocument, error) {
 			if err != nil {
 				return doc, err
 			}
-			*g.rules = append(*g.rules, policyRule{When: when})
+			*g.rules = append(*g.rules, client.RuleInput{When: when})
 		}
 	}
-	return doc, doc.validate(doc.Tool, false)
+	return doc, doc.validate(false)
 }
-func legacyCondition(name, kind string, fields policyFields) policyCondition {
-	fields["kind"] = policyToken(kind)
-	return policyCondition{Path: []json.RawMessage{policyToken(name)}, Test: fields}
+
+// legacyCondition tests one top-level argument. emit is a generated From
+// method, which also sets the discriminator.
+func legacyCondition[T any](name string, emit func(*client.ConditionInput_Test, T) error, test T) (client.ConditionInput, error) {
+	c := client.ConditionInput{Path: make([]client.ConditionInput_Path_Item, 1)}
+	return c, errors.Join(c.Path[0].FromConditionInputPath0(name), emit(&c.Test, test))
 }
-func legacyConditions(tool string, item json.RawMessage, ask bool) ([]policyCondition, error) {
+func legacyConditions(tool string, item json.RawMessage, ask bool) ([]client.ConditionInput, error) {
+	fromProgram := (*client.ConditionInput_Test).FromProgramTest
 	if tool == toolPolicyProcessStart {
-		c := legacyCondition("program", "program", policyFields{"names": policyToken([]json.RawMessage{item})})
+		c, err := legacyCondition("program", fromProgram, client.ProgramTest{Names: []string{policyString(item)}})
 		if ask {
-			c.Presence = "absent_holds"
+			c.Presence = new(client.PresenceAbsentHolds)
 		}
-		return []policyCondition{c}, nil
+		return []client.ConditionInput{c}, err
 	}
 	var f policyFields
 	if json.Unmarshal(item, &f) != nil {
@@ -99,24 +115,42 @@ func legacyConditions(tool string, item json.RawMessage, ask bool) ([]policyCond
 	}
 	switch tool {
 	case toolPolicySendEmail:
-		test := policyFields{}
+		var test client.EmailTest
 		switch f.kind() {
 		case "org_members":
-			test["org_members"] = policyToken(true)
+			test.OrgMembers = new(true)
 		case "address":
-			test["addresses"] = policyToken([]json.RawMessage{f["address"]})
+			test.Addresses = &[]string{policyString(f["address"])}
 		case "domain":
-			test["domains"] = policyToken([]json.RawMessage{f["domain"]})
+			test.Domains = &[]string{policyString(f["domain"])}
 		case "domain_and_subdomains":
-			test["domains_and_subdomains"] = policyToken([]json.RawMessage{f["domain"]})
+			test.DomainsAndSubdomains = &[]string{policyString(f["domain"])}
 		default:
 			return nil, errInvalidDocument
 		}
-		return []policyCondition{legacyCondition("address", "email", test)}, nil
+		c, err := legacyCondition("address", (*client.ConditionInput_Test).FromEmailTest, test)
+		return []client.ConditionInput{c}, err
 	case toolPolicySudoExec:
-		when := []policyCondition{legacyCondition("program", "program", policyFields{"names": policyToken([]json.RawMessage{f["program"]})}), legacyCondition("args", "args", policyFields{"args": f["args"]})}
+		var args client.ArgsTest
+		if len(f["args"]) == 0 || args.Args.UnmarshalJSON(f["args"]) != nil {
+			return nil, errInvalidDocument
+		}
+		program, programErr := legacyCondition("program", fromProgram, client.ProgramTest{Names: []string{policyString(f["program"])}})
+		matcher, argsErr := legacyCondition("args", (*client.ConditionInput_Test).FromArgsTest, args)
+		when := []client.ConditionInput{program, matcher}
+		if err := errors.Join(programErr, argsErr); err != nil {
+			return nil, err
+		}
 		if len(f["max_args"]) > 0 && string(f["max_args"]) != "null" {
-			when = append(when, legacyCondition("arg_count", "range", policyFields{"maximum": f["max_args"]}))
+			limit := client.RangeTest{Maximum: &client.RangeTest_Maximum{}}
+			if limit.Maximum.UnmarshalJSON(f["max_args"]) != nil {
+				return nil, errInvalidDocument
+			}
+			count, err := legacyCondition("arg_count", (*client.ConditionInput_Test).FromRangeTest, limit)
+			if err != nil {
+				return nil, err
+			}
+			when = append(when, count)
 		}
 		return when, nil
 	case "":
@@ -124,29 +158,34 @@ func legacyConditions(tool string, item json.RawMessage, ask bool) ([]policyCond
 		if ask {
 			key = "when"
 		}
-		var items []policyFields
+		var items []struct {
+			Name       string       `json:"name"`
+			Match      policyFields `json:"match"`
+			WhenAbsent bool         `json:"when_absent"`
+			Required   *bool        `json:"required"`
+		}
 		if json.Unmarshal(f[key], &items) != nil || items == nil {
 			return nil, errInvalidDocument
 		}
-		when := make([]policyCondition, len(items))
+		when := make([]client.ConditionInput, len(items))
 		for i, p := range items {
-			var test policyFields
-			if json.Unmarshal(p["match"], &test) != nil || test == nil {
+			// Both versions share every matcher field. Only two kinds were
+			// renamed.
+			switch p.Match.kind() {
+			case "string_allow_list":
+				p.Match["kind"] = policyToken("string_in")
+			case "number_range":
+				p.Match["kind"] = policyToken("range")
+			}
+			c, err := legacyCondition(p.Name, (*client.ConditionInput_Test).UnmarshalJSON, []byte(policyToken(p.Match)))
+			if err != nil {
 				return nil, errInvalidDocument
 			}
-			kind := test.kind()
-			switch kind {
-			case "string_allow_list":
-				kind = "string_in"
-			case "number_range":
-				kind = "range"
+			if ask && p.WhenAbsent {
+				c.Presence = new(client.PresenceAbsentHolds)
 			}
-			c := legacyCondition(policyString(p["name"]), kind, test)
-			if ask && string(p["when_absent"]) == "true" {
-				c.Presence = "absent_holds"
-			}
-			if !ask && string(p["required"]) == "false" {
-				c.Presence = "optional"
+			if !ask && p.Required != nil && !*p.Required {
+				c.Presence = new(client.PresenceOptional)
 			}
 			when[i] = c
 		}
@@ -158,15 +197,15 @@ func legacyConditions(tool string, item json.RawMessage, ask bool) ([]policyCond
 
 // Set-valued legacy attributes cannot express a reorder. Keep surviving
 // rules in server order and append only genuinely new set members.
-func preserveSetOrder(want, old []policyRule) []policyRule {
-	pending := map[string]policyRule{}
+func preserveSetOrder(want, old []client.RuleInput) []client.RuleInput {
+	pending := map[string]client.RuleInput{}
 	for _, r := range want {
-		pending[r.signature(2)] = r
+		pending[ruleSignature(r, 2)] = r
 	}
-	ordered := make([]policyRule, 0, len(want))
-	for _, group := range [][]policyRule{old, want} {
+	ordered := make([]client.RuleInput, 0, len(want))
+	for _, group := range [][]client.RuleInput{old, want} {
 		for _, r := range group {
-			key := r.signature(2)
+			key := ruleSignature(r, 2)
 			if newRule, ok := pending[key]; ok {
 				ordered = append(ordered, newRule)
 				delete(pending, key)
@@ -176,32 +215,22 @@ func preserveSetOrder(want, old []policyRule) []policyRule {
 	return ordered
 }
 
-func distinctPolicyStrings(raw json.RawMessage) bool {
-	var items []string
-	if json.Unmarshal(raw, &items) != nil {
-		return false
-	}
-	seen := map[string]bool{}
-	for _, s := range items {
-		if seen[s] {
+func distinct[T comparable](items []T) bool {
+	seen := map[T]bool{}
+	for _, item := range items {
+		if seen[item] {
 			return false
 		}
-		seen[s] = true
+		seen[item] = true
 	}
 	return true
 }
 
 func (doc policyDocument) legacyView() (json.RawMessage, error) {
+	if !doc.validControls() || len(doc.Block) > 0 {
+		return nil, errFullPolicy
+	}
 	if oneOfStr(doc.Tool, toolPolicySendEmail, toolPolicyProcessStart) && len(preserveSetOrder(doc.Allow, nil)) != len(doc.Allow) {
-		return nil, errFullPolicy
-	}
-	if doc.Tool == toolPolicySendEmail && !distinctPolicyStrings(doc.Controls["checked_headers"]) || doc.Tool == toolPolicyProcessStart && !distinctPolicyStrings(doc.Controls["env_names"]) {
-		return nil, errFullPolicy
-	}
-	if doc.Tool == "" && (len(doc.Ask) > 50 || len(doc.Allow) > 50) {
-		return nil, errFullPolicy
-	}
-	if len(doc.Block) > 0 {
 		return nil, errFullPolicy
 	}
 	view := policyFields{}
@@ -209,31 +238,37 @@ func (doc policyDocument) legacyView() (json.RawMessage, error) {
 	if doc.Tool != "" {
 		view["tool"] = policyToken(doc.Tool)
 	}
-	flags := map[string]json.RawMessage{}
+	flags := map[string][]string{}
 	switch doc.Tool {
+	case "":
+		if len(doc.Ask) > 50 || len(doc.Allow) > 50 {
+			return nil, errFullPolicy
+		}
 	case toolPolicySendEmail:
+		if !distinct(doc.SendEmail.CheckedHeaders) {
+			return nil, errFullPolicy
+		}
 		allowKey = "rules"
-		view["checked_headers"] = doc.Controls["checked_headers"]
-		if string(doc.Controls["max_recipients"]) != "null" {
-			view["max_recipients"] = doc.Controls["max_recipients"]
+		view["checked_headers"] = policyToken(doc.SendEmail.CheckedHeaders)
+		if doc.SendEmail.MaxRecipients != nil {
+			view["max_recipients"] = policyToken(doc.SendEmail.MaxRecipients)
 		}
 	case toolPolicySudoExec:
 		allowKey, askKey = "commands", "ask_commands"
-		var controls []policyFields
-		if json.Unmarshal(doc.Controls["forbidden_flags"], &controls) != nil {
-			return nil, errFullPolicy
-		}
-		for _, c := range controls {
-			flags[policyString(c["program"])] = c["flags"]
+		for _, f := range doc.SudoExec.ForbiddenFlags {
+			flags[f.Program] = f.Flags
 		}
 	case toolPolicyProcessStart:
+		if !distinct(doc.ProcessStart.EnvNames) {
+			return nil, errFullPolicy
+		}
 		allowKey, askKey = "programs", "ask_programs"
-		view["allow_shells"] = policyToken(policyString(doc.Controls["shells"]) == "allow")
-		view["allowed_env_names"] = doc.Controls["env_names"]
+		view["allow_shells"] = policyToken(doc.ProcessStart.Shells == client.ShellsControlAllow)
+		view["allowed_env_names"] = policyToken(doc.ProcessStart.EnvNames)
 	}
 	for _, g := range []struct {
 		key   string
-		rules []policyRule
+		rules []client.RuleInput
 		ask   bool
 	}{{allowKey, doc.Allow, false}, {askKey, doc.Ask, true}} {
 		items := make([]json.RawMessage, len(g.rules))
@@ -253,93 +288,108 @@ func (doc policyDocument) legacyView() (json.RawMessage, error) {
 	}
 	return raw, nil
 }
-func singleName(raw json.RawMessage) string {
-	var names []string
-	if json.Unmarshal(raw, &names) != nil || len(names) != 1 {
-		return ""
-	}
-	return names[0]
-}
-func legacyRule(tool string, rule policyRule, flags map[string]json.RawMessage, ask bool) (json.RawMessage, error) {
+
+// legacyRule may read a test as the only variant the view can express: a
+// different one cannot survive the round trip in legacyView.
+func legacyRule(tool string, rule client.RuleInput, flags map[string][]string, ask bool) (json.RawMessage, error) {
 	if rule.Label != nil || len(rule.When) == 0 && tool != "" {
 		return nil, errFullPolicy
 	}
-	for _, c := range rule.When {
-		if len(c.Path) != 1 || policyString(c.Path[0]) == "" || c.Quant != "" {
+	names := make([]string, len(rule.When))
+	for i, c := range rule.When {
+		if len(c.Path) != 1 || c.Quant != nil {
 			return nil, errFullPolicy
 		}
+		name, _, err := policyStep(c.Path[0])
+		if err != nil || name == "" {
+			return nil, errFullPolicy
+		}
+		names[i] = name
 	}
 	if tool == "" {
+		if !distinct(names) {
+			return nil, errFullPolicy
+		}
 		params := []policyFields{}
-		seen := map[string]bool{}
 		key := "parameters"
 		if ask {
 			key = "when"
 		}
-		for _, c := range rule.When {
-			name := policyString(c.Path[0])
-			if seen[name] {
+		for i, c := range rule.When {
+			var match policyFields
+			if json.Unmarshal(policyToken(c.Test), &match) != nil {
 				return nil, errFullPolicy
 			}
-			seen[name] = true
-			test := policyFields{}
-			for k, v := range c.Test {
-				test[k] = v
-			}
-			switch test.kind() {
+			switch match.kind() {
 			case "string_in":
-				test["kind"] = policyToken("string_allow_list")
+				match["kind"] = policyToken("string_allow_list")
 			case "range":
-				test["kind"] = policyToken("number_range")
+				match["kind"] = policyToken("number_range")
 			case "enum", "exact", "any", "int":
 			default:
 				return nil, errFullPolicy
 			}
-			p := policyFields{"name": c.Path[0], "match": policyToken(test)}
+			p := policyFields{"name": policyToken(names[i]), "match": policyToken(match)}
 			if ask {
-				p["when_absent"] = policyToken(c.Presence == "absent_holds")
+				p["when_absent"] = policyToken(c.Presence != nil && *c.Presence == client.PresenceAbsentHolds)
 			} else {
-				p["required"] = policyToken(c.Presence != "optional")
+				p["required"] = policyToken(c.Presence == nil || *c.Presence != client.PresenceOptional)
 			}
 			params = append(params, p)
 		}
 		return policyToken(policyFields{key: policyToken(params)}), nil
 	}
-	test := rule.When[0].Test
-	switch tool {
-	case toolPolicySendEmail:
-		if string(test["org_members"]) == "true" {
+	first := rule.When[0].Test
+	if tool == toolPolicySendEmail {
+		test, err := first.AsEmailTest()
+		if err != nil {
+			return nil, errFullPolicy
+		}
+		if test.OrgMembers != nil && *test.OrgMembers {
 			return policyToken(map[string]string{"kind": "org_members"}), nil
 		}
-		for _, v := range []struct{ field, kind, key string }{{"addresses", "address", "address"}, {"domains", "domain", "domain"}, {"domains_and_subdomains", "domain_and_subdomains", "domain"}} {
-			if value := singleName(test[v.field]); value != "" {
-				return policyToken(map[string]string{"kind": v.kind, v.key: value}), nil
+		for _, v := range []struct {
+			values    *[]string
+			kind, key string
+		}{{test.Addresses, "address", "address"}, {test.Domains, "domain", "domain"}, {test.DomainsAndSubdomains, "domain_and_subdomains", "domain"}} {
+			if v.values != nil && len(*v.values) == 1 {
+				return policyToken(map[string]string{"kind": v.kind, v.key: (*v.values)[0]}), nil
 			}
 		}
-	case toolPolicyProcessStart:
-		if name := singleName(test["names"]); name != "" {
-			return policyToken(name), nil
-		}
-	case toolPolicySudoExec:
-		name := singleName(test["names"])
-		if name == "" || len(rule.When) < 2 {
-			return nil, errFullPolicy
-		}
-		var args policyFields
-		if json.Unmarshal(rule.When[1].Test["args"], &args) != nil || args.kind() == "subcommand" && !distinctPolicyStrings(args["subcommands"]) {
-			return nil, errFullPolicy
-		}
-		cmd := policyFields{"program": policyToken(name), "args": rule.When[1].Test["args"]}
-		if !ask {
-			cmd["forbidden_flags"] = flags[name]
-			if cmd["forbidden_flags"] == nil {
-				cmd["forbidden_flags"] = policyToken([]string{})
-			}
-			if len(rule.When) == 3 {
-				cmd["max_args"] = rule.When[2].Test["maximum"]
-			}
-		}
-		return policyToken(cmd), nil
+		return nil, errFullPolicy
 	}
-	return nil, errFullPolicy
+	program, err := first.AsProgramTest()
+	if err != nil || len(program.Names) != 1 {
+		return nil, errFullPolicy
+	}
+	name := program.Names[0]
+	if tool == toolPolicyProcessStart {
+		return policyToken(name), nil
+	}
+	if len(rule.When) < 2 {
+		return nil, errFullPolicy
+	}
+	args, err := rule.When[1].Test.AsArgsTest()
+	if err != nil {
+		return nil, errFullPolicy
+	}
+	if kind, err := args.Args.Discriminator(); err != nil {
+		return nil, errFullPolicy
+	} else if kind == "subcommand" {
+		if sub, err := args.Args.AsSubcommandArgs(); err != nil || !distinct(sub.Subcommands) {
+			return nil, errFullPolicy
+		}
+	}
+	cmd := policyFields{"program": policyToken(name), "args": policyToken(args.Args)}
+	if !ask {
+		cmd["forbidden_flags"] = policyToken(append([]string{}, flags[name]...))
+		if len(rule.When) == 3 {
+			limit, err := rule.When[2].Test.AsRangeTest()
+			if err != nil {
+				return nil, errFullPolicy
+			}
+			cmd["max_args"] = policyToken(limit.Maximum)
+		}
+	}
+	return policyToken(cmd), nil
 }

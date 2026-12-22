@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 
+	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -160,53 +162,115 @@ func policyConfigJSON(value attr.Value) (json.RawMessage, error) {
 	}
 }
 
-func (c *policyCondition) fromConfig() error {
-	for i, raw := range c.Path {
-		var step policyFields
-		if json.Unmarshal(raw, &step) != nil || len(step) != 1 {
-			return errInvalidDocument
-		}
+// The Terraform layout of a document. It differs from the API in three ways:
+// a path step names its own type, a test is one flat object for every kind, and
+// typed JSON leaves are strings. Everything else converts as is.
+type configDocument struct {
+	Controls json.RawMessage `json:"controls,omitempty"`
+	Block    []configRule    `json:"block"`
+	Ask      []configRule    `json:"ask"`
+	Allow    []configRule    `json:"allow"`
+}
+type configRule struct {
+	ID    string            `json:"id,omitempty"`
+	Label *string           `json:"label,omitempty"`
+	When  []configCondition `json:"when"`
+}
+type configCondition struct {
+	Path     []configStep     `json:"path"`
+	Test     policyFields     `json:"test"`
+	Quant    *client.Quant    `json:"quant,omitempty"`
+	Presence *client.Presence `json:"presence,omitempty"`
+}
+type configStep struct {
+	Key   *string `json:"key,omitempty"`
+	Index *int    `json:"index,omitempty"`
+}
+
+func (doc *configDocument) groups() [3][]configRule {
+	return [3][]configRule{doc.Block, doc.Ask, doc.Allow}
+}
+
+func (c configCondition) toAPI() (client.ConditionInput, error) {
+	out := client.ConditionInput{Path: make([]client.ConditionInput_Path_Item, len(c.Path)), Quant: c.Quant, Presence: c.Presence}
+	for i, step := range c.Path {
+		var err error
 		switch {
-		case step["key"] != nil:
-			c.Path[i] = step["key"]
-		case step["index"] != nil:
-			c.Path[i] = step["index"]
+		case (step.Key == nil) == (step.Index == nil):
+			err = errInvalidDocument
+		case step.Key != nil:
+			err = out.Path[i].FromConditionInputPath0(*step.Key)
 		default:
-			return errInvalidDocument
+			err = out.Path[i].FromConditionInputPath1(*step.Index)
+		}
+		if err != nil {
+			return out, err
 		}
 	}
-	t := c.Test
-	if t == nil {
-		return errInvalidDocument
+	test := maps.Clone(c.Test)
+	value, hasValue := test["value_json"]
+	values, hasValues := test["values_json"]
+	if hasValue != (test.kind() == "exact") || hasValues != (test.kind() == "enum") || hasValues && test["values"] != nil {
+		return out, errInvalidDocument
 	}
-	if v, ok := t["value_json"]; ok {
-		if t.kind() != "exact" {
-			return errInvalidDocument
+	delete(test, "value_json")
+	delete(test, "values_json")
+	if hasValue {
+		if checkMatchJSON(policyString(value), false) != "" {
+			return out, errInvalidDocument
 		}
-		t["value"] = json.RawMessage(policyString(v))
-		delete(t, "value_json")
+		test["value"] = json.RawMessage(policyString(value))
 	}
-	if v, ok := t["values_json"]; ok {
-		if t.kind() != "enum" || t["values"] != nil {
-			return errInvalidDocument
+	if hasValues {
+		var texts []string
+		if json.Unmarshal(values, &texts) != nil {
+			return out, errInvalidDocument
 		}
-		var values []string
-		if json.Unmarshal(v, &values) != nil {
-			return errInvalidDocument
-		}
-		tokens := make([]json.RawMessage, len(values))
-		for i, s := range values {
-			if checkMatchJSON(s, true) != "" {
-				return errInvalidDocument
+		leaves := make([]json.RawMessage, len(texts))
+		for i, text := range texts {
+			if checkMatchJSON(text, true) != "" {
+				return out, errInvalidDocument
 			}
-			tokens[i] = json.RawMessage(s)
+			leaves[i] = json.RawMessage(text)
 		}
-		t["values"] = policyToken(tokens)
-		delete(t, "values_json")
-	} else if t.kind() == "enum" {
-		return errInvalidDocument
+		test["values"] = policyToken(leaves)
 	}
-	return nil
+	return out, out.Test.UnmarshalJSON(policyToken(test))
+}
+
+func conditionToConfig(c client.ConditionInput) (configCondition, error) {
+	out := configCondition{Path: make([]configStep, len(c.Path)), Quant: c.Quant, Presence: c.Presence}
+	for i, step := range c.Path {
+		key, index, err := policyStep(step)
+		switch {
+		case err != nil:
+			return out, err
+		case key != "":
+			out.Path[i].Key = &key
+		default:
+			out.Path[i].Index = &index
+		}
+	}
+	if json.Unmarshal(policyToken(c.Test), &out.Test) != nil {
+		return out, errInvalidDocument
+	}
+	switch out.Test.kind() {
+	case "exact":
+		out.Test["value_json"] = policyToken(string(out.Test["value"]))
+		delete(out.Test, "value")
+	case "enum":
+		test, err := c.Test.AsEnumTest()
+		if err != nil {
+			return out, err
+		}
+		texts := make([]string, len(test.Values))
+		for i, v := range test.Values {
+			texts[i] = string(policyToken(v))
+		}
+		out.Test["values_json"] = policyToken(texts)
+		delete(out.Test, "values")
+	}
+	return out, nil
 }
 
 // Unknown input can resolve later. Check known discriminators, paths and
@@ -225,102 +289,98 @@ func validateConfiguredDocument(ctx context.Context, value types.Object, tool st
 	}
 }
 
-func configuredDocument(value types.Object, tool string) (policyDocument, error) {
-	var doc policyDocument
+func configFromObject(value types.Object) (configDocument, error) {
+	var config configDocument
 	raw, err := policyConfigJSON(value)
+	if err != nil {
+		return config, err
+	}
+	if json.Unmarshal(raw, &config) != nil {
+		return config, errInvalidDocument
+	}
+	return config, nil
+}
+
+func configuredDocument(value types.Object, tool string) (policyDocument, error) {
+	doc := policyDocument{Tool: tool}
+	config, err := configFromObject(value)
 	if err != nil {
 		return doc, err
 	}
-	if json.Unmarshal(raw, &doc) != nil {
-		return doc, errInvalidDocument
+	if err := doc.setControls(config.Controls); err != nil {
+		return doc, err
 	}
-	doc.Version = 2
-	doc.Tool = tool
-	for _, rules := range doc.groups() {
-		for _, r := range rules {
-			for i := range r.When {
-				if err := r.When[i].fromConfig(); err != nil {
-					return doc, err
+	for group, list := range []*[]client.RuleInput{&doc.Block, &doc.Ask, &doc.Allow} {
+		rules := config.groups()[group]
+		if rules == nil {
+			return doc, errInvalidDocument
+		}
+		*list = make([]client.RuleInput, len(rules))
+		for i, r := range rules {
+			if r.When == nil {
+				return doc, errInvalidDocument
+			}
+			rule := client.RuleInput{Id: r.ID, Label: r.Label, When: make([]client.ConditionInput, len(r.When))}
+			for j, c := range r.When {
+				if rule.When[j], err = c.toAPI(); err != nil {
+					return doc, errInvalidDocument
 				}
 			}
+			(*list)[i] = rule
 		}
 	}
-	return doc, doc.validate(tool, false)
+	return doc, doc.validate(false)
 }
 
-func (c *policyCondition) toConfig() error {
-	for i, step := range c.Path {
-		k := "index"
-		if policyString(step) != "" {
-			k = "key"
-		}
-		c.Path[i] = policyToken(policyFields{k: step})
+// config lays a document out for Terraform, with every default spelled out.
+func (doc policyDocument) config() (configDocument, error) {
+	var out configDocument
+	switch doc.Tool {
+	case toolPolicySendEmail:
+		out.Controls = policyToken(doc.SendEmail)
+	case toolPolicySudoExec:
+		out.Controls = policyToken(doc.SudoExec)
+	case toolPolicyProcessStart:
+		out.Controls = policyToken(doc.ProcessStart)
 	}
-	t := c.Test
-	switch t.kind() {
-	case "exact":
-		t["value_json"] = policyToken(string(t["value"]))
-		delete(t, "value")
-	case "enum":
-		var values []json.RawMessage
-		if json.Unmarshal(t["values"], &values) != nil {
-			return errInvalidDocument
+	for group, list := range []*[]configRule{&out.Block, &out.Ask, &out.Allow} {
+		rules := doc.groups()[group]
+		*list = make([]configRule, len(rules))
+		for i, r := range rules {
+			rule := configRule{Label: r.Label, When: make([]configCondition, len(r.When))}
+			for j, c := range r.When {
+				var err error
+				if rule.When[j], err = conditionToConfig(c); err != nil {
+					return out, err
+				}
+			}
+			(*list)[i] = rule
 		}
-		texts := make([]string, len(values))
-		for i, v := range values {
-			texts[i] = string(v)
-		}
-		t["values_json"] = policyToken(texts)
-		delete(t, "values")
 	}
-	return nil
+	return out, nil
 }
 
 // Keep the operator's spelling of equivalent JSON leaves and omitted defaults,
 // but always populate computed IDs from this read, even after a reorder.
 func (doc policyDocument) object(ctx context.Context, prior types.Object) (types.Object, error) {
 	var out types.Object
-	var fields policyFields
-	if previous, err := configuredDocument(prior, doc.Tool); err == nil && previous.equivalent(doc) {
-		raw, err := policyConfigJSON(prior)
-		if err != nil {
-			return out, err
-		}
-		if json.Unmarshal(raw, &fields) != nil {
-			return out, errInvalidDocument
-		}
-		for group, key := range []string{"block", "ask", "allow"} {
-			var rows []policyFields
-			if json.Unmarshal(fields[key], &rows) != nil {
-				return out, errInvalidDocument
-			}
-			for i, row := range rows {
-				row["id"] = policyToken(doc.groups()[group][i].ID)
-			}
-			fields[key] = policyToken(rows)
-		}
+	var config configDocument
+	previous, err := configuredDocument(prior, doc.Tool)
+	if err == nil && previous.equivalent(doc) {
+		config, err = configFromObject(prior)
 	} else {
-		var copyDoc policyDocument
-		if json.Unmarshal(policyToken(doc), &copyDoc) != nil {
-			return out, errInvalidDocument
+		config, err = doc.config()
+	}
+	if err != nil {
+		return out, err
+	}
+	for group, rules := range config.groups() {
+		for i := range rules {
+			rules[i].ID = doc.groups()[group][i].Id
 		}
-		for _, rules := range copyDoc.groups() {
-			for _, r := range rules {
-				for i := range r.When {
-					if err := r.When[i].toConfig(); err != nil {
-						return out, err
-					}
-				}
-			}
-		}
-		if json.Unmarshal(policyToken(copyDoc), &fields) != nil {
-			return out, errInvalidDocument
-		}
-		delete(fields, "tool")
-		delete(fields, "v")
 	}
 	typ := policyDocumentSchema(doc.Tool != "").GetType()
-	raw, err := (tfprotov6.RawState{JSON: policyToken(fields)}).Unmarshal(typ.TerraformType(ctx))
+	raw, err := (tfprotov6.RawState{JSON: policyToken(config)}).Unmarshal(typ.TerraformType(ctx))
 	if err != nil {
 		return out, errInvalidDocument
 	}

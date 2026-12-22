@@ -582,7 +582,7 @@ func (m *BotToolPolicyResourceModel) refresh(ctx context.Context, row *policyRow
 	if m.Document.IsNull() && err == nil {
 		prior := m.SudoExec
 		var p policyview.ToolPolicyResponse
-		p.Enabled = *row.Enabled
+		p.Enabled = row.Enabled
 		p.Fallback = policyview.ToolPolicyFallback(row.Fallback)
 		p.Revision = row.Revision
 		p.Tool = policyview.PolicedTool(m.Tool.ValueString())
@@ -617,7 +617,7 @@ func (m *BotToolPolicyResourceModel) refresh(ctx context.Context, row *policyRow
 	m.Revision = types.Int64Value(row.Revision)
 	m.Status = types.StringNull()
 	m.Fallback = types.StringValue(row.Fallback)
-	m.Enabled = types.BoolValue(*row.Enabled)
+	m.Enabled = types.BoolValue(row.Enabled)
 }
 
 func (r *BotToolPolicyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

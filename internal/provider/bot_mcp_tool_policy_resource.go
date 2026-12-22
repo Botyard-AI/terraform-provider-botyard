@@ -76,7 +76,7 @@ func (r *botMCPToolPolicyResource) Read(ctx context.Context, req resource.ReadRe
 func (m *mcpToolPolicyModel) refresh(ctx context.Context, row *policyRow, state *tfsdk.State, d *diag.Diagnostics) {
 	raw, err := row.Document.legacyView()
 	if m.Document.IsNull() && err == nil {
-		p := policyview.McpToolPolicyResponse{Enabled: *row.Enabled, Revision: row.Revision, Fallback: policyview.McpToolPolicyFallback(row.Fallback)}
+		p := policyview.McpToolPolicyResponse{Enabled: row.Enabled, Revision: row.Revision, Fallback: policyview.McpToolPolicyFallback(row.Fallback)}
 		if json.Unmarshal(raw, &p.Rules) != nil {
 			invalidPolicyResponse(d)
 			return
@@ -93,7 +93,7 @@ func (m *mcpToolPolicyModel) refresh(ctx context.Context, row *policyRow, state 
 	m.AskRules = types.ListNull(mcpGroups(true).NestedObject.Type())
 	m.ID = types.StringValue(m.id())
 	m.Revision = types.Int64Value(row.Revision)
-	m.Enabled = types.BoolValue(*row.Enabled)
+	m.Enabled = types.BoolValue(row.Enabled)
 	m.Fit = types.StringNull()
 	m.Fallback = types.StringValue(row.Fallback)
 	d.Append(state.Set(ctx, m)...)

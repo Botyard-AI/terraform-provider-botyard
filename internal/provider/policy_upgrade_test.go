@@ -1,7 +1,6 @@
 package provider
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -56,13 +55,12 @@ func TestPolicyStateUpgrade(t *testing.T) {
 				var doc types.Object
 				var rev types.Int64
 				var metadata types.String
-				for _, attr := range []struct {
-					p   path.Path
-					ptr any
-				}{{tc.ask, &ask}, {path.Root("document"), &doc}, {path.Root("revision"), &rev}, {path.Root(tc.metadata), &metadata}} {
-					if resp.State.GetAttribute(t.Context(), attr.p, attr.ptr).HasError() {
-						t.Fatal("cannot decode upgraded state")
-					}
+				diags := resp.State.GetAttribute(t.Context(), tc.ask, &ask)
+				diags.Append(resp.State.GetAttribute(t.Context(), path.Root("document"), &doc)...)
+				diags.Append(resp.State.GetAttribute(t.Context(), path.Root("revision"), &rev)...)
+				diags.Append(resp.State.GetAttribute(t.Context(), path.Root(tc.metadata), &metadata)...)
+				if diags.HasError() {
+					t.Fatal("cannot decode upgraded state")
 				}
 				if !doc.IsNull() || metadata.IsNull() || rev.ValueInt64() != 9223372036854775806 || ask.IsNull() != (v == "" || v == "null") || (len(ask.Elements()) == 1) != (v == tc.populated) {
 					t.Fatal("state values, ownership or revision changed")
@@ -98,31 +96,30 @@ func TestPolicyFullImport(t *testing.T) {
 	// must not project away the block, literal path, label or server ID.
 	var mu sync.Mutex
 	stored := false
+	expected := labeledPolicy(t)
+	page := mcpPage("b", nil, mcpEntry(t, policyServer, 17, expected))
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
 		switch r.Method {
 		case "GET":
 			if stored {
-				writeJSON(w, 200, mcpPage(labeledPolicy))
+				writeJSON(w, 200, page)
 			} else {
-				writeJSON(w, 200, `{"bot_id":"b","policies":[],"next_cursor":null}`)
+				writeJSON(w, 200, mcpPage("b", nil))
 			}
 		case "PUT":
-			var req struct {
-				Policies []testMCPEntry `json:"policies"`
-			}
-			var expected policyDocument
-			if stored || json.Unmarshal([]byte(labeledPolicy), &expected) != nil || json.NewDecoder(r.Body).Decode(&req) != nil || len(req.Policies) != 1 || !req.Policies[0].Document.equivalent(expected) || string(req.Policies[0].Expected) != "null" {
+			entry, doc, err := sentMCP(r.Body)
+			if stored || err != nil || !doc.equivalent(expected) || entry.ExpectedRevision != nil {
 				t.Error("unexpected policy write")
 				w.WriteHeader(409)
 				return
 			}
 			stored = true
-			writeJSON(w, 200, `{"bot_id":"b","policies":[{`+typedMCPKey+`,"outcome":"saved","revision":17}]}`)
+			writeJSON(w, 200, mcpSaved(t, "b", "search", 17))
 		case "DELETE":
 			stored = false
-			writeJSON(w, 200, `{"bot_id":"b","policies":[{`+typedMCPKey+`,"outcome":"deleted"}]}`)
+			writeJSON(w, 200, mcpDeleted(t, "b"))
 		default:
 			w.WriteHeader(405)
 		}
@@ -140,7 +137,7 @@ resource "botyard_bot_mcp_tool_policy" "example" {
  }
 }`, policyServer)
 	tf.UnitTest(t, tf.TestCase{ProtoV6ProviderFactories: testAccProtoV6ProviderFactories, Steps: []tf.TestStep{
-		{Config: cfg, Check: tf.TestCheckResourceAttr(mcpAddr, "document.block.0.id", "r_00000000000000000000000001")},
+		{Config: cfg, Check: tf.TestCheckResourceAttr(mcpAddr, "document.block.0.id", ruleOne)},
 		{ResourceName: mcpAddr, ImportState: true, ImportStateId: strings.Join([]string{"bot-1", policyServer, "search"}, "/"), ImportStateVerify: true},
 		{Config: cfg, ConfigPlanChecks: emptyRefreshedPlan},
 	}})

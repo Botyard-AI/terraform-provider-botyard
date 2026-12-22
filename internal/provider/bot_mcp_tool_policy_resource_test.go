@@ -14,6 +14,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/Botyard-AI/terraform-provider-botyard/internal/client"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -31,20 +32,28 @@ type testMCPRules struct {
 	Asks json.RawMessage `json:"ask_rules,omitempty"`
 }
 
+// testMCPEntry is one write, or the stored row. The double keeps the rules in
+// the legacy layout, which the assertions below are written in.
 type testMCPEntry struct {
-	Server   string          `json:"mcp_server_id"`
-	Tool     string          `json:"tool_name"`
-	Enabled  bool            `json:"enabled"`
-	Fallback string          `json:"fallback"`
-	Rules    testMCPRules    `json:"-"`
-	Document policyDocument  `json:"document"`
-	Revision int64           `json:"revision,omitempty"`
-	Expected json.RawMessage `json:"expected_revision,omitempty"`
-	Fit      json.RawMessage `json:"fit,omitempty"`
+	Enabled  bool
+	Fallback client.McpToolPolicyFallback
+	Rules    testMCPRules
+	Revision int64
 }
 
-type testMCPList struct {
-	Policies []testMCPEntry `json:"policies"`
+// sentMCP strictly decodes a PUT with the generated request type.
+func sentMCP(r io.Reader) (client.BotMcpDraft, policyDocument, error) {
+	var none client.BotMcpDraft
+	body, err := io.ReadAll(r)
+	if err != nil {
+		return none, policyDocument{}, err
+	}
+	req, err := decodePolicyBody[client.BotMcpPutRequest](body)
+	if err != nil || len(req.Policies) != 1 {
+		return none, policyDocument{}, errInvalidDocument
+	}
+	doc, err := storedDocument("", policyToken(req.Policies[0].Document))
+	return req.Policies[0], doc, err
 }
 
 type testPolicyAPI struct {
@@ -93,95 +102,79 @@ func policyAPI(t *testing.T) (*testPolicyAPI, string) {
 			}
 			writeJSON(w, 200, fmt.Sprintf(`{"policy_requests_enabled":%t}`, a.setting))
 		case policyPrefix + "mcp-tool-policies":
-			if r.Method != "GET" {
-				var body testMCPList
-				if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body.Policies) != 1 {
-					t.Error("expected one policy")
+			switch r.Method {
+			case "GET":
+			case "PUT":
+				sent, doc, err := sentMCP(r.Body)
+				if err != nil || sent.ToolName != "search" || sent.McpServerId.String() != policyServer {
+					t.Error("expected one typed policy for the right tool and server")
+					w.WriteHeader(422)
+					return
+				}
+				entry := testMCPEntry{Enabled: sent.Enabled, Fallback: sent.Fallback, Revision: 1 << 40}
+				view, err := doc.legacyView()
+				if err != nil || json.Unmarshal(view, &entry.Rules) != nil {
+					t.Error("cannot decode legacy MCP view")
+					w.WriteHeader(422)
+					return
+				}
+				a.puts = append(a.puts, entry)
+				expected := "null"
+				if a.stored != nil {
+					entry.Revision = a.stored.Revision + 1
+					expected = fmt.Sprint(a.stored.Revision)
+				}
+				if got := string(policyToken(sent.ExpectedRevision)); got != expected {
+					t.Errorf("expected_revision=%s want %s", got, expected)
+				}
+				if a.conflict {
+					w.Header().Set("Content-Type", "application/problem+json")
+					w.WriteHeader(409)
+					_, _ = fmt.Fprint(w, problem(409, "tool_policy_stale", "Conflict"))
+					return
+				}
+				a.ids.put(doc, a.stored == nil)
+				entry.Rules.Sets = normalizePolicyNumbers(t, entry.Rules.Sets)
+				entry.Rules.Asks = normalizePolicyNumbers(t, entry.Rules.Asks)
+				a.stored = &entry
+				writeJSON(w, 200, mcpSaved(t, "bot-id", "search", entry.Revision))
+				return
+			case "DELETE":
+				var req client.BotMcpDeleteRequest
+				if json.NewDecoder(r.Body).Decode(&req) != nil || len(req.Policies) != 1 || req.Policies[0].ToolName != "search" || req.Policies[0].McpServerId.String() != policyServer {
+					t.Error("expected one delete for the right tool and server")
 					w.WriteHeader(400)
 					return
 				}
-				entry := body.Policies[0]
-				if entry.Tool != "search" || entry.Server != policyServer {
-					t.Error("wrong tool or server")
-					w.WriteHeader(400)
+				if a.stored == nil || req.Policies[0].ExpectedRevision != a.stored.Revision {
+					t.Error("unguarded delete")
+					w.WriteHeader(409)
 					return
 				}
-				switch r.Method {
-				case "PUT":
-					if entry.Document.validate("", true) != nil {
-						t.Error("expected typed MCP document")
-						w.WriteHeader(422)
-						return
-					}
-					view, err := entry.Document.legacyView()
-					if err != nil || json.Unmarshal(view, &entry.Rules) != nil {
-						t.Error("cannot decode legacy MCP view")
-						w.WriteHeader(422)
-						return
-					}
-					a.puts = append(a.puts, entry)
-					rev := int64(1 << 40)
-					expected := "null"
-					if a.stored != nil {
-						rev = a.stored.Revision + 1
-						expected = fmt.Sprint(a.stored.Revision)
-					}
-					if string(entry.Expected) != expected {
-						t.Errorf("expected_revision=%s want %s", entry.Expected, expected)
-					}
-					if a.conflict {
-						w.Header().Set("Content-Type", "application/problem+json")
-						w.WriteHeader(409)
-						_, _ = fmt.Fprint(w, problem(409, "tool_policy_stale", "Conflict"))
-						return
-					}
-					if !a.ids.put(entry.Document, a.stored == nil) {
-						t.Error("the API refuses a write that adds and removes rule IDs")
-						writeJSON(w, 422, problem(422, "validation_error", "Ambiguous rule identity"))
-						return
-					}
-					entry.Expected = nil
-					entry.Revision = rev
-					entry.Rules.Sets = normalizePolicyNumbers(t, entry.Rules.Sets)
-					entry.Rules.Asks = normalizePolicyNumbers(t, entry.Rules.Asks)
-					a.stored = &entry
-					writeJSON(w, 200, fmt.Sprintf(`{"bot_id":"bot-id","policies":[{"tool_name":"search","mcp_server_id":%q,"outcome":"saved","revision":%d}]}`, policyServer, rev))
-					return
-				case "DELETE":
-					if a.stored == nil || string(entry.Expected) != fmt.Sprint(a.stored.Revision) {
-						t.Error("unguarded delete")
-						w.WriteHeader(409)
-						return
-					}
-					a.stored = nil
-					a.deletes++
-					writeJSON(w, 200, fmt.Sprintf(`{"bot_id":"bot-id","policies":[{"tool_name":"search","mcp_server_id":%q,"outcome":"deleted"}]}`, policyServer))
-					return
-				default:
-					t.Error("unexpected policy method")
-					w.WriteHeader(405)
-					return
-				}
+				a.stored = nil
+				a.deletes++
+				writeJSON(w, 200, mcpDeleted(t, "bot-id"))
+				return
+			default:
+				t.Error("unexpected policy method")
+				w.WriteHeader(405)
+				return
 			}
 			// An identically named tool on a different server must never be selected.
-			list := []testMCPEntry{{Server: "00000000-0000-4000-8000-000000000002", Tool: "search", Revision: 1, Fallback: "ask", Document: policyDocument{Version: 2, Block: []policyRule{}, Ask: []policyRule{}, Allow: []policyRule{}}}}
+			list := []client.BotMcpEntry{mcpEntry(t, otherServer, 1, emptyPolicy())}
 			if a.stored != nil {
-				row := *a.stored
-				doc, err := fromPolicyView(policyToken(row.Rules))
+				doc, err := fromPolicyView(policyToken(a.stored.Rules))
 				if err != nil {
 					t.Error(err)
 					w.WriteHeader(500)
 					return
 				}
 				a.ids.serve(doc)
-				row.Document = doc
+				row := mcpEntry(t, policyServer, a.stored.Revision, doc)
+				row.Enabled, row.Fallback = a.stored.Enabled, a.stored.Fallback
 				list = append(list, row)
 			}
-			b, err := json.Marshal(map[string]any{"bot_id": "bot-id", "policies": list, "next_cursor": nil})
-			if err != nil {
-				t.Error(err)
-			}
-			writeJSON(w, 200, string(b))
+			writeJSON(w, 200, mcpPage("bot-id", nil, list...))
 		default:
 			t.Errorf("unexpected endpoint %s", r.URL.Path)
 			w.WriteHeader(404)
@@ -496,9 +489,15 @@ func TestBotMCPToolPolicy_UpgradeFromV130(t *testing.T) {
 	writes, deletes := 0, 0
 	const revision = "1099511627776"
 	const rules = `{"parameter_sets":[{"parameters":[{"name":"count","required":true,"match":{"kind":"int"}}]}],"ask_rules":[{"when":[{"name":"query","when_absent":true,"match":{"kind":"exact","value":"urgent"}}]}]}`
-	const document = `{"v":2,"block":[],"ask":[{"label":null,"id":"r_00000000000000000000010000","when":[{"path":["query"],"test":{"kind":"exact","value":"urgent"},"quant":null,"presence":"absent_holds"}]}],"allow":[{"id":"r_00000000000000000000020000","when":[{"path":["count"],"test":{"kind":"int"},"presence":"required"}]}]}`
-	key := fmt.Sprintf(`"mcp_server_id":%q,"tool_name":"search"`, policyServer)
-	row := key + `,"enabled":true,"fallback":"block","revision":` + revision
+	doc := emptyPolicy()
+	urgent := testCondition(t, (*client.ConditionInput_Test).UnmarshalJSON, []byte(`{"kind":"exact","value":"urgent"}`), "query")
+	urgent.Presence = new(client.PresenceAbsentHolds)
+	count := testCondition(t, (*client.ConditionInput_Test).FromIntTest, client.IntTest{}, "count")
+	count.Presence = new(client.PresenceRequired)
+	doc.Ask = []client.RuleInput{{Id: ruleOne, When: []client.ConditionInput{urgent}}}
+	doc.Allow = []client.RuleInput{{Id: ruleTwo, When: []client.ConditionInput{count}}}
+	typed := mcpEntry(t, policyServer, 1099511627776, doc)
+	legacyRow := fmt.Sprintf(`{"mcp_server_id":%q,"tool_name":"search","enabled":true,"fallback":"block","revision":%s,"fit":{"kind":"fits"},"rules":%s}`, policyServer, revision, rules)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -534,7 +533,7 @@ func TestBotMCPToolPolicy_UpgradeFromV130(t *testing.T) {
 				}
 				deletes++
 				stored = false
-				writeJSON(w, 200, `{"bot_id":"b","policies":[{`+key+`,"outcome":"deleted"}]}`)
+				writeJSON(w, 200, mcpDeleted(t, "b"))
 				return
 			default:
 				t.Error("unexpected method")
@@ -542,18 +541,16 @@ func TestBotMCPToolPolicy_UpgradeFromV130(t *testing.T) {
 				return
 			}
 		}
-		entry := ""
-		if stored {
-			entry = `{` + row + `,"document":` + document + `}`
-			if legacy {
-				entry = `{` + row + `,"fit":{"kind":"fits"},"rules":` + rules + `}`
-			}
+		switch {
+		case !legacy && stored:
+			writeJSON(w, 200, mcpPage("b", nil, typed))
+		case !legacy:
+			writeJSON(w, 200, mcpPage("b", nil))
+		case stored:
+			writeJSON(w, 200, `{"policies":[`+legacyRow+`]}`)
+		default:
+			writeJSON(w, 200, `{"policies":[]}`)
 		}
-		if legacy {
-			writeJSON(w, 200, `{"policies":[`+entry+`]}`)
-			return
-		}
-		writeJSON(w, 200, `{"bot_id":"b","policies":[`+entry+`],"next_cursor":null}`)
 	}))
 	defer srv.Close()
 	cfg := mcpPolicyConfig(srv.URL, `[{parameters=[{name="count",required=true,match={kind="int"}}]}]`, asksHCL)

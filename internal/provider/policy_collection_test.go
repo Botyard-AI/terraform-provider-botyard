@@ -26,19 +26,21 @@ func policyEndpoint(t *testing.T, handler http.HandlerFunc) *providerData {
 	return &providerData{client: c, orgID: "org-1"}
 }
 
-const typedMCPKey = `"mcp_server_id":"` + policyServer + `","tool_name":"search"`
-const emptyPolicy = `{"v":2,"block":[],"ask":[],"allow":[]}`
-const labeledPolicy = `{"v":2,"block":[{"id":"r_00000000000000000000000001","label":"match nested","when":[{"path":["filter",0,"key"],"test":{"kind":"int"}}]}],"ask":[],"allow":[]}`
-
-func mcpPage(doc string) string {
-	return `{"bot_id":"b","policies":[{` + typedMCPKey + `,"revision":17,"fallback":"block","enabled":true,"document":` + doc + `}],"next_cursor":null}`
-}
+const otherServer = "00000000-0000-4000-8000-000000000002"
 
 func TestPolicyCollectionPages(t *testing.T) {
 	key := policyKey{"bot-1", policyServer, "search"}
-	first := strings.Replace(mcpPage(emptyPolicy), `"next_cursor":null`, `"next_cursor":"more"`, 1)
-	sibling := strings.Replace(first, policyServer, "00000000-0000-4000-8000-000000000002", 1)
-	last := mcpPage(labeledPolicy)
+	next := new("more")
+	first := mcpPage("b", next, mcpEntry(t, policyServer, 17, emptyPolicy()))
+	sibling := mcpPage("b", next, mcpEntry(t, otherServer, 17, emptyPolicy()))
+	row := mcpEntry(t, policyServer, 17, labeledPolicy(t))
+	last := mcpPage("b", nil, row)
+	broken := func(old, with string) string {
+		if strings.Count(last, old) != 1 {
+			t.Fatalf("%s does not occur once in %s", old, last)
+		}
+		return strings.Replace(last, old, with, 1)
+	}
 	for _, tc := range []struct {
 		name, first, last string
 		valid             bool
@@ -46,13 +48,20 @@ func TestPolicyCollectionPages(t *testing.T) {
 		{"same tool second server", sibling, last, true},
 		{"duplicate across pages", first, last, false},
 		{"cursor cycle", sibling, first, false},
-		{"different bot", sibling, strings.Replace(last, `"b"`, `"other"`, 1), false},
-		{"missing cursor", sibling, strings.Replace(last, `,"next_cursor":null`, "", 1), false},
-		{"unknown field", sibling, strings.Replace(last, `"v":2`, `"v":2,"future":true`, 1), false},
-		{"unknown version", sibling, strings.Replace(last, `"v":2`, `"v":3`, 1), false},
-		{"unknown test", sibling, strings.Replace(last, `"int"`, `"future"`, 1), false},
-		{"wrong flag type", sibling, strings.Replace(last, `"enabled":true`, `"enabled":0`, 1), false},
-		{"duplicate key", sibling, strings.Replace(last, `"next_cursor":null`, `"policies":[],"next_cursor":null`, 1), false},
+		{"newer document in a sibling", strings.Replace(sibling, `"v":2`, `"v":3,"future":true`, 1), last, true},
+		{"different bot", sibling, mcpPage("other", nil, row), false},
+		{"missing cursor", sibling, broken(`"next_cursor":null,`, ""), false},
+		{"unknown field", sibling, broken(`"v":2`, `"v":2,"future":true`), false},
+		{"unknown version", sibling, broken(`"v":2`, `"v":3`), false},
+		{"unknown test", sibling, broken(`"int"`, `"future"`), false},
+		{"unknown test field", sibling, broken(`{"kind":"int"}`, `{"kind":"int","future":true}`), false},
+		{"unknown condition field", sibling, broken(`"quant":null`, `"quant":null,"future":true`), false},
+		{"missing nullable field", sibling, broken(`"quant":null,`, ""), false},
+		{"null rules", sibling, broken(`"ask":[]`, `"ask":null`), false},
+		{"fractional path step", sibling, broken(`["filter",0,"key"]`, `["filter",0.5,"key"]`), false},
+		{"wrong flag type", sibling, broken(`"enabled":true`, `"enabled":0`), false},
+		{"wrong server type", sibling, broken(`"`+policyServer+`"`, `7`), false},
+		{"duplicate key", sibling, broken(`"next_cursor":null`, `"policies":[],"next_cursor":null`), false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var reads atomic.Int32
@@ -83,11 +92,19 @@ func TestPolicyCollectionPages(t *testing.T) {
 }
 
 func TestPolicyIgnoresInherited(t *testing.T) {
+	doc := emptyPolicy()
+	doc.Tool, doc.SendEmail = toolPolicySendEmail, &client.SendEmailControls{CheckedHeaders: []client.EmailHeader{client.EmailHeaderTo}}
+	owned := builtinEntry(t, true, "ask", 1, doc)
+	policy := client.OrgToolPolicyResponse{OrgToolPolicyId: "policy-2", Tool: owned.Tool, Revision: 1, Enabled: true, Fallback: owned.Fallback, CreatedAt: policySavedAt, UpdatedAt: policySavedAt}
+	page := client.BotBuiltinPage{BotId: "b", Policies: []client.BotBuiltinEntry{}, Inherited: make([]client.BotBuiltinPage_Inherited_Item, 1), InheritedNextCursor: new("unrelated")}
+	if json.Unmarshal(policyToken(owned.Document), &policy.Document) != nil || page.Inherited[0].FromInheritedOrgPolicy(client.InheritedOrgPolicy{Level: client.InheritedOrgPolicyLevelOrg, Name: "Example", OrgId: "org-1", Policy: policy}) != nil {
+		t.Fatal("bad fixture")
+	}
 	data := policyEndpoint(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "GET" || r.URL.Query().Get("inherited_limit") != "1" {
 			t.Error("unexpected inherited request")
 		}
-		writeJSON(w, 200, `{"bot_id":"b","policies":[],"inherited":[{"tool":"send_email","revision":1}],"inherited_next_cursor":"unrelated"}`)
+		writeJSON(w, 200, string(policyToken(page)))
 	})
 	var d diag.Diagnostics
 	got := (policyKey{"bot-1", "", "send_email"}).read(t.Context(), data, &d)
@@ -98,6 +115,7 @@ func TestPolicyIgnoresInherited(t *testing.T) {
 
 func TestPolicyGuardedWrites(t *testing.T) {
 	key := policyKey{"bot-1", policyServer, "search"}
+	page := mcpPage("b", nil, mcpEntry(t, policyServer, 17, labeledPolicy(t)))
 	for _, tc := range []struct {
 		name           string
 		revision       int64
@@ -108,38 +126,36 @@ func TestPolicyGuardedWrites(t *testing.T) {
 		{"stale update", 16, false, false, "", 0},
 		{"stale destroy", 16, false, true, "", 0},
 		{"cannot drop label", 17, true, false, "", 0},
-		{"wrong receipt key", 17, false, false, strings.Replace(typedMCPKey, "search", "other", 1) + `,"outcome":"saved","revision":18`, 1},
-		{"stale receipt", 17, false, false, typedMCPKey + `,"outcome":"saved","revision":17`, 1},
-		{"inconsistent read after save", 17, false, false, typedMCPKey + `,"outcome":"saved","revision":18`, 1},
-		{"wrong delete receipt", 17, false, true, typedMCPKey + `,"outcome":"saved","revision":18`, 1},
+		{"wrong receipt key", 17, false, false, mcpSaved(t, "b", "other", 18), 1},
+		{"wrong receipt bot", 17, false, false, mcpSaved(t, "other", "search", 18), 1},
+		{"stale receipt", 17, false, false, mcpSaved(t, "b", "search", 17), 1},
+		{"inconsistent read after save", 17, false, false, mcpSaved(t, "b", "search", 18), 1},
+		{"wrong delete receipt", 17, false, true, mcpSaved(t, "b", "search", 18), 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var writes atomic.Int32
 			data := policyEndpoint(t, func(w http.ResponseWriter, r *http.Request) {
 				if r.Method == "GET" {
-					writeJSON(w, 200, mcpPage(labeledPolicy))
+					writeJSON(w, 200, page)
 					return
 				}
 				writes.Add(1)
+				// Updates and deletes both carry the revision in the same place.
 				var req struct {
-					Policies []policyFields `json:"policies"`
+					Policies []struct {
+						Expected int64 `json:"expected_revision"`
+					} `json:"policies"`
 				}
-				if json.NewDecoder(r.Body).Decode(&req) != nil || len(req.Policies) != 1 || string(req.Policies[0]["expected_revision"]) != "17" {
+				if json.NewDecoder(r.Body).Decode(&req) != nil || len(req.Policies) != 1 || req.Policies[0].Expected != 17 {
 					t.Error("wrong revision on write")
 				}
-				writeJSON(w, 200, `{"bot_id":"b","policies":[{`+tc.receipt+`}]}`)
+				writeJSON(w, 200, tc.receipt)
 			})
 			var d diag.Diagnostics
 			if tc.remove {
 				key.remove(t.Context(), data, tc.revision, &d)
-			} else {
-				var desired policyDocument
-				if json.Unmarshal([]byte(emptyPolicy), &desired) != nil {
-					t.Fatal("bad input")
-				}
-				if key.save(t.Context(), data, policyIntent{Document: desired, Fallback: "ask", Legacy: tc.legacy, Expected: &tc.revision}, &d) != nil {
-					t.Fatal("unconfirmed write adopted")
-				}
+			} else if key.save(t.Context(), data, policyIntent{Document: emptyPolicy(), Fallback: "ask", Legacy: tc.legacy, Expected: &tc.revision}, &d) != nil {
+				t.Fatal("unconfirmed write adopted")
 			}
 			if !d.HasError() || writes.Load() != tc.writes {
 				t.Fatal("expected refusal without retries")
@@ -170,8 +186,11 @@ func TestPolicyUpgradeDiagnostics(t *testing.T) {
 }
 
 func TestPolicySetProjection(t *testing.T) {
-	var doc policyDocument
-	if json.Unmarshal([]byte(`{"v":2,"tool":"process_start","controls":{"shells":"block","env_names":[]},"block":[],"ask":[],"allow":[{"id":"r_00000000000000000000000001","when":[{"path":["program"],"test":{"kind":"program","names":["git"]}}]},{"id":"r_00000000000000000000000002","when":[{"path":["program"],"test":{"kind":"program","names":["git"]}}]}]}`), &doc) != nil || doc.validate("process_start", true) != nil {
+	git := []client.ConditionInput{testCondition(t, (*client.ConditionInput_Test).FromProgramTest, client.ProgramTest{Names: []string{"git"}}, "program")}
+	doc := emptyPolicy()
+	doc.Tool, doc.ProcessStart = toolPolicyProcessStart, &client.ProcessStartControls{Shells: client.ShellsControlBlock, EnvNames: []string{}}
+	doc.Allow = []client.RuleInput{{Id: ruleOne, When: git}, {Id: ruleTwo, When: git}}
+	if doc.validate(true) != nil {
 		t.Fatal("bad fixture")
 	}
 	if _, err := doc.legacyView(); err == nil {
@@ -181,9 +200,9 @@ func TestPolicySetProjection(t *testing.T) {
 		t.Fatal(err)
 	}
 	same := doc
-	same.Allow = append([]policyRule{}, doc.Allow...)
-	same.Allow[0].ID, same.Allow[1].ID = "", ""
-	if err := same.assignIDs(doc); err != nil || same.Allow[0].ID != doc.Allow[0].ID || same.Allow[1].ID != doc.Allow[1].ID {
+	same.Allow = append([]client.RuleInput{}, doc.Allow...)
+	same.Allow[0].Id, same.Allow[1].Id = "", ""
+	if err := same.assignIDs(doc); err != nil || same.Allow[0].Id != doc.Allow[0].Id || same.Allow[1].Id != doc.Allow[1].Id {
 		t.Fatal("unchanged duplicate group lost identity")
 	}
 }
