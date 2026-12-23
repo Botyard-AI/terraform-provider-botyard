@@ -8,9 +8,10 @@ description: |-
 
 This major version changes how `botyard_bot_tool_policy` and
 `botyard_bot_mcp_tool_policy` read and write policies. It requires Botyard
-2.0.1026 or later. The v2 provider cannot manage these resources on an older
-API, and the v1 provider cannot manage them on the current one. There is no
-fallback to the old format.
+2.0.1079 or later. On 2.0.1026 to 2.0.1078, an apply that both adds and
+removes rules in a policy fails with HTTP 422. On older versions, the v2
+provider cannot manage these resources at all. The v1 provider cannot manage
+them on current versions, and there is no fallback to the old format.
 `botyard_bot_tool_policy_settings` is separate and does not need migration.
 
 ## Before upgrading

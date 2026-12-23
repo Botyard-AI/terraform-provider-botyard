@@ -14,7 +14,7 @@ a version.
 
 ### Changed
 
-- **Breaking (major version):** `botyard_bot_tool_policy` and `botyard_bot_mcp_tool_policy` require Botyard 2.0.1026 or later. Existing addresses, import IDs and legacy rule inputs remain supported. Both resources also accept an ordered `document`. Deletes now check the observed revision.
+- **Breaking (major version):** `botyard_bot_tool_policy` and `botyard_bot_mcp_tool_policy` require Botyard 2.0.1079 or later. Existing addresses, import IDs and legacy rule inputs remain supported. Both resources also accept an ordered `document`. Deletes now check the observed revision.
 
 ### Deprecated
 

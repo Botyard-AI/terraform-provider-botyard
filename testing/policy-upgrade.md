@@ -26,10 +26,11 @@ The contract under test:
    asks, and two servers exposing the same tool. Ensure actual legacy storage,
    not merely a legacy request. Record row counts, revisions and sibling
    invariants. Securely snapshot both database and state.
-2. Stop the old API, migrate the database and start the new API. Check that the
-   migration kept every row. Upgrade each configuration with `terraform init
-   -upgrade`. For certification, verify the package checksum, the selected
-   version and the lockfile diff. Use no CLI development overrides.
+2. Stop the old API, migrate the database and start the new API, on Botyard
+   2.0.1079 or later. Check that the migration kept every row. Upgrade each
+   configuration with `terraform init -upgrade`. For certification, verify the
+   package checksum, the selected version and the lockfile diff. Use no CLI
+   development overrides.
 3. With unchanged rule inputs and no dependencies on deprecated outputs,
    `terraform plan -detailed-exitcode` must exit 0. Check no PUT, DELETE,
    revision change, missing row or sibling change. A later view transition is
