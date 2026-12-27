@@ -12,6 +12,10 @@ a version.
 
 ## [Unreleased]
 
+### Added
+
+- **New data source `botyard_credential`** looks up one organization credential by `slug` and exposes its `credential_id` for `botyard_bot_credential_assignment`, so configurations no longer hard-code a UUID that differs per organization. Use `slug = "user-claude-subscription"` to find the system-created credential that puts a bot on each person's own Claude subscription when it is first in the bot's `llm` list. The vendor is exposed as `credential_provider`, because `provider` is a reserved attribute name at a data source's root.
+
 ### Changed
 
 - **Breaking (major version):** `botyard_bot_tool_policy` and `botyard_bot_mcp_tool_policy` require Botyard 2.0.1079 or later. Existing addresses, import IDs and legacy rule inputs remain supported. Both resources also accept an ordered `document`. Deletes now check the observed revision.
