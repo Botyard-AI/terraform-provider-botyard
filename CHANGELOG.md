@@ -12,13 +12,16 @@ a version.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-24
+
 ### Changed
 
-- **Breaking (major version):** `botyard_bot_tool_policy` and `botyard_bot_mcp_tool_policy` require Botyard 2.0.1079 or later. Existing addresses, import IDs and legacy rule inputs remain supported. Both resources also accept an ordered `document`. Deletes now check the observed revision.
+- **Breaking (major version):** `botyard_bot_tool_policy` and `botyard_bot_mcp_tool_policy` require Botyard 2.0.1079 or later. Existing addresses, import IDs and legacy rule inputs remain supported. Both resources also accept an ordered `document`, and one apply can add and remove rules. Deletes now check the observed revision. Follow the [v2 upgrade guide](https://registry.terraform.io/providers/Botyard-AI/botyard/latest/docs/guides/upgrading-to-v2). (#85, #86)
+- The vendored API spec and generated client are re-synced from the Botyard API. (#85)
 
 ### Deprecated
 
-- Built-in `status` and MCP `fit` become `null` after refresh. Expressions depending on them will change. Review the [v2 upgrade guide](https://registry.terraform.io/providers/Botyard-AI/botyard/latest/docs/guides/upgrading-to-v2) before upgrading.
+- Built-in `status` and MCP `fit` become `null` after refresh. Expressions depending on them will change, so check them before upgrading. (#85)
 
 ### Fixed
 
@@ -327,7 +330,8 @@ a version.
 
 - Bumped `google.golang.org/grpc` (GO-2026-4762) and `golang.org/x/net` (GO-2026-5026), and pinned a patched Go toolchain. (#6)
 
-[Unreleased]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.0.0...v1.1.0
