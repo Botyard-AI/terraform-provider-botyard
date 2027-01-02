@@ -100,6 +100,21 @@ func skillToModel(s client.SkillSummaryResponse) SkillModel {
 	}
 }
 
+// skillDetailToModel maps a single skill's response into the singular state.
+func skillDetailToModel(s *client.SkillResponse) SkillDataSourceModel {
+	return SkillDataSourceModel{
+		Slug:      types.StringValue(s.Slug),
+		ID:        types.StringValue(s.Id),
+		Name:      types.StringValue(s.Name),
+		Summary:   types.StringValue(s.Summary),
+		Scope:     types.StringValue(string(s.Scope)),
+		FileCount: types.Int64Value(int64(len(s.Files))),
+		CreatedAt: types.StringValue(s.CreatedAt.Format(time.RFC3339)),
+		UpdatedAt: types.StringValue(s.UpdatedAt.Format(time.RFC3339)),
+		Source:    skillSourceToModel(s.Source),
+	}
+}
+
 // skillElementAttributes is the per-skill attribute schema for the plural list.
 // It includes `provider` (legal as a nested attribute).
 func skillElementAttributes() map[string]schema.Attribute {
@@ -247,7 +262,9 @@ func (d *SkillDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 		UpdatedAt: types.StringValue(s.UpdatedAt.Format(time.RFC3339)),
 	}
 	if s.SourceKind != nil {
-		// The list carries only the kind.
+		// The list carries only the kind. Everything then comes from this one
+		// response: the skill may have been synced, or replaced by another with
+		// the same slug, since it was listed.
 		full, err := d.data.client.GetSkillV1OrgsOrgIdSkillsSkillSlugGetWithResponse(ctx, d.data.orgID, s.Slug)
 		if err != nil {
 			resp.Diagnostics.AddError("Error reading skill", err.Error())
@@ -258,7 +275,7 @@ func (d *SkillDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 				fmt.Sprintf("Read returned HTTP %d: %s", full.StatusCode(), describeAPIError(full.Body)))
 			return
 		}
-		state.Source = skillSourceToModel(full.JSON200.Source)
+		state = skillDetailToModel(full.JSON200)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }

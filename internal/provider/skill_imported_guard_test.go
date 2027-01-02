@@ -143,3 +143,40 @@ data "botyard_skills" "all" {}`)
 		},
 	})
 }
+
+// A skill can be synced, or replaced under the same slug, between the list and
+// the read of one skill. The state must describe one of them, not a mix.
+func TestSkillDataSource_ImportedSkillComesFromOneResponse(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if strings.HasSuffix(r.URL.Path, "/skills") {
+			_, _ = w.Write([]byte(`{"items":[{"id":"sk-old","slug":"deploy","name":"Old","summary":"Old.","scope":"member",` +
+				`"provider":"custom","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z",` +
+				`"file_count":1,"source_kind":"github"}],"total":1,"limit":100,"offset":0,"has_more":false}`))
+			return
+		}
+		_, _ = fmt.Fprintf(w, `{"id":"sk-new","slug":"deploy","name":"New","summary":"New.","scope":"org","provider":"custom",`+
+			`"created_at":"2027-01-01T00:00:00Z","updated_at":"2027-01-02T00:00:00Z","source":%s,"files":[`+
+			`{"id":"f-1","filename":"SKILL.md","content":"# New","sort_order":0},`+
+			`{"id":"f-2","filename":"notes.md","content":"n","sort_order":1}]}`, importedSkillSource)
+	}))
+	t.Cleanup(srv.Close)
+
+	const one = "data.botyard_skill.deploy"
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{{
+			Config: skillGuardConfig(srv.URL, `data "botyard_skill" "deploy" { slug = "deploy" }`),
+			Check: resource.ComposeAggregateTestCheckFunc(
+				resource.TestCheckResourceAttr(one, "id", "sk-new"),
+				resource.TestCheckResourceAttr(one, "name", "New"),
+				resource.TestCheckResourceAttr(one, "summary", "New."),
+				resource.TestCheckResourceAttr(one, "scope", "org"),
+				resource.TestCheckResourceAttr(one, "file_count", "2"),
+				resource.TestCheckResourceAttr(one, "created_at", "2027-01-01T00:00:00Z"),
+				resource.TestCheckResourceAttr(one, "updated_at", "2027-01-02T00:00:00Z"),
+				resource.TestCheckResourceAttr(one, "source.commit_sha", "41bbe19d3f0c5a7e8b2d6c9f1e4a7b0d3c6f9e2a"),
+			),
+		}},
+	})
+}
