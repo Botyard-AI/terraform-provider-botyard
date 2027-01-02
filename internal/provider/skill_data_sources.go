@@ -37,6 +37,32 @@ type SkillModel struct {
 	FileCount types.Int64  `tfsdk:"file_count"`
 	CreatedAt types.String `tfsdk:"created_at"`
 	UpdatedAt types.String `tfsdk:"updated_at"`
+
+	SourceKind types.String `tfsdk:"source_kind"`
+}
+
+// SkillSourceModel says where an imported skill's content comes from.
+type SkillSourceModel struct {
+	Kind       types.String `tfsdk:"kind"`
+	URL        types.String `tfsdk:"url"`
+	Path       types.String `tfsdk:"path"`
+	Ref        types.String `tfsdk:"ref"`
+	CommitSHA  types.String `tfsdk:"commit_sha"`
+	ImportedAt types.String `tfsdk:"imported_at"`
+}
+
+func skillSourceToModel(s *client.SkillSourceResponse) *SkillSourceModel {
+	if s == nil {
+		return nil
+	}
+	return &SkillSourceModel{
+		Kind:       types.StringValue(string(s.Kind)),
+		URL:        types.StringValue(s.Url),
+		Path:       types.StringPointerValue(s.Path),
+		Ref:        types.StringPointerValue(s.Ref),
+		CommitSHA:  types.StringValue(s.CommitSha),
+		ImportedAt: types.StringValue(s.ImportedAt.UTC().Format(time.RFC3339)),
+	}
 }
 
 // SkillDataSourceModel is the singular botyard_skill state. It intentionally
@@ -53,11 +79,15 @@ type SkillDataSourceModel struct {
 	FileCount types.Int64  `tfsdk:"file_count"`
 	CreatedAt types.String `tfsdk:"created_at"`
 	UpdatedAt types.String `tfsdk:"updated_at"`
+
+	Source *SkillSourceModel `tfsdk:"source"`
 }
 
 // skillToModel maps an API SkillSummaryResponse into the plural element model.
 func skillToModel(s client.SkillSummaryResponse) SkillModel {
 	return SkillModel{
+		SourceKind: types.StringPointerValue((*string)(s.SourceKind)),
+
 		ID:        types.StringValue(s.Id),
 		Slug:      types.StringValue(s.Slug),
 		Name:      types.StringValue(s.Name),
@@ -83,6 +113,8 @@ func skillElementAttributes() map[string]schema.Attribute {
 		"file_count": schema.Int64Attribute{Computed: true, MarkdownDescription: "Number of files in the skill."},
 		"created_at": schema.StringAttribute{Computed: true, MarkdownDescription: "Creation timestamp (RFC 3339)."},
 		"updated_at": schema.StringAttribute{Computed: true, MarkdownDescription: "Last-update timestamp (RFC 3339)."},
+		"source_kind": schema.StringAttribute{Computed: true, MarkdownDescription: "Where an imported skill comes from, e.g. `github`. " +
+			"Null for a skill that was not imported. The `botyard_skill` data source has the repository and commit."},
 	}
 }
 
@@ -161,6 +193,21 @@ func (d *SkillDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, 
 			"file_count": schema.Int64Attribute{Computed: true, MarkdownDescription: "Number of files in the skill."},
 			"created_at": schema.StringAttribute{Computed: true, MarkdownDescription: "Creation timestamp (RFC 3339)."},
 			"updated_at": schema.StringAttribute{Computed: true, MarkdownDescription: "Last-update timestamp (RFC 3339)."},
+			"source": schema.SingleNestedAttribute{
+				Computed:            true,
+				MarkdownDescription: "Where an imported skill's content comes from. Null for a skill that was not imported.",
+				Attributes: map[string]schema.Attribute{
+					"kind": schema.StringAttribute{Computed: true, MarkdownDescription: "Kind of source, e.g. `github`."},
+					"url":  schema.StringAttribute{Computed: true, MarkdownDescription: "Repository URL."},
+					"path": schema.StringAttribute{Computed: true, MarkdownDescription: "Directory holding `SKILL.md`; null means the root."},
+					"ref": schema.StringAttribute{Computed: true, MarkdownDescription: "Branch, tag or commit the skill follows; null means the " +
+						"default branch."},
+					"commit_sha": schema.StringAttribute{Computed: true, MarkdownDescription: "Commit the content came from. Moves when Botyard " +
+						"updates the skill from a branch or tag."},
+					"imported_at": schema.StringAttribute{Computed: true, MarkdownDescription: "When the content was last imported or updated " +
+						"(RFC 3339)."},
+				},
+			},
 		},
 	}
 }
@@ -198,6 +245,20 @@ func (d *SkillDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 		FileCount: types.Int64Value(int64(s.FileCount)),
 		CreatedAt: types.StringValue(s.CreatedAt.Format(time.RFC3339)),
 		UpdatedAt: types.StringValue(s.UpdatedAt.Format(time.RFC3339)),
+	}
+	if s.SourceKind != nil {
+		// The list carries only the kind.
+		full, err := d.data.client.GetSkillV1OrgsOrgIdSkillsSkillSlugGetWithResponse(ctx, d.data.orgID, s.Slug)
+		if err != nil {
+			resp.Diagnostics.AddError("Error reading skill", err.Error())
+			return
+		}
+		if full.JSON200 == nil {
+			resp.Diagnostics.AddError("Unexpected response reading skill",
+				fmt.Sprintf("Read returned HTTP %d: %s", full.StatusCode(), describeAPIError(full.Body)))
+			return
+		}
+		state.Source = skillSourceToModel(full.JSON200.Source)
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }

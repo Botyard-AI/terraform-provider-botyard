@@ -5,6 +5,7 @@ subcategory: ""
 description: |-
   Manages a custom skill in the organization's skill catalogue: its metadata (name, summary, scope) and the files that make it up. Skills are reusable instruction bundles; assign them to bots with botyard_bot_skill_assignment.
   Only custom skills are manageable — the API rejects edits and deletes of platform-provided skills, so importing one fails by design. Use the botyard_skill data source to reference those.
+  A skill imported from a GitHub repository is not manageable here either: its files and summary come from the repository. Use botyard_skill_import for those.
 ---
 
 # botyard_skill (Resource)
@@ -12,6 +13,8 @@ description: |-
 Manages a custom skill in the organization's skill catalogue: its metadata (`name`, `summary`, `scope`) and the files that make it up. Skills are reusable instruction bundles; assign them to bots with `botyard_bot_skill_assignment`.
 
 Only custom skills are manageable — the API rejects edits and deletes of platform-provided skills, so importing one fails by design. Use the `botyard_skill` data source to reference those.
+
+A skill imported from a GitHub repository is not manageable here either: its files and summary come from the repository. Use `botyard_skill_import` for those.
 
 ## Example Usage
 

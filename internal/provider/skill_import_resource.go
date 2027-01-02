@@ -748,10 +748,7 @@ func (r *SkillImportResource) refresh(ctx context.Context, slug, source string, 
 // skill's source while the refresh was fetching. Its message says what to do,
 // and `force` is not it.
 func skillImportSourceChanged(body []byte) bool {
-	var problem struct {
-		ErrorCode string `json:"error_code"`
-	}
-	return json.Unmarshal(body, &problem) == nil && problem.ErrorCode == "skill_source_changed"
+	return apiErrorCode(body) == "skill_source_changed"
 }
 
 func skillImportNoSourceError(slug, source string) diag.Diagnostic {

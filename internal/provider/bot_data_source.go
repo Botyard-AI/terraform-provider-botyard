@@ -164,3 +164,14 @@ func describeAPIError(body []byte) string {
 	}
 	return string(body)
 }
+
+// apiErrorCode returns the machine-readable code of an API error, or "".
+func apiErrorCode(body []byte) string {
+	var problem struct {
+		ErrorCode string `json:"error_code"`
+	}
+	if err := json.Unmarshal(body, &problem); err != nil {
+		return ""
+	}
+	return problem.ErrorCode
+}

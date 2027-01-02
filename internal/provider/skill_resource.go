@@ -100,7 +100,9 @@ func (r *SkillResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			"(`name`, `summary`, `scope`) and the files that make it up. Skills are reusable instruction " +
 			"bundles; assign them to bots with `botyard_bot_skill_assignment`.\n\n" +
 			"Only custom skills are manageable — the API rejects edits and deletes of platform-provided " +
-			"skills, so importing one fails by design. Use the `botyard_skill` data source to reference those.",
+			"skills, so importing one fails by design. Use the `botyard_skill` data source to reference those.\n\n" +
+			"A skill imported from a GitHub repository is not manageable here either: its files and summary " +
+			"come from the repository. Use `botyard_skill_import` for those.",
 		Attributes: map[string]schema.Attribute{
 			"name": schema.StringAttribute{
 				Required: true,
@@ -341,7 +343,9 @@ func (r *SkillResource) Read(ctx context.Context, req resource.ReadRequest, resp
 			fmt.Sprintf("Read returned HTTP %d: %s", apiResp.StatusCode(), describeAPIError(apiResp.Body)))
 		return
 	}
-	if diags := checkSkillManageable(apiResp.JSON200); diags.HasError() {
+	diags := checkSkillManageable(apiResp.JSON200)
+	diags.Append(checkSkillAuthored(apiResp.JSON200)...)
+	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
 		return
 	}
@@ -367,6 +371,11 @@ func (r *SkillResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		ctx, r.data.orgID, state.Slug.ValueString(), "application/json", bytes.NewReader(body))
 	if err != nil {
 		resp.Diagnostics.AddError("Error updating skill", err.Error())
+		return
+	}
+	if apiResp.StatusCode() == 409 && apiErrorCode(apiResp.Body) == "skill_synced_read_only" {
+		// It was attached to a repository after this run last read it.
+		resp.Diagnostics.AddError(skillImportedSummary, describeAPIError(apiResp.Body)+"\n\n"+skillImportedAdvice)
 		return
 	}
 	if apiResp.JSON200 == nil {
@@ -410,6 +419,30 @@ func checkSkillManageable(s *client.SkillResponse) diag.Diagnostics {
 			fmt.Sprintf("Skill %q has provider %q, but the API only permits updating or deleting `custom` "+
 				"skills. Reference it with the `botyard_skill` data source instead of managing it as a resource.",
 				s.Slug, string(s.Provider)))
+	}
+	return diags
+}
+
+const (
+	skillImportedSummary = "Skill is imported from a repository"
+	skillImportedAdvice  = "Manage it with a `botyard_skill_import` resource, or reference it with the `botyard_skill` data " +
+		"source. If it is already in this resource's state, run `terraform state rm` first: that leaves the skill as it is.\n\n" +
+		"To write the files in Terraform instead, create a new `botyard_skill` with its own name."
+)
+
+// checkSkillAuthored rejects a skill whose content comes from a repository. The
+// API refuses edits to its files and summary, and Botyard keeps updating both,
+// so this resource would report drift it can never settle.
+func checkSkillAuthored(s *client.SkillResponse) diag.Diagnostics {
+	var diags diag.Diagnostics
+	if s.Source != nil {
+		commit := s.Source.CommitSha
+		if len(commit) > 7 {
+			commit = commit[:7]
+		}
+		diags.AddError(skillImportedSummary,
+			fmt.Sprintf("Skill %q comes from %s at commit %s, so `botyard_skill` cannot manage its files and summary.\n\n%s",
+				s.Slug, describeSkillOrigin(s.Source.Url, derefString(s.Source.Path)), commit, skillImportedAdvice))
 	}
 	return diags
 }
