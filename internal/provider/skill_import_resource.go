@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"strings"
@@ -108,6 +109,76 @@ var provenanceAttrs = []string{
 	"summary", "source_kind", "source_url", "ref", "path", "commit_sha", "imported_at",
 }
 
+// skillImportAcceptedKey stores skillImportAccepted in private state.
+const skillImportAcceptedKey = "skill_import_accepted"
+
+// skillImportAccepted is the provenance Terraform last applied. The public
+// attributes cannot serve for this: Read overwrites them with what the server
+// reports now, so a source changed outside Terraform would look like the one
+// Terraform chose.
+type skillImportAccepted struct {
+	URL    string  `json:"url"`
+	Path   string  `json:"path"`
+	Ref    *string `json:"ref"`
+	Commit string  `json:"commit"`
+	// RequestedRef is the `#ref` in configuration at that apply. It differs from
+	// Ref when both name the same commit and the server kept the old one.
+	RequestedRef *string `json:"requested_ref"`
+}
+
+// originIs reports whether record still has the repository and path accepted.
+func (a skillImportAccepted) originIs(record skillImportRecord) bool {
+	return a.URL == record.url && a.Path == record.path
+}
+
+// settled reports whether ref was already applied and the server has not moved
+// since, even though it records a different name for the same commit.
+func (a skillImportAccepted) settled(ref string, record skillImportRecord) bool {
+	return a.RequestedRef != nil && *a.RequestedRef == ref &&
+		a.Commit == record.commit && derefString(a.Ref) == derefString(record.ref)
+}
+
+func acceptSkillImport(source string, record skillImportRecord) skillImportAccepted {
+	return skillImportAccepted{
+		URL: record.url, Path: record.path, Ref: record.ref, Commit: record.commit,
+		RequestedRef: parseSkillImportSource(source).ref,
+	}
+}
+
+type privateStateReader interface {
+	GetKey(ctx context.Context, key string) ([]byte, diag.Diagnostics)
+}
+
+type privateStateWriter interface {
+	SetKey(ctx context.Context, key string, value []byte) diag.Diagnostics
+}
+
+// loadSkillImportAccepted reads the accepted provenance. State without it falls
+// back to the provenance in state, the closest thing to what was last applied.
+func loadSkillImportAccepted(ctx context.Context, private privateStateReader, state SkillImportResourceModel) (skillImportAccepted, diag.Diagnostics) {
+	fallback := acceptSkillImport(state.Source.ValueString(), skillImportRecordFromState(state))
+	fallback.RequestedRef = nil // unknown, so a ref that differs still counts as drift
+	raw, diags := private.GetKey(ctx, skillImportAcceptedKey)
+	if diags.HasError() || len(raw) == 0 {
+		return fallback, diags
+	}
+	var accepted skillImportAccepted
+	if err := json.Unmarshal(raw, &accepted); err != nil {
+		diags.AddError("Cannot read private state", "The recorded skill source is not valid JSON: "+err.Error())
+	}
+	return accepted, diags
+}
+
+func saveSkillImportAccepted(ctx context.Context, private privateStateWriter, accepted skillImportAccepted) diag.Diagnostics {
+	raw, err := json.Marshal(accepted)
+	if err != nil {
+		var diags diag.Diagnostics
+		diags.AddError("Cannot write private state", err.Error())
+		return diags
+	}
+	return private.SetKey(ctx, skillImportAcceptedKey, raw)
+}
+
 // NewSkillImportResource is the resource factory registered with the provider.
 func NewSkillImportResource() resource.Resource {
 	return &SkillImportResource{}
@@ -141,7 +212,9 @@ func (r *SkillImportResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"explanation rather than overwriting the edit. Either set `force = true` to discard the edit and " +
 			"re-attach the skill to `source`, or run `terraform state rm` to hand the skill over to whoever " +
 			"edited it. For the same reason, pointing the skill at a different repository, path, or skill " +
-			"name also needs `force = true`; bumping only the `#ref` does not.\n\n" +
+			"name also needs `force = true`; bumping only the `#ref` does not. If someone points the skill at " +
+			"a different source in Botyard, the next plan shows an update, and putting your `source` back needs " +
+			"`force = true` as well.\n\n" +
 			"**Private repositories** need no credential here. The API key the provider uses must belong to " +
 			"an actor holding the `skill:private_source.create` permission, and the organization must have a " +
 			"GitHub integration connected; the server fetches with that integration.\n\n" +
@@ -164,7 +237,9 @@ func (r *SkillImportResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Computed: true,
 				MarkdownDescription: "Catalogue name for the skill. Defaults to the name declared by the source. " +
 					"Set it to resolve a collision with a skill that already exists in the catalogue. The " +
-					"name is only applied at import time, so changing it **replaces** the skill (new `id`).",
+					"name is only applied at import time, so changing it **replaces** the skill (new `id`). When " +
+					"the skill has local edits, or its source was changed in Botyard, the plan fails unless " +
+					"`force = true`, because replacing it deletes them.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 					stringplanmodifier.RequiresReplaceIf(skillImportNameChanged,
@@ -288,7 +363,9 @@ func validateSkillImportSource(s string) diag.Diagnostics {
 // A refresh is planned when:
 //   - `source` changed in configuration;
 //   - the skill was detached by a local edit (state has no commit_sha) — the
-//     apply then fails unless `force` is set; or
+//     apply then fails unless `force` is set;
+//   - the skill was pointed at another repository or path outside Terraform,
+//     which is refused the same way; or
 //   - the `#ref` in configuration no longer matches the ref recorded on the
 //     server, i.e. someone refreshed the skill at a different ref out of band.
 func (r *SkillImportResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
@@ -301,20 +378,43 @@ func (r *SkillImportResource) ModifyPlan(ctx context.Context, req resource.Modif
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	accepted, diags := loadSkillImportAccepted(ctx, req.Private, state)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	recorded := skillImportRecordFromState(state)
+
+	if plan.Name.IsUnknown() {
+		resp.Diagnostics.AddAttributeWarning(path.Root("name"), "Skill name is not known yet",
+			fmt.Sprintf("If `name` turns out to differ from %q, the skill has to be replaced, which this plan does "+
+				"not include. Terraform then stops with \"inconsistent final plan\" and leaves the skill unchanged. "+
+				"Plan again once the name is known.",
+				state.Name.ValueString()))
+	} else if !plan.Name.Equal(state.Name) {
+		// A replacement deletes the skill before Update can refuse anything, so
+		// this is the only place that can protect an edit from it.
+		resp.Diagnostics.Append(checkSkillImportReplace(plan, state, recorded, accepted)...)
+		return
+	}
+
 	if plan.Source.IsUnknown() {
 		markSkillImportRefreshUnknown(ctx, resp)
 		return
 	}
-
-	if !plannedSkillImportRefresh(plan, state) {
+	if !plannedSkillImportRefresh(plan, state, accepted) {
 		return
 	}
 	markSkillImportRefreshUnknown(ctx, resp)
+	if plan.Force.IsUnknown() {
+		return // Whether the apply is refused depends on a value not known yet.
+	}
 
 	// Predict the apply from the provenance recorded in state. The apply
 	// decides again from a fresh GET; this only makes a refusal visible early.
-	action := decideSkillImportRefresh(plan, state, skillImportRecordFromState(state), plan.Force.ValueBool())
+	action := decideSkillImportRefresh(plan, state, recorded, accepted, plan.Force.ValueBool())
 	switch action.kind {
+	case skillRefreshNone, skillRefreshRef, skillRefreshRepoint:
 	case skillRefreshBlockedDetached:
 		resp.Diagnostics.AddAttributeWarning(path.Root("source"), "Skill has local edits",
 			fmt.Sprintf("Skill %q is not attached to a source: it was edited in Botyard, or authored there. "+
@@ -325,19 +425,45 @@ func (r *SkillImportResource) ModifyPlan(ctx context.Context, req resource.Modif
 		resp.Diagnostics.AddAttributeWarning(path.Root("source"), "Changing the skill's source needs force",
 			skillImportRepointDetail(state.Slug.ValueString(), plan.Source.ValueString())+
 				"\n\nAs planned, this apply will fail.")
+	case skillRefreshBlockedOrigin:
+		resp.Diagnostics.AddAttributeWarning(path.Root("source"), skillImportOriginSummary,
+			skillImportOriginDetail(state.Slug.ValueString(), recorded, accepted)+
+				"\n\nAs planned, this apply will fail.")
+	default:
+		resp.Diagnostics.Append(skillImportUnexpectedAction(action.kind))
 	}
+}
+
+// checkSkillImportReplace refuses a replacement that would delete work done in
+// Botyard, unless the user set `force = true`.
+func checkSkillImportReplace(plan, state SkillImportResourceModel, recorded skillImportRecord, accepted skillImportAccepted) diag.Diagnostics {
+	var diags diag.Diagnostics
+	if plan.Force.ValueBool() || (recorded.attached && accepted.originIs(recorded)) {
+		return diags
+	}
+	reason := "has local edits"
+	if recorded.attached {
+		reason = "was pointed at a different source in Botyard"
+	}
+	diags.AddAttributeError(path.Root("name"), "Renaming would delete the skill's changes",
+		fmt.Sprintf("Skill %q %s. Changing `name` from %q to %q replaces the skill, which deletes those changes.\n\n"+
+			"Set `force = true` (as a known value) on this resource to accept that, or run `terraform state rm` on "+
+			"it to leave the skill as it is.",
+			state.Slug.ValueString(), reason, state.Name.ValueString(), plan.Name.ValueString()))
+	return diags
 }
 
 // plannedSkillImportRefresh reports whether an apply of plan over state needs
 // to call /refresh. It is pure so it can be unit-tested without a plan.
-func plannedSkillImportRefresh(plan, state SkillImportResourceModel) bool {
-	if state.CommitSHA.IsNull() {
+func plannedSkillImportRefresh(plan, state SkillImportResourceModel, accepted skillImportAccepted) bool {
+	recorded := skillImportRecordFromState(state)
+	if !recorded.attached {
 		return true // detached (or adopted from a never-imported skill)
 	}
-	if !plan.Source.Equal(state.Source) {
+	if !plan.Source.Equal(state.Source) || !accepted.originIs(recorded) {
 		return true
 	}
-	return skillImportRefDrifted(plan.Source.ValueString(), state.Ref)
+	return skillImportRefDrifted(plan.Source.ValueString(), recorded, accepted)
 }
 
 // skillImportRefDrifted reports whether the ref pinned in source disagrees
@@ -345,15 +471,21 @@ func plannedSkillImportRefresh(plan, state SkillImportResourceModel) bool {
 // unambiguous from the string: a `#ref` fragment, or no ref at all on a
 // non-URL source. A github.com `/tree/<ref>` URL is left alone, because a ref
 // containing `/` cannot be split from the path without the repository.
-func skillImportRefDrifted(source string, recorded types.String) bool {
+func skillImportRefDrifted(source string, recorded skillImportRecord, accepted skillImportAccepted) bool {
 	parsed := parseSkillImportSource(source)
 	if parsed.ref != nil {
-		return recorded.IsNull() || recorded.ValueString() != *parsed.ref
+		return !refMatches(*parsed.ref, recorded, accepted)
 	}
 	if strings.Contains(strings.ToLower(parsed.head), "://") {
 		return false
 	}
-	return !recorded.IsNull()
+	return recorded.ref != nil
+}
+
+// refMatches reports whether the skill is already at ref, under that name or
+// under another name for the same commit that an earlier apply settled on.
+func refMatches(ref string, recorded skillImportRecord, accepted skillImportAccepted) bool {
+	return (recorded.ref != nil && *recorded.ref == ref) || accepted.settled(ref, recorded)
 }
 
 func markSkillImportRefreshUnknown(ctx context.Context, resp *resource.ModifyPlanResponse) {
@@ -388,6 +520,8 @@ func (r *SkillImportResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 	resp.Diagnostics.Append(mapSkillImport(apiResp.JSON201, &plan)...)
+	resp.Diagnostics.Append(saveSkillImportAccepted(ctx, resp.Private,
+		acceptSkillImport(plan.Source.ValueString(), skillImportRecordFromResponse(apiResp.JSON201)))...)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -414,6 +548,8 @@ func (r *SkillImportResource) Read(ctx context.Context, req resource.ReadRequest
 	if state.Source.IsNull() && skill.Source != nil {
 		if rebuilt, ok := skillImportSourceFromProvenance(skill.Source); ok {
 			state.Source = types.StringValue(rebuilt)
+			resp.Diagnostics.Append(saveSkillImportAccepted(ctx, resp.Private,
+				acceptSkillImport(rebuilt, skillImportRecordFromResponse(skill)))...)
 		} else {
 			resp.Diagnostics.AddWarning("Cannot express the skill's source",
 				fmt.Sprintf("Skill %q was imported from path %q, which contains a character the source "+
@@ -436,6 +572,20 @@ func (r *SkillImportResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 	slug := state.Slug.ValueString()
+	accepted, diags := loadSkillImportAccepted(ctx, req.Private, state)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// Terraform stops a late rename before it gets here. The API cannot rename on
+	// refresh, so if one ever arrives, failing is the only honest answer.
+	if !plan.Name.IsUnknown() && !plan.Name.Equal(state.Name) {
+		resp.Diagnostics.AddAttributeError(path.Root("name"), "Skill name changed during apply",
+			fmt.Sprintf("`name` became %q after the plan was made, and a skill named %q can only be renamed by "+
+				"replacing it. Nothing was changed. Run `terraform plan` again.",
+				plan.Name.ValueString(), state.Name.ValueString()))
+		return
+	}
 
 	// Decide against the skill as it is now, not as it was at plan time: the
 	// question "does this apply overwrite someone's edit?" must be answered as
@@ -451,10 +601,25 @@ func (r *SkillImportResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 
-	action := decideSkillImportRefresh(plan, state, skillImportRecordFromResponse(current), plan.Force.ValueBool())
+	recorded := skillImportRecordFromResponse(current)
+	action := decideSkillImportRefresh(plan, state, recorded, accepted, plan.Force.ValueBool())
+	result := current
 	switch action.kind {
 	case skillRefreshNone:
-		resp.Diagnostics.Append(mapSkillImport(current, &plan)...)
+	case skillRefreshRef, skillRefreshRepoint:
+		refreshed, rdiags := r.refresh(ctx, slug, plan.Source.ValueString(), action.body)
+		resp.Diagnostics.Append(rdiags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		if after := skillImportRecordFromResponse(refreshed); action.kind == skillRefreshRef && !accepted.originIs(after) {
+			// Someone re-pointed the skill between our GET and the refresh. Leave
+			// state alone, so the next plan reports it.
+			resp.Diagnostics.AddAttributeError(path.Root("source"), skillImportOriginSummary,
+				skillImportOriginDetail(slug, after, accepted))
+			return
+		}
+		result = refreshed
 	case skillRefreshBlockedDetached:
 		resp.Diagnostics.Append(skillImportDetachedError(slug, plan.Source.ValueString()))
 		return
@@ -462,14 +627,17 @@ func (r *SkillImportResource) Update(ctx context.Context, req resource.UpdateReq
 		resp.Diagnostics.AddAttributeError(path.Root("source"), "Changing the skill's source needs force",
 			skillImportRepointDetail(slug, plan.Source.ValueString()))
 		return
+	case skillRefreshBlockedOrigin:
+		resp.Diagnostics.AddAttributeError(path.Root("source"), skillImportOriginSummary,
+			skillImportOriginDetail(slug, recorded, accepted))
+		return
 	default:
-		refreshed, rdiags := r.refresh(ctx, slug, plan.Source.ValueString(), action.body)
-		resp.Diagnostics.Append(rdiags...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-		resp.Diagnostics.Append(mapSkillImport(refreshed, &plan)...)
+		resp.Diagnostics.Append(skillImportUnexpectedAction(action.kind))
+		return
 	}
+	resp.Diagnostics.Append(mapSkillImport(result, &plan)...)
+	resp.Diagnostics.Append(saveSkillImportAccepted(ctx, resp.Private,
+		acceptSkillImport(plan.Source.ValueString(), skillImportRecordFromResponse(result)))...)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
@@ -478,6 +646,21 @@ func (r *SkillImportResource) Delete(ctx context.Context, req resource.DeleteReq
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
+	}
+	// A replacement and a destroy look the same here. An edit Terraform already
+	// knew about was settled at plan time; one made since then was not.
+	if !state.CommitSHA.IsNull() && !state.Force.ValueBool() {
+		current, found, diags := r.getSkill(ctx, state.Slug.ValueString())
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		if found && current.Source == nil {
+			resp.Diagnostics.AddError("Skill was edited after the plan was made",
+				fmt.Sprintf("Skill %q was edited in Botyard since Terraform last read it, so it was not deleted. "+
+					"Run Terraform again with refresh enabled to see the change and decide.", state.Slug.ValueString()))
+			return
+		}
 	}
 	status, body, err := r.data.client.DeleteSkill(ctx, r.data.orgID, state.Slug.ValueString())
 	if err != nil {
@@ -563,6 +746,31 @@ func skillImportRepointDetail(slug, source string) string {
 		"needs no force and never overwrites an edit.", slug, source)
 }
 
+const skillImportOriginSummary = "Skill's source was changed in Botyard"
+
+func skillImportOriginDetail(slug string, recorded skillImportRecord, accepted skillImportAccepted) string {
+	return fmt.Sprintf("Terraform applied skill %q from %s, but it now comes from %s. Terraform will not replace "+
+		"that source, or update the skill from it, unless you ask.\n\n"+
+		"Set `force = true` on this resource to put the configured source back, then remove it. To keep the new "+
+		"source, change `source` to match it and apply once with `force = true`.",
+		slug, describeSkillOrigin(accepted.URL, accepted.Path), describeSkillOrigin(recorded.url, recorded.path))
+}
+
+func describeSkillOrigin(url, dir string) string {
+	if url == "" {
+		return "no recorded source"
+	}
+	if dir == "" {
+		return url
+	}
+	return fmt.Sprintf("%s (path %q)", url, dir)
+}
+
+func skillImportUnexpectedAction(kind skillRefreshKind) diag.Diagnostic {
+	return diag.NewErrorDiagnostic("Unexpected refresh decision",
+		fmt.Sprintf("Refresh decision %d is not handled, so nothing was sent. This is a bug in the provider.", kind))
+}
+
 type skillRefreshKind int
 
 const (
@@ -576,27 +784,37 @@ const (
 	skillRefreshBlockedDetached
 	// skillRefreshBlockedRepoint: a re-point and force is off — fail the apply.
 	skillRefreshBlockedRepoint
+	// skillRefreshBlockedOrigin: re-pointed outside Terraform and force is off.
+	skillRefreshBlockedOrigin
 )
 
-// skillImportRecord is the provenance a refresh decision is made against:
-// whether the skill is attached to a source, and the ref recorded for it.
+// skillImportRecord is the provenance a refresh decision is made against.
+// attached is false for a skill with no source.
 type skillImportRecord struct {
-	attached bool
-	ref      *string
+	attached  bool
+	url, path string
+	ref       *string
+	commit    string
 }
 
 func skillImportRecordFromResponse(s *client.SkillResponse) skillImportRecord {
 	if s.Source == nil {
 		return skillImportRecord{}
 	}
-	return skillImportRecord{attached: true, ref: s.Source.Ref}
+	return skillImportRecord{
+		attached: true, url: s.Source.Url, path: derefString(s.Source.Path),
+		ref: s.Source.Ref, commit: s.Source.CommitSha,
+	}
 }
 
 func skillImportRecordFromState(m SkillImportResourceModel) skillImportRecord {
 	if m.CommitSHA.IsNull() || m.CommitSHA.IsUnknown() {
 		return skillImportRecord{}
 	}
-	return skillImportRecord{attached: true, ref: m.Ref.ValueStringPointer()}
+	return skillImportRecord{
+		attached: true, url: m.SourceURL.ValueString(), path: m.Path.ValueString(),
+		ref: m.Ref.ValueStringPointer(), commit: m.CommitSHA.ValueString(),
+	}
 }
 
 type skillRefreshAction struct {
@@ -610,6 +828,8 @@ type skillRefreshAction struct {
 //
 //   - Detached (no provenance): only force may overwrite it, by re-attaching to
 //     the configured source. Without force, the apply is blocked.
+//   - Re-pointed outside Terraform since the last apply: `{ref}` would then
+//     fetch from the wrong repository, so only force may put the source back.
 //   - Same coordinate as last applied (repository/path/skill name unchanged):
 //     send only `{ref}`. The server re-resolves its recorded repository and
 //     path at the new ref, no-ops if the commit is unchanged, and answers 409
@@ -620,7 +840,7 @@ type skillRefreshAction struct {
 //     the API) — is a re-point, which the API only performs with force. Force
 //     would also overwrite an edit made after the GET, so it is sent only
 //     when the user set `force = true`; otherwise the apply is blocked.
-func decideSkillImportRefresh(plan, state SkillImportResourceModel, recorded skillImportRecord, force bool) skillRefreshAction {
+func decideSkillImportRefresh(plan, state SkillImportResourceModel, recorded skillImportRecord, accepted skillImportAccepted, force bool) skillRefreshAction {
 	desired := plan.Source.ValueString()
 	if !recorded.attached {
 		if !force {
@@ -644,9 +864,15 @@ func decideSkillImportRefresh(plan, state SkillImportResourceModel, recorded ski
 	if next.head != prev.head || next.skill != prev.skill {
 		return repoint()
 	}
+	if !accepted.originIs(recorded) {
+		if !force {
+			return skillRefreshAction{kind: skillRefreshBlockedOrigin}
+		}
+		return repointAction(desired)
+	}
 
 	switch {
-	case next.ref != nil && (recorded.ref == nil || *recorded.ref != *next.ref):
+	case next.ref != nil && !refMatches(*next.ref, recorded, accepted):
 		ref := *next.ref
 		return skillRefreshAction{kind: skillRefreshRef, body: client.SkillRefreshRequest{Ref: &ref}}
 	case next.ref == nil && prev.ref != nil:

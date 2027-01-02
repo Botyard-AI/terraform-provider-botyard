@@ -5,7 +5,7 @@ subcategory: ""
 description: |-
   Imports a skill into the organization's catalogue from a GitHub repository and keeps it on the ref you pin.
   Changing source — typically bumping the pinned ref from #v1 to #v2 — refreshes the skill in place: the skill keeps its id, so every bot assignment pointing at it survives. terraform plan never contacts GitHub; the plan compares your configuration against the provenance recorded by the last import or refresh. A branch ref therefore stays on the commit it last resolved to until the configuration changes. Pin a tag or commit for reproducibility.
-  Local edits. Editing an imported skill's content in Botyard detaches it from its source. On the next plan this resource shows an update, and by default the apply fails with an explanation rather than overwriting the edit. Either set force = true to discard the edit and re-attach the skill to source, or run terraform state rm to hand the skill over to whoever edited it. For the same reason, pointing the skill at a different repository, path, or skill name also needs force = true; bumping only the #ref does not.
+  Local edits. Editing an imported skill's content in Botyard detaches it from its source. On the next plan this resource shows an update, and by default the apply fails with an explanation rather than overwriting the edit. Either set force = true to discard the edit and re-attach the skill to source, or run terraform state rm to hand the skill over to whoever edited it. For the same reason, pointing the skill at a different repository, path, or skill name also needs force = true; bumping only the #ref does not. If someone points the skill at a different source in Botyard, the next plan shows an update, and putting your source back needs force = true as well.
   Private repositories need no credential here. The API key the provider uses must belong to an actor holding the skill:private_source.create permission, and the organization must have a GitHub integration connected; the server fetches with that integration.
   To author a skill's files directly in Terraform instead, use botyard_skill.
 ---
@@ -16,7 +16,7 @@ Imports a skill into the organization's catalogue from a GitHub repository and k
 
 Changing `source` — typically bumping the pinned ref from `#v1` to `#v2` — **refreshes the skill in place**: the skill keeps its `id`, so every bot assignment pointing at it survives. `terraform plan` never contacts GitHub; the plan compares your configuration against the provenance recorded by the last import or refresh. A branch ref therefore stays on the commit it last resolved to until the configuration changes. Pin a tag or commit for reproducibility.
 
-**Local edits.** Editing an imported skill's content in Botyard detaches it from its source. On the next plan this resource shows an update, and by default the apply **fails** with an explanation rather than overwriting the edit. Either set `force = true` to discard the edit and re-attach the skill to `source`, or run `terraform state rm` to hand the skill over to whoever edited it. For the same reason, pointing the skill at a different repository, path, or skill name also needs `force = true`; bumping only the `#ref` does not.
+**Local edits.** Editing an imported skill's content in Botyard detaches it from its source. On the next plan this resource shows an update, and by default the apply **fails** with an explanation rather than overwriting the edit. Either set `force = true` to discard the edit and re-attach the skill to `source`, or run `terraform state rm` to hand the skill over to whoever edited it. For the same reason, pointing the skill at a different repository, path, or skill name also needs `force = true`; bumping only the `#ref` does not. If someone points the skill at a different source in Botyard, the next plan shows an update, and putting your `source` back needs `force = true` as well.
 
 **Private repositories** need no credential here. The API key the provider uses must belong to an actor holding the `skill:private_source.create` permission, and the organization must have a GitHub integration connected; the server fetches with that integration.
 
@@ -85,7 +85,7 @@ Changing only the `#ref` of the same coordinate refreshes the skill at the new r
 `force = true` is also required to **re-point** the skill: to change its repository, path, or skill name, or to drop the `#ref` pin. Only a `#ref` change on the same source is safe without it.
 
 Leaving this `true` means later edits are also overwritten without warning, so set it for one apply and remove it afterwards. Toggling `force` on its own shows as an in-place update that makes no API call.
-- `name` (String) Catalogue name for the skill. Defaults to the name declared by the source. Set it to resolve a collision with a skill that already exists in the catalogue. The name is only applied at import time, so changing it **replaces** the skill (new `id`).
+- `name` (String) Catalogue name for the skill. Defaults to the name declared by the source. Set it to resolve a collision with a skill that already exists in the catalogue. The name is only applied at import time, so changing it **replaces** the skill (new `id`). When the skill has local edits, or its source was changed in Botyard, the plan fails unless `force = true`, because replacing it deletes them.
 
 ### Read-Only
 

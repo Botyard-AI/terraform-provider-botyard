@@ -151,7 +151,7 @@ func TestPlannedSkillImportRefresh(t *testing.T) {
 			importModel("https://github.com/acme/s/tree/v1", sha, strPtr("v1")), false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := plannedSkillImportRefresh(tc.plan, tc.state); got != tc.want {
+			if got := plannedSkillImportRefresh(tc.plan, tc.state, skillImportAccepted{}); got != tc.want {
 				t.Errorf("got %v, want %v", got, tc.want)
 			}
 		})
@@ -205,7 +205,7 @@ func TestDecideSkillImportRefresh(t *testing.T) {
 			attached(strPtr("v3")), false, skillRefreshRef, "v1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := decideSkillImportRefresh(tc.plan, tc.state, tc.recorded, tc.force)
+			got := decideSkillImportRefresh(tc.plan, tc.state, tc.recorded, skillImportAccepted{}, tc.force)
 			if got.kind != tc.want {
 				t.Fatalf("kind = %d, want %d", got.kind, tc.want)
 			}
@@ -227,6 +227,41 @@ func TestDecideSkillImportRefresh(t *testing.T) {
 				if got.body.Force == nil || !*got.body.Force {
 					t.Errorf("re-point must send force=true: %+v", got.body)
 				}
+			}
+		})
+	}
+}
+
+// The accepted provenance separates what Terraform applied from what the server
+// reports now.
+func TestDecideSkillImportRefresh_Accepted(t *testing.T) {
+	record := func(url, ref, commit string) skillImportRecord {
+		return skillImportRecord{attached: true, url: url, path: "deploy", ref: strPtr(ref), commit: commit}
+	}
+	accepted := skillImportAccepted{URL: "a", Path: "deploy", Ref: strPtr("v1"), Commit: "c1", RequestedRef: strPtr("v2")}
+	v2 := importModel("acme/s/deploy#v2", strPtr("c1"), strPtr("v1"))
+	moved := record("a", "v1", "c1")
+	moved.path = "elsewhere"
+
+	for _, tc := range []struct {
+		name     string
+		plan     SkillImportResourceModel
+		recorded skillImportRecord
+		force    bool
+		want     skillRefreshKind
+	}{
+		{"alias already settled", v2, record("a", "v1", "c1"), false, skillRefreshNone},
+		{"alias commit moved", v2, record("a", "v1", "c9"), false, skillRefreshRef},
+		{"alias ref moved", v2, record("a", "v3", "c1"), false, skillRefreshRef},
+		{"bump from an alias", importModel("acme/s/deploy#v3", nil, nil), record("a", "v1", "c1"), false, skillRefreshRef},
+		{"repository changed outside", v2, record("b", "v2", "c1"), false, skillRefreshBlockedOrigin},
+		{"path changed outside", v2, moved, false, skillRefreshBlockedOrigin},
+		{"bump after repository changed outside", importModel("acme/s/deploy#v3", nil, nil), record("b", "v2", "c1"), false, skillRefreshBlockedOrigin},
+		{"restored with force", v2, record("b", "v2", "c1"), true, skillRefreshRepoint},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := decideSkillImportRefresh(tc.plan, v2, tc.recorded, accepted, tc.force); got.kind != tc.want {
+				t.Errorf("kind = %d, want %d", got.kind, tc.want)
 			}
 		})
 	}
@@ -273,6 +308,10 @@ type fakeSkillAPI struct {
 	skills map[string]*fakeSkill
 	calls  []fakeCall
 	nextID int
+	// sameCommit maps a ref to the ref whose commit it shares.
+	sameCommit map[string]string
+	// recordsAliases is whether /refresh saves a new ref for an unchanged commit.
+	recordsAliases bool
 }
 
 func newFakeSkillAPI() *fakeSkillAPI { return &fakeSkillAPI{skills: map[string]*fakeSkill{}} }
@@ -280,6 +319,13 @@ func newFakeSkillAPI() *fakeSkillAPI { return &fakeSkillAPI{skills: map[string]*
 func fakeCommit(url, path, ref string) string {
 	h := sha256.Sum256([]byte(url + "|" + path + "|" + ref))
 	return hex.EncodeToString(h[:20])
+}
+
+func (f *fakeSkillAPI) commit(url, path, ref string) string {
+	if same, ok := f.sameCommit[ref]; ok {
+		ref = same
+	}
+	return fakeCommit(url, path, ref)
 }
 
 // resolve parses `owner/repo[/path][#ref]` (enough grammar for these tests).
@@ -298,7 +344,7 @@ func fakeResolve(source string) (url, path, ref string) {
 
 func (f *fakeSkillAPI) attach(s *fakeSkill, source string) {
 	s.URL, s.Path, s.Ref = fakeResolve(source)
-	s.Commit = fakeCommit(s.URL, s.Path, s.Ref)
+	s.Commit = f.commit(s.URL, s.Path, s.Ref)
 	s.Content = "# content at " + s.Commit[:8] + "\n"
 	s.Summary = "summary at " + s.Ref
 }
@@ -404,10 +450,12 @@ func (f *fakeSkillAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if body.Ref != nil {
 				ref = *body.Ref
 			}
-			if commit := fakeCommit(s.URL, s.Path, ref); commit != s.Commit || force {
+			if commit := f.commit(s.URL, s.Path, ref); commit != s.Commit || force {
 				s.Ref, s.Commit = ref, commit
 				s.Content = "# content at " + commit[:8] + "\n"
 				s.Summary = "summary at " + ref
+			} else if f.recordsAliases {
+				s.Ref = ref
 			}
 			writeFakeSkill(w, http.StatusOK, f.response(s))
 		}
@@ -440,6 +488,37 @@ func (f *fakeSkillAPI) detach(slug string) {
 	s := f.skills[slug]
 	s.URL, s.Path, s.Ref, s.Commit = "", "", "", ""
 	s.Content = "# edited by a human\n"
+}
+
+// repoint simulates someone choosing another source in Botyard.
+func (f *fakeSkillAPI) repoint(slug, source string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.attach(f.skills[slug], source)
+}
+
+// writes returns "METHOD path" for every call since the last reset that was not
+// a read, and resets.
+func (f *fakeSkillAPI) writes() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []string
+	for _, c := range f.calls {
+		if c.Method != http.MethodGet {
+			out = append(out, c.Method+" "+c.Path)
+		}
+	}
+	f.calls = nil
+	return out
+}
+
+func (f *fakeSkillAPI) content(slug string) string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if s, ok := f.skills[slug]; ok {
+		return s.Content
+	}
+	return ""
 }
 
 // refreshCalls returns the bodies of every /refresh call since the last reset.
@@ -693,6 +772,280 @@ func TestSkillImportResource_AdoptNeverImported(t *testing.T) {
 				Config: skillImportConfig(srv.URL, src, "force = true"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr(skillImportAddr, "id", "sk-authored"),
+					resource.TestCheckResourceAttr(skillImportAddr, "ref", "v1"),
+				),
+			},
+		},
+	})
+}
+
+// assertUntouched fails unless the refused apply wrote nothing and kept content.
+func assertUntouched(t *testing.T, fake *fakeSkillAPI, content string) {
+	t.Helper()
+	if got := fake.writes(); len(got) != 0 {
+		t.Errorf("refused apply still wrote: %v", got)
+	}
+	if got := fake.content("deploy"); got != content {
+		t.Errorf("content = %q, want %q", got, content)
+	}
+}
+
+const humanEdit = "# edited by a human\n"
+
+// betweenPlanAndApply runs f after the plan is made and before it is applied.
+type betweenPlanAndApply func()
+
+func (f betweenPlanAndApply) CheckPlan(context.Context, plancheck.CheckPlanRequest, *plancheck.CheckPlanResponse) {
+	f()
+}
+
+// Two refs can name one commit. The server may then keep the old ref, and the
+// plan must still settle instead of refreshing forever.
+func TestSkillImportResource_RefSharingACommitConverges(t *testing.T) {
+	for _, recordsAliases := range []bool{false, true} {
+		t.Run(fmt.Sprintf("server records the new ref: %t", recordsAliases), func(t *testing.T) {
+			fake := newFakeSkillAPI()
+			fake.sameCommit = map[string]string{"v2": "v1"}
+			fake.recordsAliases = recordsAliases
+			srv := httptest.NewServer(fake)
+			defer srv.Close()
+
+			wantRef := "v1"
+			if recordsAliases {
+				wantRef = "v2"
+			}
+			onlyRefreshes := func(refs ...string) resource.TestCheckFunc {
+				return func(*terraform.State) error {
+					got := fake.takeRefreshBodies()
+					if len(got) != len(refs) {
+						return fmt.Errorf("refresh calls = %+v, want refs %v", got, refs)
+					}
+					for i, ref := range refs {
+						if got[i].Force != nil || derefString(got[i].Ref) != ref {
+							return fmt.Errorf("refresh %d = %+v, want only ref %q", i, got[i], ref)
+						}
+					}
+					return nil
+				}
+			}
+			resource.UnitTest(t, resource.TestCase{
+				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+				Steps: []resource.TestStep{
+					{Config: skillImportConfig(srv.URL, "acme/skills/deploy#v1", "")},
+					{
+						Config: skillImportConfig(srv.URL, "acme/skills/deploy#v2", ""),
+						Check: resource.ComposeAggregateTestCheckFunc(
+							resource.TestCheckResourceAttr(skillImportAddr, "ref", wantRef),
+							onlyRefreshes("v2"),
+						),
+					},
+					{
+						Config: skillImportConfig(srv.URL, "acme/skills/deploy#v2", ""),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+						},
+						Check: onlyRefreshes(),
+					},
+					{
+						Config: skillImportConfig(srv.URL, "acme/skills/deploy#v3", ""),
+						Check: resource.ComposeAggregateTestCheckFunc(
+							resource.TestCheckResourceAttr(skillImportAddr, "ref", "v3"),
+							onlyRefreshes("v3"),
+						),
+					},
+				},
+			})
+		})
+	}
+}
+
+// A `{ref}` refresh runs against whatever source the server has recorded, so a
+// source changed outside Terraform must be noticed first.
+func TestSkillImportResource_SourceChangedOutside(t *testing.T) {
+	fake := newFakeSkillAPI()
+	srv := httptest.NewServer(fake)
+	defer srv.Close()
+
+	const a1, a2, b1 = "acme/a/deploy#v1", "acme/a/deploy#v2", "acme/b/deploy#v1"
+	refused := regexp.MustCompile(`(?s)source was changed in Botyard.*acme/a.*acme/b.*force\s+=\s+true`)
+	var contentB string
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: skillImportConfig(srv.URL, a1, "")},
+			{
+				PreConfig: func() {
+					fake.repoint("deploy", b1)
+					contentB = fake.content("deploy")
+					fake.writes()
+				},
+				Config:      skillImportConfig(srv.URL, a1, ""),
+				ExpectError: refused,
+			},
+			{
+				PreConfig:   func() { assertUntouched(t, fake, contentB) },
+				Config:      skillImportConfig(srv.URL, a2, ""),
+				ExpectError: refused,
+			},
+			{
+				PreConfig: func() { assertUntouched(t, fake, contentB) },
+				Config:    skillImportConfig(srv.URL, a2, "force = true"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(skillImportAddr, "id", "sk-1"),
+					resource.TestCheckResourceAttr(skillImportAddr, "source_url", "https://github.com/acme/a"),
+					resource.TestCheckResourceAttr(skillImportAddr, "ref", "v2"),
+				),
+			},
+			{
+				// The change can also land after the plan. The fresh GET catches it.
+				Config: skillImportConfig(srv.URL, "acme/a/deploy#v3", ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{betweenPlanAndApply(func() {
+						fake.repoint("deploy", b1)
+						fake.writes()
+					})},
+				},
+				ExpectError: refused,
+			},
+			{
+				PreConfig: func() { assertUntouched(t, fake, contentB) },
+				Config:    skillImportConfig(srv.URL, a2, "force = true"),
+			},
+		},
+	})
+}
+
+// Changing `name` replaces the skill, and the delete comes first.
+func TestSkillImportResource_RenameKeepsLocalEdits(t *testing.T) {
+	fake := newFakeSkillAPI()
+	srv := httptest.NewServer(fake)
+	defer srv.Close()
+
+	const src = "acme/skills/deploy#v1"
+	refused := regexp.MustCompile(`(?s)Renaming would delete.*force = true`)
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: skillImportConfig(srv.URL, src, `name = "Deploy"`)},
+			{
+				// Edited after the plan: the delete itself refuses.
+				Config: skillImportConfig(srv.URL, src, `name = "Ship"`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(skillImportAddr, plancheck.ResourceActionReplace),
+						betweenPlanAndApply(func() {
+							fake.detach("deploy")
+							fake.writes()
+						}),
+					},
+				},
+				ExpectError: regexp.MustCompile(`Skill was edited after the plan was made`),
+			},
+			{
+				PreConfig:   func() { assertUntouched(t, fake, humanEdit) },
+				Config:      skillImportConfig(srv.URL, src, `name = "Ship"`),
+				ExpectError: refused,
+			},
+			{
+				PreConfig: func() {
+					assertUntouched(t, fake, humanEdit)
+					fake.repoint("deploy", "acme/other/deploy#v1")
+				},
+				Config:      skillImportConfig(srv.URL, src, `name = "Ship"`),
+				ExpectError: refused,
+			},
+			{
+				PreConfig: func() {
+					if got := fake.writes(); len(got) != 0 {
+						t.Errorf("refused rename still wrote: %v", got)
+					}
+					fake.detach("deploy")
+				},
+				Config: skillImportConfig(srv.URL, src, "name = \"Ship\"\n  force = true"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(skillImportAddr, "slug", "ship"),
+					resource.TestCheckResourceAttr(skillImportAddr, "id", "sk-2"),
+				),
+			},
+		},
+	})
+}
+
+// A name supplied by another resource is unknown while planning.
+func TestSkillImportResource_NameUnknownUntilApply(t *testing.T) {
+	fake := newFakeSkillAPI()
+	srv := httptest.NewServer(fake)
+	defer srv.Close()
+
+	config := func(name, trigger string) string {
+		return skillImportConfig(srv.URL, "acme/skills/deploy#v1", "name = terraform_data.name.output") +
+			fmt.Sprintf("\nresource \"terraform_data\" \"name\" {\n  input = %q\n  triggers_replace = %q\n}\n", name, trigger)
+	}
+	sameSkill := resource.ComposeAggregateTestCheckFunc(
+		resource.TestCheckResourceAttr(skillImportAddr, "id", "sk-1"),
+		resource.TestCheckResourceAttr(skillImportAddr, "name", "Deploy"),
+	)
+	var content string
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: config("Deploy", "1"), Check: sameSkill},
+			{
+				// Unknown, and resolves to the same name.
+				Config: config("Deploy", "2"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(skillImportAddr, plancheck.ResourceActionUpdate),
+						plancheck.ExpectUnknownValue(skillImportAddr, tfjsonpath.New("name")),
+					},
+				},
+				Check: sameSkill,
+			},
+			{
+				// Unknown, and resolves to a different name: nothing is deleted.
+				PreConfig: func() {
+					content = fake.content("deploy")
+					fake.writes()
+				},
+				Config:      config("Ship", "2"),
+				ExpectError: regexp.MustCompile(`inconsistent final plan`),
+			},
+			{
+				PreConfig: func() { assertUntouched(t, fake, content) },
+				Config:    config("Deploy", "2"),
+				Check:     sameSkill,
+			},
+		},
+	})
+}
+
+// With `force` unknown the outcome is not known either. It is decided at apply.
+func TestSkillImportResource_ForceUnknownUntilApply(t *testing.T) {
+	fake := newFakeSkillAPI()
+	srv := httptest.NewServer(fake)
+	defer srv.Close()
+
+	config := func(force bool, trigger string) string {
+		return skillImportConfig(srv.URL, "acme/skills/deploy#v1", "force = terraform_data.force.output") +
+			fmt.Sprintf("\nresource \"terraform_data\" \"force\" {\n  input = %t\n  triggers_replace = %q\n}\n", force, trigger)
+	}
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: config(false, "1")},
+			{
+				PreConfig: func() {
+					fake.detach("deploy")
+					fake.writes()
+				},
+				Config:      config(false, "2"),
+				ExpectError: regexp.MustCompile(`Skill has local edits`),
+			},
+			{
+				PreConfig: func() { assertUntouched(t, fake, humanEdit) },
+				Config:    config(true, "3"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(skillImportAddr, "id", "sk-1"),
 					resource.TestCheckResourceAttr(skillImportAddr, "ref", "v1"),
 				),
 			},
