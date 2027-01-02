@@ -13,7 +13,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -304,8 +303,6 @@ func (f *fakeSkillAPI) attach(s *fakeSkill, source string) {
 	s.Summary = "summary at " + s.Ref
 }
 
-var fakeTime = time.Date(2026, 9, 23, 10, 0, 0, 0, time.UTC)
-
 func (f *fakeSkillAPI) response(s *fakeSkill) client.SkillResponse {
 	out := client.SkillResponse{
 		Id: s.ID, Slug: s.Slug, Name: s.Name, Summary: s.Summary,
@@ -331,7 +328,7 @@ func (f *fakeSkillAPI) response(s *fakeSkill) client.SkillResponse {
 	return out
 }
 
-func writeFakeJSON(w http.ResponseWriter, code int, payload []byte) {
+func writeFakeSkillJSON(w http.ResponseWriter, code int, payload []byte) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	_, _ = w.Write(payload)
@@ -343,12 +340,12 @@ func writeFakeSkill(w http.ResponseWriter, code int, s client.SkillResponse) {
 		writeFakeError(w, http.StatusInternalServerError, fakeAPIError{Detail: err.Error()})
 		return
 	}
-	writeFakeJSON(w, code, b)
+	writeFakeSkillJSON(w, code, b)
 }
 
 func writeFakeError(w http.ResponseWriter, code int, e fakeAPIError) {
 	b, _ := json.Marshal(e)
-	writeFakeJSON(w, code, b)
+	writeFakeSkillJSON(w, code, b)
 }
 
 func (f *fakeSkillAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
