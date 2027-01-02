@@ -488,19 +488,26 @@ func (f *fakeSkillAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // detach simulates a local edit in the Botyard UI.
-func (f *fakeSkillAPI) detach(slug string) {
+func (f *fakeSkillAPI) detach() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	s := f.skills[slug]
+	s := f.skills["deploy"]
 	s.URL, s.Path, s.Ref, s.Commit = "", "", "", ""
 	s.Content = "# edited by a human\n"
 }
 
 // repoint simulates someone choosing another source in Botyard.
-func (f *fakeSkillAPI) repoint(slug, source string) {
+func (f *fakeSkillAPI) repoint(source string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.attach(f.skills[slug], source)
+	f.attach(f.skills["deploy"], source)
+}
+
+// reuseSlug simulates the skill being deleted and another one taking its slug.
+func (f *fakeSkillAPI) reuseSlug(id string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.skills["deploy"].ID = id
 }
 
 // writes returns "METHOD path" for every call since the last reset that was not
@@ -518,10 +525,10 @@ func (f *fakeSkillAPI) writes() []string {
 	return out
 }
 
-func (f *fakeSkillAPI) content(slug string) string {
+func (f *fakeSkillAPI) content() string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if s, ok := f.skills[slug]; ok {
+	if s, ok := f.skills["deploy"]; ok {
 		return s.Content
 	}
 	return ""
@@ -661,7 +668,7 @@ func TestSkillImportResource_Lifecycle(t *testing.T) {
 				// 4. A human edits the skill in Botyard, detaching it. The
 				// default is to refuse, with an actionable message, and not
 				// to call /refresh at all.
-				PreConfig:   func() { fake.detach("deploy") },
+				PreConfig:   func() { fake.detach() },
 				Config:      skillImportConfig(srv.URL, v2, ""),
 				ExpectError: regexp.MustCompile(`(?s)Skill has local edits.*force = true.*terraform state rm`),
 			},
@@ -791,7 +798,7 @@ func assertUntouched(t *testing.T, fake *fakeSkillAPI, content string) {
 	if got := fake.writes(); len(got) != 0 {
 		t.Errorf("refused apply still wrote: %v", got)
 	}
-	if got := fake.content("deploy"); got != content {
+	if got := fake.content(); got != content {
 		t.Errorf("content = %q, want %q", got, content)
 	}
 }
@@ -881,8 +888,8 @@ func TestSkillImportResource_SourceChangedOutside(t *testing.T) {
 			{Config: skillImportConfig(srv.URL, a1, "")},
 			{
 				PreConfig: func() {
-					fake.repoint("deploy", b1)
-					contentB = fake.content("deploy")
+					fake.repoint(b1)
+					contentB = fake.content()
 					fake.writes()
 				},
 				Config:      skillImportConfig(srv.URL, a1, ""),
@@ -907,7 +914,7 @@ func TestSkillImportResource_SourceChangedOutside(t *testing.T) {
 				Config: skillImportConfig(srv.URL, "acme/a/deploy#v3", ""),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{betweenPlanAndApply(func() {
-						fake.repoint("deploy", b1)
+						fake.repoint(b1)
 						fake.writes()
 					})},
 				},
@@ -972,12 +979,12 @@ func TestSkillImportResource_RenameKeepsLocalEdits(t *testing.T) {
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction(skillImportAddr, plancheck.ResourceActionReplace),
 						betweenPlanAndApply(func() {
-							fake.detach("deploy")
+							fake.detach()
 							fake.writes()
 						}),
 					},
 				},
-				ExpectError: regexp.MustCompile(`Skill was edited after the plan was made`),
+				ExpectError: regexp.MustCompile(`(?s)Skill changed after the plan was made.*was edited`),
 			},
 			{
 				PreConfig:   func() { assertUntouched(t, fake, humanEdit) },
@@ -987,7 +994,7 @@ func TestSkillImportResource_RenameKeepsLocalEdits(t *testing.T) {
 			{
 				PreConfig: func() {
 					assertUntouched(t, fake, humanEdit)
-					fake.repoint("deploy", "acme/other/deploy#v1")
+					fake.repoint("acme/other/deploy#v1")
 				},
 				Config:      skillImportConfig(srv.URL, src, `name = "Ship"`),
 				ExpectError: refused,
@@ -997,7 +1004,7 @@ func TestSkillImportResource_RenameKeepsLocalEdits(t *testing.T) {
 					if got := fake.writes(); len(got) != 0 {
 						t.Errorf("refused rename still wrote: %v", got)
 					}
-					fake.detach("deploy")
+					fake.detach()
 				},
 				Config: skillImportConfig(srv.URL, src, "name = \"Ship\"\n  force = true"),
 				Check: resource.ComposeAggregateTestCheckFunc(
@@ -1007,6 +1014,62 @@ func TestSkillImportResource_RenameKeepsLocalEdits(t *testing.T) {
 			},
 		},
 	})
+}
+
+// Whatever happens to the skill after the plan, the delete half of a rename
+// must only ever remove the skill that was planned.
+func TestSkillImportResource_RenameRechecksBeforeDelete(t *testing.T) {
+	const src = "acme/skills/deploy#v1"
+	cases := map[string]struct {
+		// applied is extra configuration in the first apply; the rename drops it.
+		applied string
+		change  func(*fakeSkillAPI)
+		want    string
+	}{
+		"edited, with force removed in the same plan": {
+			applied: "force = true", change: (*fakeSkillAPI).detach, want: "was edited",
+		},
+		"given another source": {
+			change: func(f *fakeSkillAPI) { f.repoint("acme/other/deploy#v1") },
+			want:   "was given another source",
+		},
+		"replaced by another skill": {
+			change: func(f *fakeSkillAPI) { f.reuseSlug("sk-other") },
+			want:   "was replaced",
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			fake := newFakeSkillAPI()
+			srv := httptest.NewServer(fake)
+			defer srv.Close()
+
+			var content string
+			resource.UnitTest(t, resource.TestCase{
+				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+				Steps: []resource.TestStep{
+					{Config: skillImportConfig(srv.URL, src, "name = \"Deploy\"\n  "+tc.applied)},
+					{
+						Config: skillImportConfig(srv.URL, src, `name = "Ship"`),
+						ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+							plancheck.ExpectResourceAction(skillImportAddr, plancheck.ResourceActionReplace),
+							betweenPlanAndApply(func() {
+								tc.change(fake)
+								content = fake.content()
+								fake.writes()
+							}),
+						}},
+						ExpectError: regexp.MustCompile("(?s)Skill changed after the plan was made.*" + tc.want),
+					},
+					{
+						// Planned again with the change in view, the same rename goes through.
+						PreConfig: func() { assertUntouched(t, fake, content) },
+						Config:    skillImportConfig(srv.URL, src, "name = \"Ship\"\n  force = true"),
+					},
+				},
+			})
+		})
+	}
 }
 
 // A name supplied by another resource is unknown while planning.
@@ -1042,7 +1105,7 @@ func TestSkillImportResource_NameUnknownUntilApply(t *testing.T) {
 			{
 				// Unknown, and resolves to a different name: nothing is deleted.
 				PreConfig: func() {
-					content = fake.content("deploy")
+					content = fake.content()
 					fake.writes()
 				},
 				Config:      config("Ship", "2"),
@@ -1073,7 +1136,7 @@ func TestSkillImportResource_ForceUnknownUntilApply(t *testing.T) {
 			{Config: config(false, "1")},
 			{
 				PreConfig: func() {
-					fake.detach("deploy")
+					fake.detach()
 					fake.writes()
 				},
 				Config:      config(false, "2"),

@@ -647,22 +647,23 @@ func (r *SkillImportResource) Delete(ctx context.Context, req resource.DeleteReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	// A replacement and a destroy look the same here. An edit Terraform already
-	// knew about was settled at plan time; one made since then was not.
-	if !state.CommitSHA.IsNull() && !state.Force.ValueBool() {
-		current, found, diags := r.getSkill(ctx, state.Slug.ValueString())
-		resp.Diagnostics.Append(diags...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-		if found && current.Source == nil {
-			resp.Diagnostics.AddError("Skill was edited after the plan was made",
-				fmt.Sprintf("Skill %q was edited in Botyard since Terraform last read it, so it was not deleted. "+
-					"Run Terraform again with refresh enabled to see the change and decide.", state.Slug.ValueString()))
-			return
-		}
+	slug := state.Slug.ValueString()
+
+	// The plan was approved for the skill it showed. Look again whatever `force`
+	// says: state holds its previous value, and it never covered a later change.
+	skill, found, diags := r.getSkill(ctx, slug)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() || !found {
+		return
 	}
-	status, body, err := r.data.client.DeleteSkill(ctx, r.data.orgID, state.Slug.ValueString())
+	if change := skillImportChangedSince(state, skill); change != "" {
+		resp.Diagnostics.AddError("Skill changed after the plan was made",
+			fmt.Sprintf("Skill %q %s since Terraform last read it, so it was not deleted. "+
+				"Run Terraform again with refresh enabled to see the change and decide.", slug, change))
+		return
+	}
+
+	status, body, err := r.data.client.DeleteSkill(ctx, r.data.orgID, slug)
 	if err != nil {
 		resp.Diagnostics.AddError("Error deleting skill", err.Error())
 		return
@@ -670,6 +671,22 @@ func (r *SkillImportResource) Delete(ctx context.Context, req resource.DeleteReq
 	if !skillDeleteStatusAccepted(status) {
 		resp.Diagnostics.AddError("Unexpected response deleting skill",
 			fmt.Sprintf("Delete returned HTTP %d: %s", status, describeAPIError(body)))
+	}
+}
+
+// skillImportChangedSince says what someone did to the skill after Terraform
+// read it into state, or "" when it is still the skill the plan was made for.
+func skillImportChangedSince(state SkillImportResourceModel, skill *client.SkillResponse) string {
+	planned, current := skillImportRecordFromState(state), skillImportRecordFromResponse(skill)
+	switch {
+	case skill.Id != state.ID.ValueString():
+		return "was replaced by another skill"
+	case planned.attached && !current.attached:
+		return "was edited in Botyard"
+	case planned.attached != current.attached || planned.url != current.url || planned.path != current.path:
+		return "was given another source"
+	default:
+		return ""
 	}
 }
 
