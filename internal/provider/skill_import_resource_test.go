@@ -298,7 +298,7 @@ type fakeCall struct {
 // fakeAPIError is the API's error envelope, reduced to what the provider reads.
 type fakeAPIError struct {
 	Detail string `json:"detail"`
-	Code   string `json:"code,omitempty"`
+	Code   string `json:"error_code,omitempty"`
 }
 
 // fakeSkillAPI implements the slice of the skills API the resource uses, with
@@ -312,6 +312,8 @@ type fakeSkillAPI struct {
 	sameCommit map[string]string
 	// recordsAliases is whether /refresh saves a new ref for an unchanged commit.
 	recordsAliases bool
+	// refuseRefresh, when set, is the 409 every /refresh answers with.
+	refuseRefresh *fakeAPIError
 }
 
 func newFakeSkillAPI() *fakeSkillAPI { return &fakeSkillAPI{skills: map[string]*fakeSkill{}} }
@@ -428,6 +430,10 @@ func (f *fakeSkillAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		call.Refresh = body
 		f.calls = append(f.calls, call)
+		if f.refuseRefresh != nil {
+			writeFakeError(w, http.StatusConflict, *f.refuseRefresh)
+			return
+		}
 		s, ok := f.skills[strings.TrimSuffix(strings.TrimPrefix(rest, "/"), "/refresh")]
 		if !ok {
 			writeFakeError(w, http.StatusNotFound, fakeAPIError{Detail: "Skill not found"})
@@ -910,6 +916,38 @@ func TestSkillImportResource_SourceChangedOutside(t *testing.T) {
 			{
 				PreConfig: func() { assertUntouched(t, fake, contentB) },
 				Config:    skillImportConfig(srv.URL, a2, "force = true"),
+			},
+		},
+	})
+}
+
+// The API has two 409s for a refresh. Only one of them is about local edits.
+func TestSkillImportResource_RefreshConflictKeepsTheAPIMessage(t *testing.T) {
+	fake := newFakeSkillAPI()
+	srv := httptest.NewServer(fake)
+	defer srv.Close()
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: skillImportConfig(srv.URL, "acme/skills/deploy#v1", "")},
+			{
+				PreConfig: func() {
+					fake.refuseRefresh = &fakeAPIError{Detail: "changed by someone else", Code: "skill_source_changed"}
+				},
+				Config:      skillImportConfig(srv.URL, "acme/skills/deploy#v2", ""),
+				ExpectError: regexp.MustCompile(`Unexpected response refreshing skill(?s:.*)changed by someone else`),
+			},
+			{
+				PreConfig: func() {
+					fake.refuseRefresh = &fakeAPIError{Detail: "detached", Code: "skill_not_imported"}
+				},
+				Config:      skillImportConfig(srv.URL, "acme/skills/deploy#v2", ""),
+				ExpectError: regexp.MustCompile(`Skill has local edits`),
+			},
+			{
+				PreConfig: func() { fake.refuseRefresh = nil },
+				Config:    skillImportConfig(srv.URL, "acme/skills/deploy#v2", ""),
 			},
 		},
 	})

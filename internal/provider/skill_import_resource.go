@@ -707,7 +707,7 @@ func (r *SkillImportResource) refresh(ctx context.Context, slug, source string, 
 		diags.AddError("Error refreshing skill", err.Error())
 		return nil, diags
 	}
-	if apiResp.StatusCode() == 409 {
+	if apiResp.StatusCode() == 409 && !skillImportSourceChanged(apiResp.Body) {
 		// The skill was edited between our GET and the refresh.
 		diags.Append(skillImportDetachedError(slug, source))
 		return nil, diags
@@ -718,6 +718,16 @@ func (r *SkillImportResource) refresh(ctx context.Context, slug, source string, 
 		return nil, diags
 	}
 	return apiResp.JSON200, diags
+}
+
+// skillImportSourceChanged reports the API's other 409: someone changed the
+// skill's source while the refresh was fetching. Its message says what to do,
+// and `force` is not it.
+func skillImportSourceChanged(body []byte) bool {
+	var problem struct {
+		ErrorCode string `json:"error_code"`
+	}
+	return json.Unmarshal(body, &problem) == nil && problem.ErrorCode == "skill_source_changed"
 }
 
 func skillImportDetachedError(slug, source string) diag.Diagnostic {
