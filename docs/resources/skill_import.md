@@ -3,20 +3,26 @@
 page_title: "botyard_skill_import Resource - Botyard"
 subcategory: ""
 description: |-
-  Imports a skill into the organization's catalogue from a GitHub repository and keeps it on the ref you pin.
-  Changing source — typically bumping the pinned ref from #v1 to #v2 — refreshes the skill in place: the skill keeps its id, so every bot assignment pointing at it survives. terraform plan never contacts GitHub; the plan compares your configuration against the provenance recorded by the last import or refresh. A branch ref therefore stays on the commit it last resolved to until the configuration changes. Pin a tag or commit for reproducibility.
-  Local edits. Editing an imported skill's content in Botyard detaches it from its source. On the next plan this resource shows an update, and by default the apply fails with an explanation rather than overwriting the edit. Either set force = true to discard the edit and re-attach the skill to source, or run terraform state rm to hand the skill over to whoever edited it. For the same reason, pointing the skill at a different repository, path, or skill name also needs force = true; bumping only the #ref does not. If someone points the skill at a different source in Botyard, the next plan shows an update, and putting your source back needs force = true as well.
+  Imports a skill into the organization's catalogue from a GitHub repository and sets which branch, tag or commit it follows.
+  Botyard keeps the skill up to date. It checks a branch, a tag or the default branch for changes about every 15 minutes, and bots that use the skill get the new version. commit_sha, summary and files then change without Terraform. A plan does not count that as a change to this resource, but anything else that uses those attributes will see the new values. To keep the skill exactly as it is, pin a commit (#<commit SHA>): Botyard never moves it.
+  Changing source — typically bumping the pinned ref from #v1 to #v2 — refreshes the skill in place: the skill keeps its id, so every bot assignment pointing at it survives. terraform plan never contacts GitHub; it compares your configuration with the source and ref Botyard has recorded.
+  Editing. An imported skill's files and summary cannot be edited in Botyard. To change them, edit the repository, or make a copy of the skill and edit that.
+  When force is needed. Pointing the skill at a different repository, path, or skill name needs force = true; changing only the #ref does not. If someone points the skill at a different source in Botyard, the next plan shows an update, and putting your source back needs force = true as well. So does attaching a skill that has no source, because that replaces content written in Botyard.
   Private repositories need no credential here. The API key the provider uses must belong to an actor holding the skill:private_source.create permission, and the organization must have a GitHub integration connected; the server fetches with that integration.
   To author a skill's files directly in Terraform instead, use botyard_skill.
 ---
 
 # botyard_skill_import (Resource)
 
-Imports a skill into the organization's catalogue from a GitHub repository and keeps it on the ref you pin.
+Imports a skill into the organization's catalogue from a GitHub repository and sets which branch, tag or commit it follows.
 
-Changing `source` — typically bumping the pinned ref from `#v1` to `#v2` — **refreshes the skill in place**: the skill keeps its `id`, so every bot assignment pointing at it survives. `terraform plan` never contacts GitHub; the plan compares your configuration against the provenance recorded by the last import or refresh. A branch ref therefore stays on the commit it last resolved to until the configuration changes. Pin a tag or commit for reproducibility.
+**Botyard keeps the skill up to date.** It checks a branch, a tag or the default branch for changes about every 15 minutes, and bots that use the skill get the new version. `commit_sha`, `summary` and `files` then change without Terraform. A plan does not count that as a change to this resource, but anything else that uses those attributes will see the new values. To keep the skill exactly as it is, pin a commit (`#<commit SHA>`): Botyard never moves it.
 
-**Local edits.** Editing an imported skill's content in Botyard detaches it from its source. On the next plan this resource shows an update, and by default the apply **fails** with an explanation rather than overwriting the edit. Either set `force = true` to discard the edit and re-attach the skill to `source`, or run `terraform state rm` to hand the skill over to whoever edited it. For the same reason, pointing the skill at a different repository, path, or skill name also needs `force = true`; bumping only the `#ref` does not. If someone points the skill at a different source in Botyard, the next plan shows an update, and putting your `source` back needs `force = true` as well.
+Changing `source` — typically bumping the pinned ref from `#v1` to `#v2` — **refreshes the skill in place**: the skill keeps its `id`, so every bot assignment pointing at it survives. `terraform plan` never contacts GitHub; it compares your configuration with the source and ref Botyard has recorded.
+
+**Editing.** An imported skill's files and summary cannot be edited in Botyard. To change them, edit the repository, or make a copy of the skill and edit that.
+
+**When `force` is needed.** Pointing the skill at a different repository, path, or skill name needs `force = true`; changing only the `#ref` does not. If someone points the skill at a different source in Botyard, the next plan shows an update, and putting your `source` back needs `force = true` as well. So does attaching a skill that has no source, because that replaces content written in Botyard.
 
 **Private repositories** need no credential here. The API key the provider uses must belong to an actor holding the `skill:private_source.create` permission, and the organization must have a GitHub integration connected; the server fetches with that integration.
 
@@ -25,16 +31,21 @@ To author a skill's files directly in Terraform instead, use `botyard_skill`.
 ## Example Usage
 
 ```terraform
-# A skill imported from a GitHub repository and pinned to a tag. Bumping the
-# ref (for example `#v1.2.0` to `#v1.3.0`) refreshes the skill in place: it
-# keeps its id, so the bot assignment below survives the upgrade.
+# A skill that follows a branch. Botyard updates it when the branch changes, and
+# the bots that use it get the new version. No apply is needed.
 resource "botyard_skill_import" "deploy" {
-  source = "acme/agent-skills/deploy#v1.2.0"
+  source = "acme/agent-skills/deploy#main"
 }
 
 resource "botyard_bot_skill_assignment" "deploy" {
   bot_slug  = "release-bot"
   skill_ids = [botyard_skill_import.deploy.id]
+}
+
+# A skill kept at one commit. Botyard never moves it. Changing the `#ref` updates
+# the skill in place: it keeps its id, so bot assignments survive.
+resource "botyard_skill_import" "pinned" {
+  source = "acme/agent-skills/release-notes#41bbe19d3f0c5a7e8b2d6c9f1e4a7b0d3c6f9e2a"
 }
 
 # A named skill in a repository, imported under a different catalogue name to
@@ -53,13 +64,12 @@ resource "botyard_skill_import" "internal" {
 
 # `force = true` is needed for one apply in two cases, and should be removed
 # again afterwards:
-#   - someone edited the skill in Botyard, which detached it from its source;
-#     by default the apply fails rather than discard the edit;
-#   - `source` moves to a different repository, path or skill name (or drops
-#     its `#ref`). The API only re-points under force, which would also discard
-#     a concurrent edit, so Terraform asks you to opt in.
+#   - `source` moves to a different repository, path or skill name, or drops
+#     its `#ref`;
+#   - the skill has no source, because it was written in Botyard and adopted
+#     with `terraform import`. Its content is replaced by the source's.
 # Changing only the `#ref` never needs it.
-resource "botyard_skill_import" "reattached" {
+resource "botyard_skill_import" "triage" {
   source = "acme/agent-skills/triage#v3"
   force  = true
 }
@@ -76,23 +86,23 @@ output "deploy_commit" {
 
 - `source` (String) Where to fetch the skill from (max 500 characters). Accepts a repository (`owner/repo`), a directory in one (`owner/repo/path/to/skill`), a named skill in one (`owner/repo@skill-name`), a github.com URL, or a skills.sh URL. Pin a branch, tag, or commit by appending `#ref` (for example `acme/skills/deploy#v1.2.0`).
 
-Changing only the `#ref` of the same coordinate refreshes the skill at the new ref; this never needs `force`. Changing the repository, path, or skill name — or removing the `#ref` to follow the default branch — re-points the skill at the new source. A re-point needs `force = true` for that apply, because the API performs it only under force, which would also discard a concurrent edit made in Botyard. Either way the skill keeps its `id`.
+Changing only the `#ref` of the same coordinate refreshes the skill at the new ref; this never needs `force`. Changing the repository, path, or skill name — or removing the `#ref` to follow the default branch — re-points the skill at the new source. A re-point needs `force = true` for that apply, because the API performs it only under force. Either way the skill keeps its `id`.
 
 ### Optional
 
-- `force` (Boolean) Permit an apply to overwrite skill content that was edited in Botyard. An edit detaches a skill from its source; by default the next apply fails and names the edit instead of reverting it. With `force = true` the apply discards the edit and re-attaches the skill to `source`. This also lets you adopt a skill that was authored in Botyard (imported with `terraform import`) by attaching it to a source.
+- `force` (Boolean) Permit an apply to replace the skill's source. Required to **re-point** the skill: to change its repository, path, or skill name, or to drop the `#ref`. Changing only the `#ref` on the same source does not need it.
 
-`force = true` is also required to **re-point** the skill: to change its repository, path, or skill name, or to drop the `#ref` pin. Only a `#ref` change on the same source is safe without it.
+It is also required to attach a skill that has no source, such as one authored in Botyard and adopted with `terraform import`. Its current content is replaced by the source's.
 
-Leaving this `true` means later edits are also overwritten without warning, so set it for one apply and remove it afterwards. Toggling `force` on its own shows as an in-place update that makes no API call.
-- `name` (String) Catalogue name for the skill. Defaults to the name declared by the source. Set it to resolve a collision with a skill that already exists in the catalogue. The name is only applied at import time, so changing it **replaces** the skill (new `id`). When the skill has local edits, or its source was changed in Botyard, the plan fails unless `force = true`, because replacing it deletes them.
+Leaving this `true` means a source set by someone else is replaced without warning, so set it for one apply and remove it afterwards. Toggling `force` on its own shows as an in-place update that makes no API call.
+- `name` (String) Catalogue name for the skill. Defaults to the name declared by the source. Set it to resolve a collision with a skill that already exists in the catalogue. The name is only applied at import time, so changing it **replaces** the skill (new `id`). When the skill has no source, or its source was changed in Botyard, the plan fails unless `force = true`, because replacing it deletes that work.
 
 ### Read-Only
 
-- `commit_sha` (String) Commit the content actually came from — the reproducible pin. Null when the skill has been detached from its source by a local edit.
-- `files` (Attributes List) The skill's files as imported, in order. Read-only: the source repository owns them. (see [below for nested schema](#nestedatt--files))
+- `commit_sha` (String) Commit the content came from. Moves when Botyard updates the skill from a branch or tag. Null when the skill has no source.
+- `files` (Attributes List) The skill's current files, in order. Read-only: the source repository owns them. (see [below for nested schema](#nestedatt--files))
 - `id` (String) Unique skill identifier (UUID). Preserved across ref changes; use it when assigning the skill to a bot.
-- `imported_at` (String) When the skill was last imported or refreshed from its source (RFC 3339).
+- `imported_at` (String) When the content was last imported or updated from its source (RFC 3339).
 - `path` (String) Directory holding `SKILL.md` within the repository; null means the root.
 - `ref` (String) The ref recorded for the source; null means the default branch.
 - `scope` (String) Visibility scope. Imported skills are currently always `org`-scoped.

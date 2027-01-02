@@ -14,7 +14,7 @@ a version.
 
 ### Added
 
-- `botyard_skill_import` manages a skill imported from a GitHub repository. Changing the `#ref` in `source` updates the skill in place, so bot assignments are kept. Pointing it at a different source, or overwriting a skill that was edited in Botyard, requires `force = true`. Private repositories work when the organization has a GitHub connection and the API key's role includes `skill:private_source.create`. (#25)
+- `botyard_skill_import` manages a skill imported from a GitHub repository. Botyard keeps the skill up to date with the branch or tag in `source`, and a plan does not report that as a change. Pin a commit to keep the skill as it is. Changing the `#ref` updates the skill in place, so bot assignments are kept. Pointing it at a different source requires `force = true`. Private repositories work when the organization has a GitHub connection and the API key's role includes `skill:private_source.create`. (#25)
 
 ## [2.0.0] - 2026-12-24
 

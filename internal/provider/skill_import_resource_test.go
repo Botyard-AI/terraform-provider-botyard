@@ -487,13 +487,22 @@ func (f *fakeSkillAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// detach simulates a local edit in the Botyard UI.
+// detach simulates a skill whose content was written in Botyard.
 func (f *fakeSkillAPI) detach() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	s := f.skills["deploy"]
 	s.URL, s.Path, s.Ref, s.Commit = "", "", "", ""
 	s.Content = "# edited by a human\n"
+}
+
+// sync simulates Botyard updating the skill after its branch moved.
+func (f *fakeSkillAPI) sync() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	s := f.skills["deploy"]
+	s.Commit = fakeCommit(s.URL, s.Path, s.Ref+" moved")
+	s.Content, s.Summary = "# synced\n", "synced summary"
 }
 
 // repoint simulates someone choosing another source in Botyard.
@@ -665,12 +674,12 @@ func TestSkillImportResource_Lifecycle(t *testing.T) {
 				),
 			},
 			{
-				// 4. A human edits the skill in Botyard, detaching it. The
-				// default is to refuse, with an actionable message, and not
-				// to call /refresh at all.
+				// 4. The skill no longer has a source. The default is to
+				// refuse, with an actionable message, and not to call
+				// /refresh at all.
 				PreConfig:   func() { fake.detach() },
 				Config:      skillImportConfig(srv.URL, v2, ""),
-				ExpectError: regexp.MustCompile(`(?s)Skill has local edits.*force = true.*terraform state rm`),
+				ExpectError: regexp.MustCompile(`(?s)Skill has no source.*force = true.*terraform state rm`),
 			},
 			{
 				// 5. The edit survived the refused apply.
@@ -779,7 +788,7 @@ func TestSkillImportResource_AdoptNeverImported(t *testing.T) {
 			},
 			{
 				Config:      skillImportConfig(srv.URL, src, ""),
-				ExpectError: regexp.MustCompile(`Skill has local edits`),
+				ExpectError: regexp.MustCompile(`Skill has no source`),
 			},
 			{
 				Config: skillImportConfig(srv.URL, src, "force = true"),
@@ -928,7 +937,59 @@ func TestSkillImportResource_SourceChangedOutside(t *testing.T) {
 	})
 }
 
-// The API has two 409s for a refresh. Only one of them is about local edits.
+// Botyard moves a skill along its branch by itself. That is not drift, and it
+// must not break an apply it lands in the middle of.
+func TestSkillImportResource_AutomaticSyncIsNotDrift(t *testing.T) {
+	fake := newFakeSkillAPI()
+	srv := httptest.NewServer(fake)
+	defer srv.Close()
+
+	const src = "acme/skills/deploy#main"
+	synced := resource.ComposeAggregateTestCheckFunc(
+		resource.TestCheckResourceAttr(skillImportAddr, "id", "sk-1"),
+		resource.TestCheckResourceAttr(skillImportAddr, "summary", "synced summary"),
+		resource.TestCheckResourceAttr(skillImportAddr, "commit_sha",
+			fakeCommit("https://github.com/acme/skills", "deploy", "main moved")),
+	)
+	noWrites := func() {
+		if got := fake.writes(); len(got) != 0 {
+			t.Errorf("a synced skill caused API writes: %v", got)
+		}
+	}
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: skillImportConfig(srv.URL, src, "force = true")},
+			{
+				// Synced after the plan of an update that calls nothing: the
+				// planned values stand, and the next read picks up the rest.
+				PreConfig: func() { fake.writes() },
+				Config:    skillImportConfig(srv.URL, src, ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(skillImportAddr, plancheck.ResourceActionUpdate),
+						betweenPlanAndApply(fake.sync),
+					},
+				},
+			},
+			{
+				PreConfig: noWrites,
+				Config:    skillImportConfig(srv.URL, src, ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: synced,
+			},
+			{
+				PreConfig: noWrites,
+				Config:    skillImportConfig(srv.URL, src, ""),
+				PlanOnly:  true,
+			},
+		},
+	})
+}
+
+// The API has two 409s for a refresh. Only one of them means there is no source.
 func TestSkillImportResource_RefreshConflictKeepsTheAPIMessage(t *testing.T) {
 	fake := newFakeSkillAPI()
 	srv := httptest.NewServer(fake)
@@ -950,7 +1011,7 @@ func TestSkillImportResource_RefreshConflictKeepsTheAPIMessage(t *testing.T) {
 					fake.refuseRefresh = &fakeAPIError{Detail: "detached", Code: "skill_not_imported"}
 				},
 				Config:      skillImportConfig(srv.URL, "acme/skills/deploy#v2", ""),
-				ExpectError: regexp.MustCompile(`Skill has local edits`),
+				ExpectError: regexp.MustCompile(`Skill has no source`),
 			},
 			{
 				PreConfig: func() { fake.refuseRefresh = nil },
@@ -961,7 +1022,7 @@ func TestSkillImportResource_RefreshConflictKeepsTheAPIMessage(t *testing.T) {
 }
 
 // Changing `name` replaces the skill, and the delete comes first.
-func TestSkillImportResource_RenameKeepsLocalEdits(t *testing.T) {
+func TestSkillImportResource_RenameKeepsAuthoredContent(t *testing.T) {
 	fake := newFakeSkillAPI()
 	srv := httptest.NewServer(fake)
 	defer srv.Close()
@@ -984,7 +1045,7 @@ func TestSkillImportResource_RenameKeepsLocalEdits(t *testing.T) {
 						}),
 					},
 				},
-				ExpectError: regexp.MustCompile(`(?s)Skill changed after the plan was made.*was edited`),
+				ExpectError: regexp.MustCompile(`(?s)Skill changed after the plan was made.*lost its source`),
 			},
 			{
 				PreConfig:   func() { assertUntouched(t, fake, humanEdit) },
@@ -1027,7 +1088,7 @@ func TestSkillImportResource_RenameRechecksBeforeDelete(t *testing.T) {
 		want    string
 	}{
 		"edited, with force removed in the same plan": {
-			applied: "force = true", change: (*fakeSkillAPI).detach, want: "was edited",
+			applied: "force = true", change: (*fakeSkillAPI).detach, want: "lost its source",
 		},
 		"given another source": {
 			change: func(f *fakeSkillAPI) { f.repoint("acme/other/deploy#v1") },
@@ -1140,7 +1201,7 @@ func TestSkillImportResource_ForceUnknownUntilApply(t *testing.T) {
 					fake.writes()
 				},
 				Config:      config(false, "2"),
-				ExpectError: regexp.MustCompile(`Skill has local edits`),
+				ExpectError: regexp.MustCompile(`Skill has no source`),
 			},
 			{
 				PreConfig: func() { assertUntouched(t, fake, humanEdit) },

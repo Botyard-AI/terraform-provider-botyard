@@ -43,10 +43,10 @@ const skillImportSourceMaxLen = 500
 // every bot assignment that pointed at the old one. `source` therefore has no
 // RequiresReplace; every source change is routed through /refresh.
 //
-// Terraform plan never talks to GitHub. The only server state a plan compares
-// against is the recorded provenance from the last refresh, so a floating ref
-// (a branch) stays on the commit it last resolved to until the configuration
-// asks for something different.
+// Terraform plan never talks to GitHub. Botyard itself moves a skill along the
+// branch or tag it follows, so the commit, files and summary can change between
+// two plans. That is not drift: a plan compares where the skill comes from and
+// which ref it follows, never the commit.
 type SkillImportResource struct {
 	data *providerData
 }
@@ -201,20 +201,23 @@ func (r *SkillImportResource) Schema(_ context.Context, _ resource.SchemaRequest
 
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Imports a skill into the organization's catalogue from a GitHub repository " +
-			"and keeps it on the ref you pin.\n\n" +
+			"and sets which branch, tag or commit it follows.\n\n" +
+			"**Botyard keeps the skill up to date.** It checks a branch, a tag or the default branch for changes " +
+			"about every 15 minutes, and bots that use the skill get the new version. `commit_sha`, `summary` and " +
+			"`files` then change without Terraform. A plan does not count that as a change to this resource, " +
+			"but anything else that uses those attributes will see the new values. To keep the skill exactly as it " +
+			"is, pin a commit (`#<commit SHA>`): Botyard never moves it.\n\n" +
 			"Changing `source` — typically bumping the pinned ref from `#v1` to `#v2` — **refreshes the " +
 			"skill in place**: the skill keeps its `id`, so every bot assignment pointing at it survives. " +
-			"`terraform plan` never contacts GitHub; the plan compares your configuration against the " +
-			"provenance recorded by the last import or refresh. A branch ref therefore stays on the commit " +
-			"it last resolved to until the configuration changes. Pin a tag or commit for reproducibility.\n\n" +
-			"**Local edits.** Editing an imported skill's content in Botyard detaches it from its source. " +
-			"On the next plan this resource shows an update, and by default the apply **fails** with an " +
-			"explanation rather than overwriting the edit. Either set `force = true` to discard the edit and " +
-			"re-attach the skill to `source`, or run `terraform state rm` to hand the skill over to whoever " +
-			"edited it. For the same reason, pointing the skill at a different repository, path, or skill " +
-			"name also needs `force = true`; bumping only the `#ref` does not. If someone points the skill at " +
+			"`terraform plan` never contacts GitHub; it compares your configuration with the source and ref " +
+			"Botyard has recorded.\n\n" +
+			"**Editing.** An imported skill's files and summary cannot be edited in Botyard. To change them, edit " +
+			"the repository, or make a copy of the skill and edit that.\n\n" +
+			"**When `force` is needed.** Pointing the skill at a different repository, path, or skill " +
+			"name needs `force = true`; changing only the `#ref` does not. If someone points the skill at " +
 			"a different source in Botyard, the next plan shows an update, and putting your `source` back needs " +
-			"`force = true` as well.\n\n" +
+			"`force = true` as well. So does attaching a skill that has no source, because that replaces content " +
+			"written in Botyard.\n\n" +
 			"**Private repositories** need no credential here. The API key the provider uses must belong to " +
 			"an actor holding the `skill:private_source.create` permission, and the organization must have a " +
 			"GitHub integration connected; the server fetches with that integration.\n\n" +
@@ -229,8 +232,8 @@ func (r *SkillImportResource) Schema(_ context.Context, _ resource.SchemaRequest
 					"Changing only the `#ref` of the same coordinate refreshes the skill at the new ref; this " +
 					"never needs `force`. Changing the repository, path, or skill name — or removing the `#ref` " +
 					"to follow the default branch — re-points the skill at the new source. A re-point needs " +
-					"`force = true` for that apply, because the API performs it only under force, which would " +
-					"also discard a concurrent edit made in Botyard. Either way the skill keeps its `id`.",
+					"`force = true` for that apply, because the API performs it only under force. Either way " +
+					"the skill keeps its `id`.",
 			},
 			"name": schema.StringAttribute{
 				Optional: true,
@@ -238,8 +241,8 @@ func (r *SkillImportResource) Schema(_ context.Context, _ resource.SchemaRequest
 				MarkdownDescription: "Catalogue name for the skill. Defaults to the name declared by the source. " +
 					"Set it to resolve a collision with a skill that already exists in the catalogue. The " +
 					"name is only applied at import time, so changing it **replaces** the skill (new `id`). When " +
-					"the skill has local edits, or its source was changed in Botyard, the plan fails unless " +
-					"`force = true`, because replacing it deletes them.",
+					"the skill has no source, or its source was changed in Botyard, the plan fails unless " +
+					"`force = true`, because replacing it deletes that work.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 					stringplanmodifier.RequiresReplaceIf(skillImportNameChanged,
@@ -251,15 +254,12 @@ func (r *SkillImportResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Optional: true,
 				Computed: true,
 				Default:  booldefault.StaticBool(false),
-				MarkdownDescription: "Permit an apply to overwrite skill content that was edited in Botyard. " +
-					"An edit detaches a skill from its source; by default the next apply fails and names the " +
-					"edit instead of reverting it. With `force = true` the apply discards the edit and " +
-					"re-attaches the skill to `source`. This also lets you adopt a skill that was authored in " +
-					"Botyard (imported with `terraform import`) by attaching it to a source.\n\n" +
-					"`force = true` is also required to **re-point** the skill: to change its repository, path, " +
-					"or skill name, or to drop the `#ref` pin. Only a `#ref` change on the same source is safe " +
-					"without it.\n\n" +
-					"Leaving this `true` means later edits are also overwritten without warning, so set it for " +
+				MarkdownDescription: "Permit an apply to replace the skill's source. Required to **re-point** the " +
+					"skill: to change its repository, path, or skill name, or to drop the `#ref`. Changing " +
+					"only the `#ref` on the same source does not need it.\n\n" +
+					"It is also required to attach a skill that has no source, such as one authored in Botyard and " +
+					"adopted with `terraform import`. Its current content is replaced by the source's.\n\n" +
+					"Leaving this `true` means a source set by someone else is replaced without warning, so set it for " +
 					"one apply and remove it afterwards. Toggling `force` on its own shows as an in-place update " +
 					"that makes no API call.",
 			},
@@ -272,7 +272,7 @@ func (r *SkillImportResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"scope":   computedString("Visibility scope. Imported skills are currently always `org`-scoped."),
 			"files": schema.ListNestedAttribute{
 				Computed: true,
-				MarkdownDescription: "The skill's files as imported, in order. Read-only: the source " +
+				MarkdownDescription: "The skill's current files, in order. Read-only: the source " +
 					"repository owns them.",
 				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
 				NestedObject: schema.NestedAttributeObject{
@@ -293,9 +293,9 @@ func (r *SkillImportResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"source_url": computedString("Canonical repository URL, e.g. `https://github.com/owner/repo`."),
 			"ref":        computedString("The ref recorded for the source; null means the default branch."),
 			"path":       computedString("Directory holding `SKILL.md` within the repository; null means the root."),
-			"commit_sha": computedString("Commit the content actually came from — the reproducible pin. " +
-				"Null when the skill has been detached from its source by a local edit."),
-			"imported_at": computedString("When the skill was last imported or refreshed from its source " +
+			"commit_sha": computedString("Commit the content came from. Moves when Botyard updates the skill " +
+				"from a branch or tag. Null when the skill has no source."),
+			"imported_at": computedString("When the content was last imported or updated from its source " +
 				"(RFC 3339)."),
 		},
 	}
@@ -362,8 +362,8 @@ func validateSkillImportSource(s string) diag.Diagnostics {
 //
 // A refresh is planned when:
 //   - `source` changed in configuration;
-//   - the skill was detached by a local edit (state has no commit_sha) — the
-//     apply then fails unless `force` is set;
+//   - the skill has no source (state has no commit_sha) — the apply then fails
+//     unless `force` is set;
 //   - the skill was pointed at another repository or path outside Terraform,
 //     which is refused the same way; or
 //   - the `#ref` in configuration no longer matches the ref recorded on the
@@ -393,7 +393,7 @@ func (r *SkillImportResource) ModifyPlan(ctx context.Context, req resource.Modif
 				state.Name.ValueString()))
 	} else if !plan.Name.Equal(state.Name) {
 		// A replacement deletes the skill before Update can refuse anything, so
-		// this is the only place that can protect an edit from it.
+		// this is the only place that can protect that content from it.
 		resp.Diagnostics.Append(checkSkillImportReplace(plan, state, recorded, accepted)...)
 		return
 	}
@@ -416,11 +416,9 @@ func (r *SkillImportResource) ModifyPlan(ctx context.Context, req resource.Modif
 	switch action.kind {
 	case skillRefreshNone, skillRefreshRef, skillRefreshRepoint:
 	case skillRefreshBlockedDetached:
-		resp.Diagnostics.AddAttributeWarning(path.Root("source"), "Skill has local edits",
-			fmt.Sprintf("Skill %q is not attached to a source: it was edited in Botyard, or authored there. "+
-				"This apply will fail rather than overwrite it. Set `force = true` to discard the "+
-				"edits and re-attach it to %q, or run `terraform state rm` on this resource to leave "+
-				"the skill as edited.", state.Slug.ValueString(), plan.Source.ValueString()))
+		resp.Diagnostics.AddAttributeWarning(path.Root("source"), skillImportNoSourceSummary,
+			skillImportNoSourceDetail(state.Slug.ValueString(), plan.Source.ValueString())+
+				"\n\nAs planned, this apply will fail.")
 	case skillRefreshBlockedRepoint:
 		resp.Diagnostics.AddAttributeWarning(path.Root("source"), "Changing the skill's source needs force",
 			skillImportRepointDetail(state.Slug.ValueString(), plan.Source.ValueString())+
@@ -441,7 +439,7 @@ func checkSkillImportReplace(plan, state SkillImportResourceModel, recorded skil
 	if plan.Force.ValueBool() || (recorded.attached && accepted.originIs(recorded)) {
 		return diags
 	}
-	reason := "has local edits"
+	reason := "has content that was written in Botyard"
 	if recorded.attached {
 		reason = "was pointed at a different source in Botyard"
 	}
@@ -458,7 +456,7 @@ func checkSkillImportReplace(plan, state SkillImportResourceModel, recorded skil
 func plannedSkillImportRefresh(plan, state SkillImportResourceModel, accepted skillImportAccepted) bool {
 	recorded := skillImportRecordFromState(state)
 	if !recorded.attached {
-		return true // detached (or adopted from a never-imported skill)
+		return true // no source, for example adopted by `terraform import`
 	}
 	if !plan.Source.Equal(state.Source) || !accepted.originIs(recorded) {
 		return true
@@ -606,6 +604,15 @@ func (r *SkillImportResource) Update(ctx context.Context, req resource.UpdateReq
 	result := current
 	switch action.kind {
 	case skillRefreshNone:
+		if !plan.CommitSHA.IsUnknown() {
+			// The plan promised to keep these values. Botyard may have synced the
+			// skill since, and returning that would fail the apply as an
+			// inconsistent result. The next read picks it up.
+			resp.Diagnostics.Append(saveSkillImportAccepted(ctx, resp.Private,
+				acceptSkillImport(plan.Source.ValueString(), recorded))...)
+			resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+			return
+		}
 	case skillRefreshRef, skillRefreshRepoint:
 		refreshed, rdiags := r.refresh(ctx, slug, plan.Source.ValueString(), action.body)
 		resp.Diagnostics.Append(rdiags...)
@@ -621,7 +628,7 @@ func (r *SkillImportResource) Update(ctx context.Context, req resource.UpdateReq
 		}
 		result = refreshed
 	case skillRefreshBlockedDetached:
-		resp.Diagnostics.Append(skillImportDetachedError(slug, plan.Source.ValueString()))
+		resp.Diagnostics.Append(skillImportNoSourceError(slug, plan.Source.ValueString()))
 		return
 	case skillRefreshBlockedRepoint:
 		resp.Diagnostics.AddAttributeError(path.Root("source"), "Changing the skill's source needs force",
@@ -682,7 +689,7 @@ func skillImportChangedSince(state SkillImportResourceModel, skill *client.Skill
 	case skill.Id != state.ID.ValueString():
 		return "was replaced by another skill"
 	case planned.attached && !current.attached:
-		return "was edited in Botyard"
+		return "lost its source"
 	case planned.attached != current.attached || planned.url != current.url || planned.path != current.path:
 		return "was given another source"
 	default:
@@ -725,8 +732,8 @@ func (r *SkillImportResource) refresh(ctx context.Context, slug, source string, 
 		return nil, diags
 	}
 	if apiResp.StatusCode() == 409 && !skillImportSourceChanged(apiResp.Body) {
-		// The skill was edited between our GET and the refresh.
-		diags.Append(skillImportDetachedError(slug, source))
+		// The skill lost its source between our GET and the refresh.
+		diags.Append(skillImportNoSourceError(slug, source))
 		return nil, diags
 	}
 	if apiResp.JSON200 == nil {
@@ -747,30 +754,34 @@ func skillImportSourceChanged(body []byte) bool {
 	return json.Unmarshal(body, &problem) == nil && problem.ErrorCode == "skill_source_changed"
 }
 
-func skillImportDetachedError(slug, source string) diag.Diagnostic {
-	return diag.NewAttributeErrorDiagnostic(path.Root("source"), "Skill has local edits",
-		fmt.Sprintf("Skill %q is not attached to a source: it was edited in Botyard after import, or "+
-			"authored there. Terraform will not overwrite that content by default.\n\n"+
-			"To keep Terraform in charge, set `force = true` on this resource and apply again. The edits are "+
-			"discarded and the skill is re-attached to %q, keeping its id and bot assignments. Remove "+
-			"`force` again afterwards.\n\n"+
-			"To keep the edits, run `terraform state rm` on this resource and remove it from your "+
-			"configuration. The skill then stays in the catalogue, unmanaged.", slug, source))
+func skillImportNoSourceError(slug, source string) diag.Diagnostic {
+	return diag.NewAttributeErrorDiagnostic(path.Root("source"), skillImportNoSourceSummary,
+		skillImportNoSourceDetail(slug, source))
+}
+
+const skillImportNoSourceSummary = "Skill has no source"
+
+func skillImportNoSourceDetail(slug, source string) string {
+	return fmt.Sprintf("Skill %q is not attached to a source, so its content was written in Botyard. "+
+		"Terraform will not overwrite that content by default.\n\n"+
+		"To replace it, set `force = true` on this resource and apply again. The skill is then attached to "+
+		"%q, keeping its id and bot assignments. Remove `force` again afterwards.\n\n"+
+		"To keep the content, run `terraform state rm` on this resource and remove it from your "+
+		"configuration. The skill then stays in the catalogue, unmanaged.", slug, source)
 }
 
 // skillImportRepointDetail explains why a re-point needs `force`. The API only
-// replaces a skill's recorded origin under force, and force also discards any
-// local edit, including one made after this provider last read the skill.
-// There is no compare-and-swap to rule that race out, so the user has to
-// accept it explicitly rather than the provider accepting it on their behalf.
+// replaces a skill's recorded origin under force, and force also replaces a
+// source someone else set after this provider last read the skill. The user has
+// to accept that explicitly rather than the provider accepting it for them.
 func skillImportRepointDetail(slug, source string) string {
 	return fmt.Sprintf("Pointing skill %q at %q changes its repository, path or skill name, or drops its "+
-		"`#ref` pin. The API calls that re-pointing, and allows it only with `force`. Force also discards any "+
-		"edit made to the skill in Botyard, including one made after Terraform last read it, so Terraform "+
-		"will not send it unless you ask.\n\n"+
+		"`#ref`. The API calls that re-pointing, and allows it only with `force`. Force would also replace a "+
+		"source that someone else set after Terraform last read the skill, so Terraform will not send it "+
+		"unless you ask.\n\n"+
 		"Set `force = true` on this resource for this apply, then remove it. The skill keeps its id and bot "+
 		"assignments. To only move to a different version of the same source, change just the `#ref`: that "+
-		"needs no force and never overwrites an edit.", slug, source)
+		"needs no force.", slug, source)
 }
 
 const skillImportOriginSummary = "Skill's source was changed in Botyard"
@@ -807,7 +818,7 @@ const (
 	skillRefreshRef
 	// skillRefreshRepoint: different coordinate, force is on — POST {source, force}.
 	skillRefreshRepoint
-	// skillRefreshBlockedDetached: detached and force is off — fail the apply.
+	// skillRefreshBlockedDetached: no source and force is off — fail the apply.
 	skillRefreshBlockedDetached
 	// skillRefreshBlockedRepoint: a re-point and force is off — fail the apply.
 	skillRefreshBlockedRepoint
@@ -853,20 +864,19 @@ type skillRefreshAction struct {
 // the skill's provenance: from a GET immediately before the write at apply
 // time, or from state at plan time.
 //
-//   - Detached (no provenance): only force may overwrite it, by re-attaching to
-//     the configured source. Without force, the apply is blocked.
+//   - No source: only force may overwrite the content, by attaching the skill
+//     to the configured source. Without force, the apply is blocked.
 //   - Re-pointed outside Terraform since the last apply: `{ref}` would then
 //     fetch from the wrong repository, so only force may put the source back.
 //   - Same coordinate as last applied (repository/path/skill name unchanged):
 //     send only `{ref}`. The server re-resolves its recorded repository and
-//     path at the new ref, no-ops if the commit is unchanged, and answers 409
-//     if the skill was detached meanwhile. No force is sent, so no edit can be
-//     overwritten, even by a race.
+//     path at the new ref, and no-ops if the commit is unchanged.
 //   - Anything else — a new repository/path/skill, or a `#ref` removed to go
 //     back to the default branch (a null `ref` means "the recorded ref" to
-//     the API) — is a re-point, which the API only performs with force. Force
-//     would also overwrite an edit made after the GET, so it is sent only
-//     when the user set `force = true`; otherwise the apply is blocked.
+//     the API) — is a re-point, which the API only performs with force. It is
+//     sent only when the user set `force = true`; otherwise the apply is blocked.
+//
+// The commit never counts: Botyard moves it along the ref by itself.
 func decideSkillImportRefresh(plan, state SkillImportResourceModel, recorded skillImportRecord, accepted skillImportAccepted, force bool) skillRefreshAction {
 	desired := plan.Source.ValueString()
 	if !recorded.attached {
