@@ -220,7 +220,9 @@ func (r *SkillImportResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"written in Botyard.\n\n" +
 			"**Private repositories** need no credential here. The API key the provider uses must belong to " +
 			"an actor holding the `skill:private_source.create` permission, and the organization must have a " +
-			"GitHub integration connected; the server fetches with that integration.\n\n" +
+			"GitHub integration connected; the server fetches with that integration. Botyard does not update " +
+			"these skills automatically yet. To update one, change its `#ref` or use Update on the skill's page " +
+			"in Botyard.\n\n" +
 			"To author a skill's files directly in Terraform instead, use `botyard_skill`.",
 		Attributes: map[string]schema.Attribute{
 			"source": schema.StringAttribute{
