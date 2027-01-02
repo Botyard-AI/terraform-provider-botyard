@@ -8,7 +8,7 @@ description: |-
   Changing source — typically bumping the pinned ref from #v1 to #v2 — refreshes the skill in place: the skill keeps its id, so every bot assignment pointing at it survives. terraform plan never contacts GitHub; it compares your configuration with the source and ref Botyard has recorded.
   Editing. An imported skill's files and summary cannot be edited in Botyard. To change them, edit the repository, or make a copy of the skill and edit that.
   When force is needed. Pointing the skill at a different repository, path, or skill name needs force = true; changing only the #ref does not. If someone points the skill at a different source in Botyard, the next plan shows an update, and putting your source back needs force = true as well. So does attaching a skill that has no source, because that replaces content written in Botyard.
-  Private repositories need no credential here. The API key the provider uses must belong to an actor holding the skill:private_source.create permission, and the organization must have a GitHub integration connected; the server fetches with that integration.
+  Private repositories need no credential here. The API key the provider uses must belong to an actor holding the skill:private_source.create permission, and the organization must have a GitHub integration connected; the server fetches with that integration. Botyard does not update these skills automatically yet. To update one, change its #ref or use Update on the skill's page in Botyard.
   To author a skill's files directly in Terraform instead, use botyard_skill.
 ---
 
@@ -24,7 +24,7 @@ Changing `source` — typically bumping the pinned ref from `#v1` to `#v2` — *
 
 **When `force` is needed.** Pointing the skill at a different repository, path, or skill name needs `force = true`; changing only the `#ref` does not. If someone points the skill at a different source in Botyard, the next plan shows an update, and putting your `source` back needs `force = true` as well. So does attaching a skill that has no source, because that replaces content written in Botyard.
 
-**Private repositories** need no credential here. The API key the provider uses must belong to an actor holding the `skill:private_source.create` permission, and the organization must have a GitHub integration connected; the server fetches with that integration.
+**Private repositories** need no credential here. The API key the provider uses must belong to an actor holding the `skill:private_source.create` permission, and the organization must have a GitHub integration connected; the server fetches with that integration. Botyard does not update these skills automatically yet. To update one, change its `#ref` or use Update on the skill's page in Botyard.
 
 To author a skill's files directly in Terraform instead, use `botyard_skill`.
 

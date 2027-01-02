@@ -12,9 +12,16 @@ a version.
 
 ## [Unreleased]
 
+## [2.1.0] - 2027-01-02
+
 ### Added
 
-- `botyard_skill_import` manages a skill imported from a GitHub repository. Botyard keeps the skill up to date with the branch or tag in `source`, and a plan does not report that as a change. Pin a commit to keep the skill as it is. Changing the `#ref` updates the skill in place, so bot assignments are kept. Pointing it at a different source requires `force = true`. Private repositories work when the organization has a GitHub connection and the API key's role includes `skill:private_source.create`. (#25)
+- `botyard_skill_import` manages a skill imported from a GitHub repository. Botyard keeps the skill up to date with the branch or tag in `source`, and a plan does not report that as a change. Pin a commit to keep the skill as it is. Changing the `#ref` updates the skill in place, so bot assignments are kept. Pointing it at a different source requires `force = true`. Private repositories work when the organization has a GitHub connection and the API key's role includes `skill:private_source.create`, but Botyard does not update their skills automatically yet. **Requires Botyard 2.0.1709 or later.** (#25)
+- The `botyard_skill` data source exposes `source` (repository, path, ref and commit) for a skill imported from GitHub, and `botyard_skills` exposes `source_kind`. (#88)
+
+### Changed
+
+- `botyard_skill` refuses a skill imported from a repository and points to `botyard_skill_import`. Botyard no longer accepts edits to such a skill's files or summary. Skills created by `botyard_skill` are not affected. (#88)
 
 ## [2.0.0] - 2026-12-24
 
@@ -334,7 +341,8 @@ a version.
 
 - Bumped `google.golang.org/grpc` (GO-2026-4762) and `golang.org/x/net` (GO-2026-5026), and pinned a patched Go toolchain. (#6)
 
-[Unreleased]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Botyard-AI/terraform-provider-botyard/compare/v1.1.0...v1.2.0

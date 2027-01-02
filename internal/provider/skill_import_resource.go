@@ -220,7 +220,9 @@ func (r *SkillImportResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"written in Botyard.\n\n" +
 			"**Private repositories** need no credential here. The API key the provider uses must belong to " +
 			"an actor holding the `skill:private_source.create` permission, and the organization must have a " +
-			"GitHub integration connected; the server fetches with that integration.\n\n" +
+			"GitHub integration connected; the server fetches with that integration. Botyard does not update " +
+			"these skills automatically yet. To update one, change its `#ref` or use Update on the skill's page " +
+			"in Botyard.\n\n" +
 			"To author a skill's files directly in Terraform instead, use `botyard_skill`.",
 		Attributes: map[string]schema.Attribute{
 			"source": schema.StringAttribute{
@@ -748,10 +750,7 @@ func (r *SkillImportResource) refresh(ctx context.Context, slug, source string, 
 // skill's source while the refresh was fetching. Its message says what to do,
 // and `force` is not it.
 func skillImportSourceChanged(body []byte) bool {
-	var problem struct {
-		ErrorCode string `json:"error_code"`
-	}
-	return json.Unmarshal(body, &problem) == nil && problem.ErrorCode == "skill_source_changed"
+	return apiErrorCode(body) == "skill_source_changed"
 }
 
 func skillImportNoSourceError(slug, source string) diag.Diagnostic {

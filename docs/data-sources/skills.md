@@ -42,5 +42,6 @@ Read-Only:
 - `provider` (String) Who authored/provided the skill.
 - `scope` (String) Visibility scope (e.g. `org`, `platform`).
 - `slug` (String) URL-safe skill identifier.
+- `source_kind` (String) Where an imported skill comes from, e.g. `github`. Null for a skill that was not imported. The `botyard_skill` data source has the repository and commit.
 - `summary` (String) Brief description of the skill.
 - `updated_at` (String) Last-update timestamp (RFC 3339).

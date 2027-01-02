@@ -38,5 +38,18 @@ resource "botyard_bot_skill_assignment" "example" {
 - `id` (String) Unique skill identifier (UUID). Use this as `skill_ids` in `botyard_bot_skill_assignment`.
 - `name` (String) Human-readable display name.
 - `scope` (String) Visibility scope (e.g. `org`, `platform`).
+- `source` (Attributes) Where an imported skill's content comes from. Null for a skill that was not imported. (see [below for nested schema](#nestedatt--source))
 - `summary` (String) Brief description of the skill.
 - `updated_at` (String) Last-update timestamp (RFC 3339).
+
+<a id="nestedatt--source"></a>
+### Nested Schema for `source`
+
+Read-Only:
+
+- `commit_sha` (String) Commit the content came from. Moves when Botyard updates the skill from a branch or tag.
+- `imported_at` (String) When the content was last imported or updated (RFC 3339).
+- `kind` (String) Kind of source, e.g. `github`.
+- `path` (String) Directory holding `SKILL.md`; null means the root.
+- `ref` (String) Branch, tag or commit the skill follows; null means the default branch.
+- `url` (String) Repository URL.
